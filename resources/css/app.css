@@ -61,6 +61,32 @@ select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
 }
 
-/* \[:where(&)\]:size-4 {
-    @apply size-4;
-} */
+/* Long names, addresses and unbroken words wrap instead of overflowing. */
+body {
+    overflow-wrap: break-word;
+}
+
+/*
+ * Phones (below lg): every control is at least 44px tall, icon-only buttons
+ * 44px wide, and inputs use 16px text so iOS does not zoom in on focus.
+ */
+@media (width < 64rem) {
+    [data-flux-button],
+    [data-flux-sidebar-toggle],
+    [data-flux-menu-item],
+    [data-flux-navlist-item],
+    [data-flux-sidebar-item],
+    input[data-flux-control] {
+        min-height: 2.75rem;
+    }
+
+    [data-flux-button],
+    [data-flux-sidebar-toggle] {
+        min-width: 2.75rem;
+    }
+
+    input[data-flux-control],
+    textarea[data-flux-control] {
+        font-size: 1rem;
+    }
+}

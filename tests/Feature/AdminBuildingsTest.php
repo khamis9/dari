@@ -82,3 +82,11 @@ test('owner gets 403 on all building routes', function () {
     $this->get("/admin/buildings/{$b->id}")->assertForbidden();
     $this->get("/admin/buildings/{$b->id}/edit")->assertForbidden();
 });
+
+test('photo urls are relative so they load from any host', function () {
+    config(['app.url' => 'http://localhost:8000']);
+
+    $b = Building::factory()->make(['photo_path' => 'buildings/a.jpg']);
+
+    expect($b->photoUrl())->toBe('/storage/buildings/a.jpg');
+});

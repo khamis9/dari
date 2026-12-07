@@ -11,11 +11,9 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="auth()->user()->homePath()" :current="request()->routeIs('admin.home', 'owner.home')" wire:navigate>
-                        {{ __('Home') }}
-                    </flux:sidebar.item>
-                </flux:sidebar.group>
+                <flux:sidebar.item icon="home" :href="auth()->user()->homePath()" :current="request()->routeIs('admin.home', 'admin.buildings.*', 'owner.home')" wire:navigate>
+                    {{ __('Home') }}
+                </flux:sidebar.item>
             </flux:sidebar.nav>
 
             <flux:spacer />

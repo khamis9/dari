@@ -53,7 +53,7 @@ class User extends Authenticatable
      */
     public function setUsernameAttribute(string $value): void
     {
-        $this->attributes['username'] = Str::lower(trim($value));
+        $this->attributes['username'] = Str::lower(trim(self::toLatinDigits($value)));
     }
 
     /**
@@ -80,14 +80,8 @@ class User extends Authenticatable
      */
     public static function normalizePhone(string $phone): string
     {
-        $phone = strtr($phone, [
-            'Ù ' => '0', 'Ù¡' => '1', 'Ù¢' => '2', 'Ù£' => '3', 'Ù¤' => '4',
-            'Ù¥' => '5', 'Ù¦' => '6', 'Ù§' => '7', 'Ù¨' => '8', 'Ù©' => '9',
-            'Û°' => '0', 'Û±' => '1', 'Û²' => '2', 'Û³' => '3', 'Û´' => '4',
-            'Ûµ' => '5', 'Û¶' => '6', 'Û·' => '7', 'Û¸' => '8', 'Û¹' => '9',
-        ]);
-
-        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        // Convert Arabic/Persian digits first, before any other normalization.
+        $digits = preg_replace('/\D+/', '', self::toLatinDigits($phone)) ?? '';
 
         // Strip the Lebanon country code: 00961... or 961...
         if (str_starts_with($digits, '00961')) {
@@ -122,14 +116,28 @@ class User extends Authenticatable
      */
     public static function findForLogin(string $login): ?self
     {
-        $login = trim($login);
+        // Convert Arabic/Persian digits first, before any other normalization.
+        $login = trim(self::toLatinDigits($login));
 
         // Only digits and common phone punctuation: treat as a phone number.
-        if (preg_match('/^[\d\s+\-().Ù -Ù©Û°-Û¹]+$/u', $login) === 1) {
+        if (preg_match('/^[0-9\s+\-().]+$/', $login) === 1) {
             return static::where('phone', self::normalizePhone($login))->first();
         }
 
         return static::where('username', Str::lower($login))->first();
+    }
+
+    /**
+     * Convert Arabic-Indic (U+0660-0669) and Persian (U+06F0-06F9) digits to 0-9.
+     * Matches by code point, so it does not depend on this file's encoding.
+     */
+    public static function toLatinDigits(string $value): string
+    {
+        return preg_replace_callback(
+            '/[\x{0660}-\x{0669}\x{06F0}-\x{06F9}]/u',
+            fn (array $m): string => (string) ((mb_ord($m[0]) & 0x0F)),
+            $value,
+        ) ?? $value;
     }
 
     public function isAdmin(): bool
@@ -172,4 +180,3 @@ class User extends Authenticatable
             : $initials;
     }
 }
-

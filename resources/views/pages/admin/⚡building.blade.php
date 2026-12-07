@@ -9,30 +9,35 @@ new #[Title('Building')] class extends Component {
 }; ?>
 
 <section class="mx-auto w-full max-w-3xl space-y-6">
-    <flux:button variant="subtle" icon="chevron-left" class="rtl:[&_svg]:-scale-x-100" :href="route('admin.home')" wire:navigate>
-        {{ __('Buildings') }}
-    </flux:button>
+    <div class="flex items-center justify-between gap-3">
+        <flux:button variant="subtle" icon="chevron-left" class="-ms-3 rtl:[&_svg]:-scale-x-100" :href="route('admin.home')" wire:navigate>
+            {{ __('Buildings') }}
+        </flux:button>
+        <flux:button icon="pencil-square" :href="route('admin.buildings.edit', $building)" wire:navigate>
+            {{ __('Edit') }}
+        </flux:button>
+    </div>
 
     <div class="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
         <x-building-photo :building="$building" class="aspect-video w-full" />
-        <div class="space-y-3 p-4">
-            <div class="flex items-start justify-between gap-3">
-                <flux:heading size="xl" level="1">{{ $building->name }}</flux:heading>
-                <flux:button icon="pencil-square" class="h-11" :href="route('admin.buildings.edit', $building)" wire:navigate>
-                    {{ __('Edit') }}
-                </flux:button>
-            </div>
+        <div class="space-y-2 p-4">
+            <flux:heading size="xl" level="1" class="leading-tight wrap-anywhere">
+                <bdi>{{ $building->name }}</bdi>
+            </flux:heading>
             @if ($building->address)
-                <flux:text>{{ $building->address }}</flux:text>
+                <flux:text class="flex items-start gap-1.5 wrap-anywhere">
+                    <flux:icon.map-pin variant="micro" class="mt-0.5 shrink-0" />
+                    <span class="min-w-0 flex-1"><bdi>{{ $building->address }}</bdi></span>
+                </flux:text>
             @endif
             @if ($building->notes)
-                <flux:text class="whitespace-pre-line">{{ $building->notes }}</flux:text>
+                <flux:text class="pt-1 whitespace-pre-line wrap-anywhere" dir="auto">{{ $building->notes }}</flux:text>
             @endif
         </div>
     </div>
 
     @foreach ([__('Apartments'), __('Expenses'), __('Payments'), __('Announcements')] as $section)
-        <section class="space-y-2">
+        <section class="space-y-1">
             <flux:heading size="lg" level="2">{{ $section }}</flux:heading>
             <flux:text>{{ __('Nothing here yet.') }}</flux:text>
         </section>

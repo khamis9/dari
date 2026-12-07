@@ -62,22 +62,35 @@ new #[Title('Building')] class extends Component {
     </flux:heading>
 
     <form wire:submit="save" class="space-y-5">
-        <flux:input wire:model="name" :label="__('Name')" required class="h-11" />
-        <flux:input wire:model="address" :label="__('Address')" />
-        <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" />
+        <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
+        <flux:input wire:model="address" :label="__('Address')" dir="auto" />
+        <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" dir="auto" />
 
-        <div class="space-y-2">
-            <flux:input type="file" wire:model="photo" accept="image/*" :label="__('Photo')" />
+        <flux:field>
+            <flux:label>{{ __('Photo') }}</flux:label>
+
             @if ($photo && $photo->isPreviewable())
                 <img src="{{ $photo->temporaryUrl() }}" class="aspect-video w-full rounded-lg object-cover" alt="">
             @elseif ($building?->photoUrl())
                 <x-building-photo :building="$building" class="aspect-video w-full rounded-lg" />
             @endif
-        </div>
 
-        <div class="flex gap-3">
-            <flux:button type="submit" variant="primary" class="h-11 flex-1">{{ __('Save') }}</flux:button>
-            <flux:button class="h-11" :href="$building ? route('admin.buildings.show', $building) : route('admin.home')" wire:navigate>
+            {{-- The native file input shows browser text ("Choose file") that is not translated, so it is hidden behind a labelled button. --}}
+            <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 shadow-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent active:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white">
+                <flux:icon.photo variant="mini" class="shrink-0" />
+                <span wire:loading.remove wire:target="photo">
+                    {{ ($photo || $building?->photo_path) ? __('Change photo') : __('Choose photo') }}
+                </span>
+                <span wire:loading wire:target="photo">{{ __('Uploading…') }}</span>
+                <input type="file" wire:model="photo" accept="image/*" class="sr-only">
+            </label>
+
+            <flux:error name="photo" />
+        </flux:field>
+
+        <div class="flex gap-3 pt-1">
+            <flux:button type="submit" variant="primary" class="flex-1">{{ __('Save') }}</flux:button>
+            <flux:button :href="$building ? route('admin.buildings.show', $building) : route('admin.home')" wire:navigate>
                 {{ __('Cancel') }}
             </flux:button>
         </div>
