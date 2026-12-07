@@ -35,7 +35,7 @@ new #[Title('Security settings')] class extends Component {
         try {
             $validated = $this->validate([
                 'current_password' => $this->currentPasswordRules(),
-                'password' => $this->passwordRules(),
+                'password' => $this->passwordRules(Auth::user()),
             ]);
         } catch (ValidationException $e) {
             $this->reset('current_password', 'password', 'password_confirmation');

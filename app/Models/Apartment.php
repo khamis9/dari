@@ -41,6 +41,17 @@ class Apartment extends Model
     }
 
     /**
+     * Balance in cents = sum(charges) - sum(payments). Uses withSum() totals when they were loaded.
+     */
+    public function balanceCents(): int
+    {
+        $charges = $this->charges_sum_amount_cents ?? $this->charges()->sum('amount_cents');
+        $payments = $this->payments_sum_amount_cents ?? $this->payments()->sum('amount_cents');
+
+        return (int) $charges - (int) $payments;
+    }
+
+    /**
      * Charges and payments keep an apartment's money history: it cannot be deleted while it has any.
      */
     public function hasMoneyHistory(): bool

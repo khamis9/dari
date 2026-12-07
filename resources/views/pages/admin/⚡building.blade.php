@@ -12,7 +12,18 @@ new #[Title('Building')] class extends Component {
     #[Computed]
     public function apartments()
     {
-        return $this->building->apartments()->with('owner:id,name')->orderBy('floor')->orderBy('number')->get();
+        return $this->building->apartments()
+            ->with('owner:id,name')
+            ->withSum('charges', 'amount_cents')
+            ->withSum('payments', 'amount_cents')
+            ->orderBy('floor')->orderBy('number')
+            ->get();
+    }
+
+    #[Computed]
+    public function expenses()
+    {
+        return $this->building->expenses()->orderByDesc('expense_date')->orderByDesc('id')->get();
     }
 
     #[Computed]
@@ -80,6 +91,10 @@ new #[Title('Building')] class extends Component {
                                     <bdi>{{ $apt->owner?->name ?? __('No owner') }}</bdi>
                                 </flux:text>
                             </div>
+                            <div class="shrink-0 text-end">
+                                <flux:text size="sm">{{ __('Balance') }}</flux:text>
+                                <div class="font-semibold tabular-nums"><bdi dir="ltr">{{ \App\Support\Money::format($apt->balanceCents()) }}</bdi></div>
+                            </div>
                             <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
                         </a>
                     </li>
@@ -88,7 +103,40 @@ new #[Title('Building')] class extends Component {
         @endif
     </section>
 
-    @foreach ([__('Expenses'), __('Payments'), __('Announcements')] as $section)
+    <section class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+            <flux:heading size="lg" level="2">{{ __('Expenses') }}</flux:heading>
+            @if ($this->apartments->isNotEmpty())
+                <flux:button icon="plus" :href="route('admin.expenses.create', $building)" wire:navigate>
+                    {{ __('Add expense') }}
+                </flux:button>
+            @endif
+        </div>
+
+        @if ($this->apartments->isEmpty())
+            <flux:text>{{ __('Add apartments to this building first. Expenses are split across its apartments by area.') }}</flux:text>
+        @elseif ($this->expenses->isEmpty())
+            <flux:text>{{ __('Nothing here yet.') }}</flux:text>
+        @else
+            <ul class="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                @foreach ($this->expenses as $expense)
+                    <li wire:key="expense-{{ $expense->id }}">
+                        <a href="{{ route('admin.expenses.show', $expense) }}" wire:navigate
+                           class="flex min-h-14 items-center gap-3 px-4 py-3 active:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent dark:active:bg-zinc-800">
+                            <div class="min-w-0 flex-1">
+                                <div class="font-medium wrap-anywhere"><bdi>{{ $expense->title }}</bdi></div>
+                                <flux:text size="sm">{{ $expense->expense_date->translatedFormat('j M Y') }}</flux:text>
+                            </div>
+                            <div class="shrink-0 font-semibold tabular-nums"><bdi dir="ltr">{{ \App\Support\Money::format($expense->amount_cents) }}</bdi></div>
+                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
+    @foreach ([__('Payments'), __('Announcements')] as $section)
         <section class="space-y-1">
             <flux:heading size="lg" level="2">{{ $section }}</flux:heading>
             <flux:text>{{ __('Nothing here yet.') }}</flux:text>

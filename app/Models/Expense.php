@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * @property int $id
@@ -30,6 +32,73 @@ class Expense extends Model
             'amount_cents' => 'integer',
             'expense_date' => 'date',
         ];
+    }
+
+    /**
+     * Split an amount across apartments by area, in integer cents.
+     * Each share is amount * area / total_area rounded to the cent (half up); the leftover
+     * (positive or negative) goes to the largest apartment, so the shares sum exactly to the amount.
+     *
+     * @param  array<int, string|float|int>  $areas  apartment id => area in m2
+     * @return array<int, int> apartment id => cents
+     *
+     * @throws InvalidArgumentException when there is nothing to split across, or the amount is too small to split.
+     */
+    public static function split(int $amountCents, array $areas): array
+    {
+        // Areas have 2 decimals: work in integer hundredths of a m2 so no float touches the money.
+        $units = array_map(fn ($area): int => (int) round((float) $area * 100), $areas);
+        $total = array_sum($units);
+
+        if ($amountCents < 0 || $units === [] || $total <= 0 || min($units) <= 0) {
+            throw new InvalidArgumentException('Cannot split an expense without apartments.');
+        }
+
+        $shares = [];
+        foreach ($units as $id => $unit) {
+            // round(amount * unit / total), half up, in integers.
+            $shares[$id] = intdiv(2 * $amountCents * $unit + $total, 2 * $total);
+        }
+
+        // Largest apartment; ties go to the lowest id so the result is stable.
+        $largest = null;
+        foreach ($units as $id => $unit) {
+            if ($largest === null || $unit > $units[$largest] || ($unit === $units[$largest] && $id < $largest)) {
+                $largest = $id;
+            }
+        }
+
+        $shares[$largest] += $amountCents - array_sum($shares);
+
+        // Only possible for a few cents over many apartments.
+        if ($shares[$largest] < 0) {
+            throw new InvalidArgumentException('The amount is too small to split.');
+        }
+
+        return $shares;
+    }
+
+    /**
+     * Delete this expense's charges and recreate them from the building's apartments as they are now.
+     * Charges are a snapshot: nothing else ever recalculates them.
+     */
+    public function recalculateCharges(): void
+    {
+        DB::transaction(function (): void {
+            $areas = Apartment::where('building_id', $this->building_id)->pluck('area', 'id')->all();
+            $shares = self::split($this->amount_cents, $areas);
+
+            $this->charges()->delete();
+
+            $now = now();
+            $this->charges()->insert(array_map(fn (int $apartmentId, int $cents): array => [
+                'expense_id' => $this->id,
+                'apartment_id' => $apartmentId,
+                'amount_cents' => $cents,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], array_keys($shares), $shares));
+        });
     }
 
     /**

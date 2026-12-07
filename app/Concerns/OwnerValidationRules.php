@@ -5,7 +5,6 @@ namespace App\Concerns;
 use App\Models\User;
 use Closure;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 /**
  * Validation shared by every form that creates or edits an owner account.
@@ -50,11 +49,13 @@ trait OwnerValidationRules
     }
 
     /**
+     * Owners: at least 8 characters, no other rules. The admin keeps the strong default.
+     *
      * @return array<int, mixed>
      */
     protected function ownerPasswordRules(): array
     {
-        return ['required', 'string', Password::default()];
+        return ['required', 'string', 'min:8'];
     }
 
     /**
