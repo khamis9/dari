@@ -3,21 +3,23 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-background text-foreground antialiased">
-        <div class="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-5 py-16 md:p-10">
-            {{-- Zawaya's auth backdrop: the mark, very faint, at the bottom-start corner. --}}
-            <x-app-logo-icon class="pointer-events-none absolute -start-16 -bottom-16 size-72 text-foreground opacity-[0.04] select-none" aria-hidden="true" />
+    <body class="min-h-dvh bg-bg font-sans text-fg antialiased">
+        <div class="relative flex min-h-dvh flex-col items-center justify-center px-5 py-16 leading-[normal]">
+            <div class="absolute top-2 end-3 flex items-center gap-1.5">
+                <x-theme-toggle />
+                <x-language-switch />
+            </div>
 
-            <x-language-switch class="absolute top-3 end-3" />
-
-            <div class="relative flex w-full max-w-sm flex-col items-center gap-6">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45" wire:navigate>
-                    <span class="flex size-16 items-center justify-center rounded-2xl bg-caramel-soft text-caramel-ink">
-                        <x-app-logo-icon class="size-9 fill-current" />
+            <div class="flex w-full max-w-sm flex-col items-center gap-7">
+                {{-- The client's full logo, English and Arabic name, above the form (DESIGN.md). --}}
+                <a href="{{ route('home') }}" class="rounded-xl" wire:navigate>
+                    <img src="/brand/luc-logo-full.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="822" height="569" class="h-auto w-56 dark:hidden">
+                    <span class="hidden rounded-2xl bg-white px-4 py-3 dark:block">
+                        <img src="/brand/luc-logo-full.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="822" height="569" class="h-auto w-48">
                     </span>
-                    <span class="font-heading text-lg font-semibold text-foreground">{{ __('Building Manager') }}</span>
                 </a>
-                <div class="corner-frame flex w-full flex-col gap-6 rounded-2xl border bg-card px-6 py-8 shadow-raised">
+
+                <div class="flex w-full flex-col gap-6 rounded-[22px] bg-surface px-6 py-8 shadow-raised">
                     {{ $slot }}
                 </div>
             </div>

@@ -38,7 +38,7 @@ test('admin creates an apartment with a new owner', function () {
         ->and($apt->building_id)->toBe($this->building->id);
 
     $this->get(route('admin.buildings.show', $this->building))
-        ->assertSee('3B')->assertSee('Rami Haddad')->assertSee('Total area: 120.5 m²');
+        ->assertSee('3B')->assertSee('Rami Haddad')->assertSeeInOrder(['Total area', '120.5', 'm²']);
 });
 
 test('admin creates an apartment with an existing owner, who then sees both under one login', function () {

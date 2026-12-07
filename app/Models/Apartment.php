@@ -41,6 +41,16 @@ class Apartment extends Model
     }
 
     /**
+     * For display, with thousands separators: "1240.00" -> "1,240", "120.50" -> "120.5".
+     */
+    public static function displayArea(string|float|int $area): string
+    {
+        $formatted = number_format((float) $area, 2, '.', ',');
+
+        return str_contains($formatted, '.') ? rtrim(rtrim($formatted, '0'), '.') : $formatted;
+    }
+
+    /**
      * Balance in cents = sum(charges) - sum(payments). Uses withSum() totals when they were loaded.
      */
     public function balanceCents(): int

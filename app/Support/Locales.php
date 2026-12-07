@@ -62,4 +62,23 @@ final class Locales
     {
         return self::SUPPORTED[$locale] ?? $locale;
     }
+
+    /**
+     * Locale for dates: Arabic uses the month names written in Lebanon ("كانون الأول", not "ديسمبر").
+     */
+    public static function dateLocale(string $locale): string
+    {
+        return $locale === 'ar' ? 'ar_LB' : $locale;
+    }
+
+    /**
+     * Label on the header's language button: "ع" for Arabic, "EN" for English.
+     */
+    public static function short(string $locale): string
+    {
+        return match ($locale) {
+            'ar' => 'ع',
+            default => strtoupper($locale),
+        };
+    }
 }

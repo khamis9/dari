@@ -56,43 +56,44 @@ new #[Title('Building')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <flux:heading size="xl" level="1" class="font-heading text-[1.75rem]! leading-tight font-semibold sm:text-[2rem]!">
-        {{ $building ? __('Edit building') : __('Add building') }}
-    </flux:heading>
+<div class="leading-[normal]">
+    <x-top-bar :back="$building ? route('admin.buildings.show', $building) : route('admin.home')"
+               :label="$building ? $building->name : __('Buildings')" />
 
-    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
-        <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
-        <flux:input wire:model="address" :label="__('Address')" dir="auto" />
-        <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" dir="auto" />
+    <div class="flex flex-col gap-5 pt-1">
+        <x-page-header :title="$building ? __('Edit building') : __('Add building')" />
 
-        <flux:field>
-            <flux:label>{{ __('Photo') }}</flux:label>
+        <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
+            <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
+            <flux:input wire:model="address" :label="__('Address')" dir="auto" />
+            <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" dir="auto" />
 
-            @if ($photo && $photo->isPreviewable())
-                <img src="{{ $photo->temporaryUrl() }}" class="aspect-video w-full rounded-lg object-cover" alt="">
-            @elseif ($building?->photoUrl())
-                <x-building-photo :building="$building" class="aspect-video w-full rounded-lg" />
-            @endif
+            <flux:field>
+                <flux:label>{{ __('Photo') }}</flux:label>
 
-            {{-- The native file input shows browser text ("Choose file") that is not translated, so it is hidden behind a labelled button. --}}
-            <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground shadow-soft transition-colors hover:bg-muted focus-within:ring-[3px] focus-within:ring-ring/45 active:translate-y-px">
-                <flux:icon.photo variant="mini" class="shrink-0" />
-                <span wire:loading.remove wire:target="photo">
-                    {{ ($photo || $building?->photo_path) ? __('Change photo') : __('Choose photo') }}
-                </span>
-                <span wire:loading wire:target="photo">{{ __('Uploading…') }}</span>
-                <input type="file" wire:model="photo" accept="image/*" class="sr-only">
-            </label>
+                @if ($photo && $photo->isPreviewable())
+                    <img src="{{ $photo->temporaryUrl() }}" class="aspect-video w-full rounded-2xl object-cover" alt="">
+                @elseif ($building?->photoUrl())
+                    <x-building-photo :building="$building" class="aspect-video w-full rounded-2xl" />
+                @endif
 
-            <flux:error name="photo" />
-        </flux:field>
+                {{-- The native file input shows browser text ("Choose file") that is not translated, so it is hidden behind a labelled button. --}}
+                <label class="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 text-[15px] font-semibold text-fg transition-colors hover:bg-fg/5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus)">
+                    <x-icon name="photo" :size="18" />
+                    <span wire:loading.remove wire:target="photo">
+                        {{ ($photo || $building?->photo_path) ? __('Change photo') : __('Choose photo') }}
+                    </span>
+                    <span wire:loading wire:target="photo">{{ __('Uploading…') }}</span>
+                    <input type="file" wire:model="photo" accept="image/*" class="sr-only">
+                </label>
 
-        <div class="flex gap-3 pt-1">
-            <flux:button type="submit" variant="primary" class="flex-1">{{ __('Save') }}</flux:button>
-            <flux:button :href="$building ? route('admin.buildings.show', $building) : route('admin.home')" wire:navigate>
-                {{ __('Cancel') }}
-            </flux:button>
-        </div>
-    </form>
-</section>
+                <flux:error name="photo" />
+            </flux:field>
+
+            <div class="flex items-center gap-2 pt-1">
+                <x-button type="submit" class="flex-1">{{ __('Save') }}</x-button>
+                <x-button variant="link" :href="$building ? route('admin.buildings.show', $building) : route('admin.home')">{{ __('Cancel') }}</x-button>
+            </div>
+        </form>
+    </div>
+</div>

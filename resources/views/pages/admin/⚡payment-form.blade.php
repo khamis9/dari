@@ -73,52 +73,34 @@ new #[Title('Payment')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <div class="space-y-1">
-        <flux:heading size="xl" level="1" class="font-heading text-[1.75rem]! leading-tight font-semibold sm:text-[2rem]!">
-            {{ $payment ? __('Edit payment') : __('Record payment') }}
-        </flux:heading>
-        <flux:text class="flex flex-wrap gap-x-1.5 wrap-anywhere">
-            <bdi>{{ $apartment->building->name }}</bdi>
-            <span aria-hidden="true">·</span>
-            <span>{{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi></span>
-        </flux:text>
-    </div>
+<div class="leading-[normal]">
+    <x-top-bar :back="route('admin.apartments.show', $apartment)"
+               :label="__('Apartment').' '.$apartment->number" />
 
-    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
-        <div class="grid grid-cols-2 gap-3">
-            <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
-            <flux:input wire:model="payment_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
-        </div>
+    <div class="flex flex-col gap-5 pt-1">
+        <x-page-header :title="$payment ? __('Edit payment') : __('Record payment')">
+            <x-slot:description>
+                <bdi>{{ $apartment->building->name }}</bdi> · {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>@if ($apartment->owner) · <bdi>{{ $apartment->owner->name }}</bdi>@endif
+            </x-slot:description>
+        </x-page-header>
 
-        <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" dir="auto" />
-
-        <div class="flex gap-3 pt-1">
-            <flux:button type="submit" variant="primary" class="flex-1">{{ __('Save') }}</flux:button>
-            <flux:button :href="route('admin.apartments.show', $apartment)" wire:navigate>{{ __('Cancel') }}</flux:button>
-        </div>
-    </form>
-
-    @if ($payment)
-        <div class="pt-2">
-            <flux:modal.trigger name="delete-payment">
-                <flux:button variant="ghost" icon="trash" class="w-full text-danger! hover:bg-danger-soft!">{{ __('Delete payment') }}</flux:button>
-            </flux:modal.trigger>
-        </div>
-
-        <flux:modal name="delete-payment" class="w-[calc(100vw-2rem)] max-w-sm">
-            <div class="space-y-6">
-                <div class="space-y-2">
-                    <flux:heading size="lg" class="font-heading text-xl! font-semibold">{{ __('Delete this payment?') }}</flux:heading>
-                    <flux:text>{{ __('It is removed from the apartment’s balance. This cannot be undone.') }}</flux:text>
-                </div>
-                <div class="flex gap-3">
-                    <flux:modal.close>
-                        <flux:button>{{ __('Cancel') }}</flux:button>
-                    </flux:modal.close>
-                    <flux:button variant="danger" wire:click="delete" class="flex-1">{{ __('Delete') }}</flux:button>
-                </div>
+        <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
+            <div class="grid grid-cols-2 gap-3">
+                <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
+                <flux:input wire:model="payment_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
             </div>
-        </flux:modal>
-    @endif
-</section>
+
+            <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" dir="auto" />
+
+            <div class="flex items-center gap-2 pt-1">
+                <x-button type="submit" variant="yellow" class="flex-1">{{ __('Save') }}</x-button>
+                <x-button variant="link" :href="route('admin.apartments.show', $apartment)">{{ __('Cancel') }}</x-button>
+            </div>
+        </form>
+
+        @if ($payment)
+            <x-delete-action name="delete-payment" :label="__('Delete payment')" :heading="__('Delete this payment?')"
+                             :text="__('It is removed from the apartment’s balance. This cannot be undone.')" />
+        @endif
+    </div>
+</div>

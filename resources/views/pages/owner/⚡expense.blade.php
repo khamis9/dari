@@ -24,30 +24,34 @@ new #[Title('Expense')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-2xl space-y-6">
-    <x-page-header :breadcrumbs="[
-        [__('My apartments'), route('owner.home')],
-        [__('Apartment').' '.$apartment->number, route('owner.apartments.show', $apartment)],
-        [$expense->title, null],
-    ]">
-        <x-slot:title><bdi>{{ $expense->title }}</bdi></x-slot:title>
-        <x-slot:description>{{ $expense->expense_date->translatedFormat('j M Y') }}</x-slot:description>
-    </x-page-header>
+<div class="leading-[normal]">
+    <x-top-bar :back="route('owner.apartments.show', $apartment)" :label="__('Apartment').' '.$apartment->number" />
 
-    <div class="surface-card overflow-hidden">
-        <dl class="grid grid-cols-2">
-            <div class="p-5">
-                <dt class="text-xs font-medium text-muted-foreground">{{ __('Your share') }}</dt>
-                <dd class="pt-1 font-heading text-[2rem] leading-tight font-semibold text-caramel-ink tabular"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></dd>
+    <div class="flex flex-col gap-[18px] pt-1">
+        <section class="flex items-center gap-3.5">
+            <span class="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-yellow-tint text-yellow-text" aria-hidden="true">
+                <x-icon name="receipt" :size="26" :stroke="1.8" />
+            </span>
+            <div class="min-w-0">
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $expense->title }}</bdi></h1>
+                <p class="mt-[3px] text-[13.5px] text-muted">{{ $expense->expense_date->translatedFormat('j F Y') }} · <bdi>{{ $apartment->building->name }}</bdi></p>
             </div>
-            <div class="border-s p-5">
-                <dt class="text-xs font-medium text-muted-foreground">{{ __('Building total') }}</dt>
-                <dd class="pt-2 text-lg leading-tight font-semibold text-foreground tabular"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></dd>
-            </div>
-        </dl>
+        </section>
 
-        @if ($expense->notes)
-            <p class="border-t p-5 text-sm whitespace-pre-line text-foreground wrap-anywhere" dir="auto">{{ $expense->notes }}</p>
-        @endif
+        <section class="rounded-[22px] bg-surface p-5 shadow-raised">
+            <p class="text-[13px] font-medium text-muted">{{ __('Your share') }}</p>
+            <p class="mt-1 text-[38px] font-extrabold tracking-[-1.2px]">
+                <x-amount :cents="$charge->amount_cents" cents-class="text-[22px]" />
+            </p>
+
+            <div class="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+                <p class="text-[14px] text-muted">{{ __('Building total') }}</p>
+                <p class="font-latin text-[16px] font-bold"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></p>
+            </div>
+
+            @if ($expense->notes)
+                <p class="mt-4 border-t border-line pt-4 text-[14px] leading-relaxed whitespace-pre-line text-fg-2 wrap-anywhere" dir="auto">{{ $expense->notes }}</p>
+            @endif
+        </section>
     </div>
-</section>
+</div>

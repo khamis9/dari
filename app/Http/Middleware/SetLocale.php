@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\Locales;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Symfony\Component\HttpFoundation\Response;
 
 class SetLocale
@@ -29,6 +30,7 @@ class SetLocale
         }
 
         app()->setLocale($locale);
+        Date::setLocale(Locales::dateLocale($locale));
 
         return $next($request);
     }

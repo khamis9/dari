@@ -1,18 +1,16 @@
-{{-- Zawaya's welcome card: "Good morning, Georges" (Beirut time, first name) with a faint mark as a watermark. --}}
+{{-- "Good morning," and the name below it (Beirut time); the first name unless $name is given. --}}
+@props(['name' => null])
+
 @php
     $hour = now('Asia/Beirut')->hour;
-    $name = \Illuminate\Support\Str::before(trim(auth()->user()->name).' ', ' ');
+    $salutation = match (true) {
+        $hour >= 5 && $hour < 12 => __('Good morning,'),
+        $hour >= 12 && $hour < 18 => __('Good afternoon,'),
+        default => __('Good evening,'),
+    };
 @endphp
 
-<div {{ $attributes->class('relative overflow-hidden rounded-2xl border bg-card px-6 py-7 shadow-soft sm:px-8 sm:py-9') }}>
-    <x-app-logo-icon class="pointer-events-none absolute -end-6 -bottom-8 size-36 text-foreground opacity-[0.04] select-none" aria-hidden="true" />
-    <h1 class="relative font-heading text-[1.75rem] leading-tight font-semibold text-foreground sm:text-[2rem]">
-        @if ($hour >= 5 && $hour < 12)
-            {!! __('Good morning, :name', ['name' => '<bdi>'.e($name).'</bdi>']) !!}
-        @elseif ($hour >= 12 && $hour < 18)
-            {!! __('Good afternoon, :name', ['name' => '<bdi>'.e($name).'</bdi>']) !!}
-        @else
-            {!! __('Good evening, :name', ['name' => '<bdi>'.e($name).'</bdi>']) !!}
-        @endif
-    </h1>
-</div>
+<section {{ $attributes }}>
+    <p class="text-[14px] font-medium text-muted rtl:text-[15px]">{{ $salutation }}</p>
+    <h1 class="mt-0.5 text-[30px] font-extrabold ltr:tracking-[-0.8px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $name ?? auth()->user()->firstName() }}</bdi></h1>
+</section>

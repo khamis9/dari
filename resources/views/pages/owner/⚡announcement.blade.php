@@ -17,15 +17,22 @@ new #[Title('Announcement')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-2xl space-y-6">
-    <x-page-header :breadcrumbs="[[__('My apartments'), route('owner.home')], [$announcement->title, null]]">
-        <x-slot:title><bdi>{{ $announcement->title }}</bdi></x-slot:title>
-        <x-slot:description>
-            {{ $announcement->announcement_date->translatedFormat('j M Y') }} · <bdi>{{ $announcement->building->name }}</bdi>
-        </x-slot:description>
-    </x-page-header>
+<div class="leading-[normal]">
+    <x-top-bar :back="route('owner.home')" />
 
-    <article class="surface-card p-5 sm:p-6">
-        <div class="max-w-prose text-base leading-relaxed whitespace-pre-line text-foreground wrap-anywhere" dir="auto">{{ $announcement->body }}</div>
+    <article class="flex flex-col gap-4 pt-1">
+        <header class="flex items-start gap-3.5">
+            <span class="flex size-[52px] shrink-0 items-center justify-center rounded-[16px] bg-yellow-tint text-yellow-text" aria-hidden="true">
+                <x-icon name="megaphone" :size="24" :stroke="1.8" />
+            </span>
+            <div class="min-w-0">
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $announcement->title }}</bdi></h1>
+                <p class="mt-[3px] text-[13.5px] text-muted">{{ $announcement->announcement_date->translatedFormat('j F Y') }} · <bdi>{{ $announcement->building->name }}</bdi></p>
+            </div>
+        </header>
+
+        <div class="rounded-[22px] bg-surface p-5 shadow-hairline">
+            <p class="max-w-prose text-[15px] leading-[1.7] whitespace-pre-line text-fg-2 wrap-anywhere" dir="auto">{{ $announcement->body }}</p>
+        </div>
     </article>
-</section>
+</div>

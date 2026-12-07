@@ -38,6 +38,28 @@ class Money
     }
 
     /**
+     * Short form for chips and tiles: whole dollars drop the cents. 74000 -> "$740", 74050 -> "$740.50".
+     */
+    public static function compact(int $cents): string
+    {
+        $formatted = self::format($cents);
+
+        return str_ends_with($formatted, '.00') ? substr($formatted, 0, -3) : $formatted;
+    }
+
+    /**
+     * "$1,240" and ".50" separately, for big amounts whose cents are set smaller. Always positive.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function split(int $cents): array
+    {
+        $cents = abs($cents);
+
+        return ['$'.number_format(intdiv($cents, 100)), '.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT)];
+    }
+
+    /**
      * Cents back into the form field: 1250 -> "12.50".
      */
     public static function toInput(int $cents): string

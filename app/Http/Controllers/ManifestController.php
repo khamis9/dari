@@ -7,23 +7,29 @@ use Illuminate\Http\JsonResponse;
 
 class ManifestController extends Controller
 {
-    // Brand blue-teal (brand-800), so the phone's status bar matches the header.
-    public const THEME_COLOR = '#FFFDF0';
+    // Ink, from the approved design: the phone's status bar and the installed app's title bar.
+    public const THEME_COLOR = '#111111';
+
+    // The page background (light), shown on the installed app's splash screen.
+    public const BACKGROUND_COLOR = '#F5F5F2';
 
     /**
-     * Web app manifest. Name and direction follow the current language.
+     * Web app manifest. Name and direction follow the current language; the name is APP_NAME
+     * (its Arabic form is the APP_NAME key in lang/ar.json).
      */
     public function __invoke(): JsonResponse
     {
+        $name = __(config('app.name'));
+
         return response()->json([
-            'name' => __('Building Manager'),
-            'short_name' => __('Building Manager'),
+            'name' => $name,
+            'short_name' => $name,
             'lang' => app()->getLocale(),
             'dir' => Locales::dir(),
             'start_url' => '/',
             'scope' => '/',
             'display' => 'standalone',
-            'background_color' => '#FFFDF0',
+            'background_color' => self::BACKGROUND_COLOR,
             'theme_color' => self::THEME_COLOR,
             'icons' => [
                 ['src' => '/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],

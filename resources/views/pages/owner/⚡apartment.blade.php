@@ -57,46 +57,66 @@ new #[Title('Apartment')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-2xl space-y-6">
-    <x-page-header :breadcrumbs="[[__('My apartments'), route('owner.home')], [__('Apartment').' '.$apartment->number, null]]">
-        <x-slot:title>{{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi></x-slot:title>
-        <x-slot:description><bdi>{{ $apartment->building->name }}</bdi></x-slot:description>
-    </x-page-header>
+@php($balance = $this->balanceCents)
 
-    <x-balance :cents="$this->balanceCents" size="xl" @class([
-        'rounded-xl border px-5 py-5 shadow-soft',
-        'border-danger/15 bg-danger-soft' => $this->balanceCents > 0,
-        'border-success/15 bg-success-soft' => $this->balanceCents <= 0,
-    ]) />
+<div class="leading-[normal]">
+    <x-top-bar :back="route('owner.home')" />
 
-    <section class="space-y-4">
-        <x-section-heading icon="clock" :title="__('History')" />
+    <div class="flex flex-col gap-[18px] pt-1">
+        <section class="flex items-center gap-3.5">
+            <x-unit-tile variant="ink" :number="$apartment->number" />
+            <div class="min-w-0">
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $apartment->building->name }}</bdi></h1>
+                <p class="mt-[3px] text-[13.5px] text-muted">
+                    {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
+                    @if ($apartment->floor !== null) · {{ __('Floor :floor', ['floor' => $apartment->floor]) }}@endif
+                    · <bdi dir="ltr">{{ Apartment::displayArea($apartment->area) }} m²</bdi>
+                </p>
+            </div>
+        </section>
 
-        @if ($this->history->isEmpty())
-            <x-empty-state icon="clock">{{ __('Nothing here yet.') }}</x-empty-state>
-        @else
-            <ul class="list-card">
-                @foreach ($this->history as $row)
-                    <li wire:key="{{ $row['key'] }}">
-                        <{{ $row['href'] ? 'a' : 'div' }} @if ($row['href']) href="{{ $row['href'] }}" wire:navigate @endif
-                           @class(['flex min-h-16 items-center gap-3 px-4 py-3', 'pressable-row' => $row['href']])>
-                            <x-history-icon :payment="$row['cents'] < 0" />
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[0.9375rem] font-medium text-foreground wrap-anywhere"><bdi>{{ $row['title'] }}</bdi></div>
-                                <flux:text size="sm">{{ $row['date']->translatedFormat('j M Y') }}</flux:text>
-                            </div>
-                            <div @class(['shrink-0 font-semibold tabular-nums', 'text-success' => $row['cents'] < 0])>
-                                <bdi dir="ltr">{{ $row['cents'] < 0 ? '−'.Money::format(-$row['cents']) : '+'.Money::format($row['cents']) }}</bdi>
-                            </div>
-                            @if ($row['href'])
-                                <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
-                            @else
-                                <span class="size-5 shrink-0" aria-hidden="true"></span>
-                            @endif
-                        </{{ $row['href'] ? 'a' : 'div' }}>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
-</section>
+        <section class="flex items-start justify-between gap-3 rounded-[22px] bg-surface p-5 shadow-raised">
+            <div class="min-w-0">
+                <p class="text-[13px] font-medium text-muted">{{ $balance > 0 ? __('Amount due') : __('Balance') }}</p>
+                <p @class(['mt-1 text-[38px] font-extrabold tracking-[-1.2px]', 'text-owes' => $balance > 0, 'text-ok' => $balance <= 0])
+                   data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">
+                    <x-amount :cents="$balance" cents-class="text-[22px]" />
+                </p>
+            </div>
+            <x-status-chip :owes="$balance > 0" size="md" class="mt-1">
+                {{ $balance > 0 ? __('Due') : ($balance < 0 ? __('Credit') : __('Settled')) }}
+            </x-status-chip>
+        </section>
+
+        <section class="flex flex-col gap-2.5">
+            <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('History') }}</h2>
+
+            @if ($this->history->isEmpty())
+                <x-empty-state icon="clock">{{ __('Nothing here yet.') }}</x-empty-state>
+            @else
+                <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
+                    @foreach ($this->history as $row)
+                        <li wire:key="{{ $row['key'] }}">
+                            <{{ $row['href'] ? 'a' : 'div' }} @if ($row['href']) href="{{ $row['href'] }}" wire:navigate @endif
+                               @class(['flex items-center gap-3 py-[13px]', 'pressable' => $row['href']])>
+                                <x-history-icon :payment="$row['cents'] < 0" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $row['title'] }}</bdi></p>
+                                    <p class="mt-0.5 text-[12.5px] text-muted">{{ $row['date']->translatedFormat('j M Y') }}</p>
+                                </div>
+                                <p @class(['shrink-0 font-latin text-[15px] font-bold', 'text-ok' => $row['cents'] < 0])>
+                                    <bdi dir="ltr">{{ $row['cents'] < 0 ? '−'.Money::format(-$row['cents']) : '+'.Money::format($row['cents']) }}</bdi>
+                                </p>
+                                @if ($row['href'])
+                                    <x-icon name="forward" :size="16" class="-me-1 text-muted" />
+                                @else
+                                    <span class="-me-1 w-4 shrink-0" aria-hidden="true"></span>
+                                @endif
+                            </{{ $row['href'] ? 'a' : 'div' }}>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    </div>
+</div>

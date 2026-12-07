@@ -32,66 +32,75 @@ new #[Title('My apartments')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-2xl space-y-8">
-    <x-greeting />
+@php($severalBuildings = $this->apartments->pluck('building_id')->unique()->count() > 1)
 
-    <section class="space-y-4">
-        <x-section-heading icon="home" :title="__('My apartments')" />
+<div class="flex flex-col gap-[22px] leading-[normal]">
+    <x-greeting :name="auth()->user()->name" />
+
+    <section class="flex flex-col gap-3.5" aria-labelledby="my-apartments">
+        <h2 id="my-apartments" class="sr-only">{{ __('My apartments') }}</h2>
 
         @if ($this->apartments->isEmpty())
             <x-empty-state icon="home">{{ __('No apartments are linked to your account yet.') }}</x-empty-state>
         @else
-            <ul class="space-y-3">
-                @foreach ($this->apartments as $apt)
-                    @php($balance = $apt->balanceCents())
-                    <li wire:key="apartment-{{ $apt->id }}">
-                        <a href="{{ route('owner.apartments.show', $apt) }}" wire:navigate
-                           class="group flex items-stretch overflow-hidden rounded-xl border bg-card shadow-soft transition-[box-shadow,translate] duration-200 ease-out hover:shadow-raised focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 motion-safe:hover:-translate-y-0.5">
-                            <x-building-photo :building="$apt->building" class="w-24 shrink-0 self-stretch bg-muted" />
-                            <div class="flex min-w-0 flex-1 flex-col justify-between gap-3 p-3.5">
-                                <div class="min-w-0">
-                                    {{-- dir="auto": a clamped name is cut at its own end, whatever the page direction. --}}
-                                    <div dir="auto" class="line-clamp-2 text-[0.9375rem] leading-snug font-medium text-foreground wrap-anywhere ltr:text-left rtl:text-right">{{ $apt->building->name }}</div>
-                                    <flux:text size="sm" class="wrap-anywhere">{{ __('Apartment') }} <bdi>{{ $apt->number }}</bdi></flux:text>
-                                </div>
-                                <x-balance :cents="$balance" size="md" @class([
-                                    'flex items-center justify-between gap-2 rounded-lg px-3 py-2 [&>div:last-child]:text-xl',
-                                    'bg-danger-soft' => $balance > 0,
-                                    'bg-success-soft' => $balance <= 0,
-                                ]) />
+            @foreach ($this->apartments as $apt)
+                @php($balance = $apt->balanceCents())
+                {{-- One black card per apartment: the logo as a watermark cut off by the bottom end corner. --}}
+                <a href="{{ route('owner.apartments.show', $apt) }}" wire:navigate wire:key="apartment-{{ $apt->id }}"
+                   class="pressable relative isolate flex flex-col gap-3.5 overflow-hidden rounded-[22px] bg-ink p-5 text-on-ink ring-1 ring-ink-edge">
+                    <img src="/brand/luc-mark-on-dark.png" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[30px] -bottom-[46px] -z-10 h-auto w-[120px] opacity-[.28] select-none">
+
+                    <div class="flex items-center justify-between gap-2.5">
+                        <div class="flex min-w-0 items-center gap-2.5">
+                            <span class="flex h-11 max-w-24 min-w-11 shrink-0 items-center justify-center rounded-[13px] bg-yellow/15 px-1 font-latin text-[15px] font-extrabold text-yellow">
+                                <span class="sr-only">{{ __('Apartment') }}</span>
+                                <bdi class="truncate">{{ $apt->number }}</bdi>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-[15px] font-bold"><bdi>{{ $apt->building->name }}</bdi></p>
+                                <p class="mt-px text-[13px] text-on-ink-muted">
+                                    @if ($apt->floor !== null){{ __('Floor :floor', ['floor' => $apt->floor]) }} · @endif<bdi dir="ltr">{{ \App\Models\Apartment::displayArea($apt->area) }} m²</bdi>
+                                </p>
                             </div>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
+                        </div>
+                        <x-icon name="forward" :size="20" class="text-on-ink-muted" />
+                    </div>
+
+                    <div class="flex items-end justify-between gap-2.5 border-t border-yellow/30 pt-3.5">
+                        <div class="min-w-0">
+                            <p class="text-[13px] text-on-ink-muted">{{ $balance > 0 ? __('Amount due') : __('Balance') }}</p>
+                            <p class="mt-0.5 text-[36px] font-extrabold tracking-[-1px]" data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">
+                                <x-amount :cents="$balance" cents-class="text-[22px] text-on-ink-muted" />
+                            </p>
+                        </div>
+                        <x-status-chip :owes="$balance > 0" size="md" class="mb-2">
+                            {{ $balance > 0 ? __('Due') : ($balance < 0 ? __('Credit') : __('Settled')) }}
+                        </x-status-chip>
+                    </div>
+                </a>
+            @endforeach
         @endif
     </section>
 
-    <section class="space-y-4">
-        <x-section-heading icon="megaphone" :title="__('Announcements')" />
+    <section class="flex flex-col gap-3" aria-labelledby="announcements">
+        <div class="flex items-center gap-2">
+            <x-icon name="megaphone" :size="20" />
+            <h2 id="announcements" class="text-[19px] font-bold ltr:tracking-[-0.3px] rtl:leading-[1.3]">{{ __('Announcements') }}</h2>
+        </div>
 
         @if ($this->announcements->isEmpty())
             <x-empty-state icon="megaphone">{{ __('Nothing here yet.') }}</x-empty-state>
         @else
-            <ul class="list-card">
-                @foreach ($this->announcements as $announcement)
-                    <li wire:key="announcement-{{ $announcement->id }}">
-                        <a href="{{ route('owner.announcements.show', $announcement) }}" wire:navigate
-                           class="pressable-row flex min-h-16 items-center gap-3 px-4 py-3">
-                            <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-caramel-soft text-caramel-ink" aria-hidden="true">
-                                <flux:icon.megaphone variant="mini" class="size-[1.125rem]" />
-                            </span>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[0.9375rem] font-medium text-foreground wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></div>
-                                <flux:text size="sm" class="wrap-anywhere">
-                                    {{ $announcement->announcement_date->translatedFormat('j M Y') }} · <bdi>{{ $announcement->building->name }}</bdi>
-                                </flux:text>
-                            </div>
-                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
+            @foreach ($this->announcements as $announcement)
+                <a href="{{ route('owner.announcements.show', $announcement) }}" wire:navigate wire:key="announcement-{{ $announcement->id }}"
+                   class="pressable flex flex-col gap-1.5 rounded-[18px] bg-surface p-4 shadow-hairline">
+                    <p class="text-[15.5px] font-bold wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></p>
+                    <p class="line-clamp-3 text-[14px] leading-[1.6] text-fg-2 wrap-anywhere" dir="auto">{{ $announcement->body }}</p>
+                    <p class="mt-0.5 text-[12.5px] text-muted">
+                        {{ $announcement->announcement_date->translatedFormat('j F Y') }}@if ($severalBuildings) · <bdi>{{ $announcement->building->name }}</bdi>@endif
+                    </p>
+                </a>
+            @endforeach
         @endif
     </section>
-</section>
+</div>

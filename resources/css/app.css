@@ -9,36 +9,62 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens from Zawaya ("warm minimalism / quiet luxury"): layered cream
- * surfaces, ink text, caramel as the single accent. See docs/design.md.
- * Caramel (#CA9768) never carries text on cream; use --caramel-ink for that.
+ * Design tokens from docs/design/DESIGN.md (approved design), light and dark.
+ * Names are roles, not colours: in light mode "ink" (#111111) is the text, the dark cards
+ * and the black buttons, but in dark mode those are three different colours.
  */
 @theme {
     --font-sans:
-        'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
-    --font-heading:
-        'Playfair Display', 'Noto Naskh Arabic', ui-serif, Georgia, serif;
+        'Plus Jakarta Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Amounts and unit labels: always Latin, in Plus Jakarta Sans, also inside Arabic text. */
+    --font-latin: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-arabic: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 
-    --radius-sm: calc(var(--radius) - 4px);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) + 4px);
-    --radius-2xl: calc(var(--radius) + 8px);
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-fg: var(--fg);
+    --color-fg-2: var(--fg-2);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-border: var(--border);
+    --color-segment: var(--segment);
 
-    --shadow-soft: var(--elevation-soft);
+    /* Dark cards (admin summary, owner apartment card), the apartment unit tile and the active tab. */
+    --color-ink: var(--ink);
+    --color-ink-edge: var(--ink-edge);
+    --color-on-ink: #ffffff;
+    --color-on-ink-muted: #b8b8b8;
+
+    /* Black buttons: text white, icon yellow. */
+    --color-btn: var(--btn);
+    --color-btn-hover: var(--btn-hover);
+    --color-btn-fg: var(--btn-fg);
+
+    --color-yellow: #fbd007;
+    --color-yellow-tint: var(--yellow-tint);
+    --color-yellow-text: var(--yellow-text);
+
+    /* Balance status: always with an icon, never colour alone. */
+    --color-owes: var(--owes);
+    --color-owes-tint: var(--owes-tint);
+    --color-ok: var(--ok);
+    --color-ok-tint: var(--ok-tint);
+
+    --shadow-card: var(--elevation-card);
+    --shadow-hairline: var(--elevation-hairline);
     --shadow-raised: var(--elevation-raised);
 
-    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-
-    /* Flux paints "white" surfaces: they become the card colour. */
-    --color-white: var(--card-white);
+    /* Flux: primary buttons are black, links and current items ink. */
+    --color-accent: var(--btn);
+    --color-accent-content: var(--fg);
+    --color-accent-foreground: var(--btn-fg);
 
     /*
-     * Warm neutrals. Flux draws text, borders and fills from the zinc ramp,
-     * so it follows Zawaya's neutrals (remapped for dark below).
+     * Flux draws text, borders and fills from the zinc ramp, and surfaces from white:
+     * both follow the neutrals above (remapped for dark below).
      */
+    --color-white: var(--white);
     --color-zinc-50: var(--zinc-50);
     --color-zinc-100: var(--zinc-100);
     --color-zinc-200: var(--zinc-200);
@@ -51,196 +77,125 @@
     --color-zinc-900: var(--zinc-900);
     --color-zinc-950: var(--zinc-950);
 
-    /* Flux's danger button and field errors use red-500/600, its success callout and green button green-600. */
-    --color-red-500: var(--danger-strong);
-    --color-red-600: var(--danger-strong);
-    --color-green-600: var(--success-strong);
-
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-card: var(--card);
-    --color-popover: var(--popover);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-secondary: var(--secondary);
-    --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--ring);
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-border: var(--sidebar-border);
-
-    --color-caramel: var(--caramel);
-    --color-caramel-ink: var(--caramel-ink);
-    --color-caramel-soft: var(--caramel-soft);
-
-    --color-success: var(--success);
-    --color-success-soft: var(--success-soft);
-    --color-warning: var(--warning);
-    --color-warning-soft: var(--warning-soft);
-    --color-danger: var(--danger);
-    --color-danger-soft: var(--danger-soft);
-    --color-neutral-ink: var(--neutral-ink);
-    --color-neutral-soft: var(--neutral-soft);
-
-    /* Flux's accent: primary buttons, focus, current nav, links. */
-    --color-accent: var(--caramel);
-    --color-accent-content: var(--caramel-ink);
-    --color-accent-foreground: var(--foreground-on-caramel);
-
-    --animate-enter: enter-rise 260ms var(--ease-out-quint) both;
-
-    @keyframes enter-rise {
-        from {
-            opacity: 0;
-            transform: translateY(6px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
+    /* Field errors and Flux's danger parts use the "owes" red. */
+    --color-red-400: var(--owes);
+    --color-red-500: var(--owes);
+    --color-red-600: var(--owes);
 }
 
 :root {
-    --radius: 0.75rem;
+    --bg: #f5f5f2;
+    --surface: #ffffff;
+    --fg: #111111;
+    --fg-2: #3a3a3a;
+    --muted: #5c5c5c;
+    --line: #eeede9;
+    --border: #e7e6e1;
+    --segment: #ebeae6;
 
-    --caramel: #ca9768;
-    --caramel-ink: #8f6338;
-    --caramel-soft: #f3e7d7;
-    --foreground-on-caramel: #111111;
+    --ink: #111111;
+    --ink-edge: transparent;
 
-    --background: #fffdf0;
-    --foreground: #111111;
-    --card: #fffef8;
-    --card-white: #fffef8;
-    --popover: #fffef8;
-    --secondary: #f3eee3;
-    --muted: #f4f0e6;
-    --muted-foreground: #6b6258;
-    --accent-fill: #f1eadb;
-    --border: #e8e0cf;
-    --input: #d9cfbb;
-    --ring: #ca9768;
+    --btn: #111111;
+    --btn-hover: #2b2b2b;
+    --btn-fg: #ffffff;
 
-    --success: #3f6b4a;
-    --success-soft: #e8efe5;
-    --success-strong: #3f6b4a;
-    --warning: #8a5a12;
-    --warning-soft: #f7ecd7;
-    --danger: #b42318;
-    --danger-soft: #fae5e0;
-    --danger-strong: #b42318;
-    --neutral-ink: #5e5850;
-    --neutral-soft: #efebe3;
+    --yellow-tint: #fff4c2;
+    --yellow-text: #6b5600;
 
-    --sidebar: #f7f4ef;
-    --sidebar-border: #e6decd;
+    --owes: #b42318;
+    --owes-tint: #fef3f2;
+    --ok: #067647;
+    --ok-tint: #ecfdf3;
 
-    --zinc-50: #f7f4ef;
-    --zinc-100: #f1eadb;
-    --zinc-200: #e8e0cf;
-    --zinc-300: #d9cfbb;
-    --zinc-400: #a39a8e;
-    --zinc-500: #6b6258;
-    --zinc-600: #5e5850;
-    --zinc-700: #3a352f;
+    --focus: #111111;
+
+    --white: #ffffff;
+    --zinc-50: #f5f5f2;
+    --zinc-100: #eeede9;
+    --zinc-200: #e7e6e1;
+    --zinc-300: #d6d5cf;
+    --zinc-400: #a3a3a3;
+    --zinc-500: #5c5c5c;
+    --zinc-600: #4a4a4a;
+    --zinc-700: #3a3a3a;
     --zinc-800: #111111;
-    --zinc-900: #131210;
-    --zinc-950: #0f0e0c;
+    --zinc-900: #0f0f0f;
+    --zinc-950: #0a0a0a;
 
-    --elevation-soft:
-        0 1px 2px rgb(52 38 20 / 0.04), 0 2px 10px -4px rgb(52 38 20 / 0.08);
-    --elevation-raised:
-        0 1px 2px rgb(52 38 20 / 0.05), 0 16px 40px -16px rgb(52 38 20 / 0.22);
+    --elevation-card: 0 1px 2px rgb(17 17 17 / 0.06), 0 8px 24px -12px rgb(17 17 17 / 0.18);
+    --elevation-hairline: 0 1px 2px rgb(17 17 17 / 0.05);
+    --elevation-raised: 0 1px 2px rgb(17 17 17 / 0.05), 0 10px 30px -18px rgb(17 17 17 / 0.25);
 }
 
 .dark {
-    /* Flux resets its accent to white in dark mode; keep caramel, as Zawaya does. */
-    --color-accent: var(--caramel);
-    --color-accent-content: var(--caramel-ink);
-    --color-accent-foreground: var(--foreground-on-caramel);
-    --caramel-ink: #d9ae84;
-    --caramel-soft: #2b241c;
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --fg: #f2f2f2;
+    --fg-2: #d6d6d6;
+    --muted: #a3a3a3;
+    --line: #2a2a2a;
+    --border: #2a2a2a;
+    --segment: #1f1f1f;
 
-    --background: #0f0e0c;
-    --foreground: #f7f4ef;
-    --card: #181613;
-    --card-white: #f7f4ef;
-    --popover: #1b1916;
-    --secondary: #24211d;
-    --muted: #201d19;
-    --muted-foreground: #a39a8e;
-    --accent-fill: #2a2621;
-    --border: #2c2823;
-    --input: #3a352f;
+    --ink: #000000;
+    --ink-edge: #2a2a2a;
 
-    --success: #8dbf97;
-    --success-soft: #1c2a1f;
-    --success-strong: #3f6b4a;
-    --warning: #e0b060;
-    --warning-soft: #2e2414;
-    --danger: #f08a7a;
-    --danger-soft: #331a16;
-    --danger-strong: #b42318;
-    --neutral-ink: #bdb4a8;
-    --neutral-soft: #26231f;
+    --btn: #2a2a2a;
+    --btn-hover: #343434;
+    --btn-fg: #f2f2f2;
 
-    --sidebar: #131210;
-    --sidebar-border: #2a2622;
+    --yellow-tint: #2b2509;
+    --yellow-text: #fbd007;
 
-    --zinc-50: #f7f4ef;
-    --zinc-100: #efebe3;
-    --zinc-200: #d9d2c6;
-    --zinc-300: #bdb4a8;
-    --zinc-400: #a39a8e;
-    --zinc-500: #8a8176;
-    --zinc-600: #3a352f;
-    --zinc-700: #24211d;
-    --zinc-800: #181613;
-    --zinc-900: #131210;
-    --zinc-950: #0f0e0c;
+    --owes: #f97066;
+    --owes-tint: #3a1512;
+    --ok: #47cd89;
+    --ok-tint: #0b2e1f;
 
-    --elevation-soft:
-        0 1px 2px rgb(0 0 0 / 0.3), 0 2px 10px -4px rgb(0 0 0 / 0.4);
-    --elevation-raised:
-        0 1px 2px rgb(0 0 0 / 0.35), 0 16px 40px -16px rgb(0 0 0 / 0.6);
+    --focus: #fbd007;
+
+    /* Flux resets its accent to white in dark mode: keep it on the black-button colours. */
+    --color-accent: var(--btn);
+    --color-accent-content: var(--fg);
+    --color-accent-foreground: var(--btn-fg);
+
+    --white: #f2f2f2;
+    --zinc-50: #f2f2f2;
+    --zinc-100: #e5e5e5;
+    --zinc-200: #d6d6d6;
+    --zinc-300: #bdbdbd;
+    --zinc-400: #a3a3a3;
+    --zinc-500: #8a8a8a;
+    --zinc-600: #3a3a3a;
+    --zinc-700: #2a2a2a;
+    --zinc-800: #1a1a1a;
+    --zinc-900: #141414;
+    --zinc-950: #0f0f0f;
+
+    --elevation-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+    --elevation-hairline: 0 1px 2px rgb(0 0 0 / 0.35);
+    --elevation-raised: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -18px rgb(0 0 0 / 0.7);
 }
 
 /*
- * Arabic: taller line boxes for the script, and no letter-spacing
- * (tracking breaks the joins between Arabic letters).
+ * Arabic: IBM Plex Sans Arabic first, taller line boxes, and no letter-spacing on Arabic
+ * text (tracking breaks the joins between letters). Amounts keep Plus Jakarta Sans.
  */
 html:lang(ar) {
-    --text-xs--line-height: 1.6;
-    --text-sm--line-height: 1.65;
-    --text-base--line-height: 1.7;
-    --text-lg--line-height: 1.65;
-    --tracking-tighter: 0em;
-    --tracking-tight: 0em;
-    --tracking-wide: 0em;
-    --tracking-wider: 0em;
-    --tracking-widest: 0em;
+    --font-sans: var(--font-arabic);
 }
 
 @layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--border);
-    }
-
     html {
         -webkit-tap-highlight-color: transparent;
     }
 
     body {
-        background-color: var(--background);
-        color: var(--foreground);
-        font-family: var(--font-sans);
+        background-color: var(--bg);
+        color: var(--fg);
         -webkit-font-smoothing: antialiased;
-        font-optical-sizing: auto;
+        -moz-osx-font-smoothing: grayscale;
         /* Long names, addresses and unbroken words wrap instead of overflowing. */
         overflow-wrap: break-word;
     }
@@ -251,13 +206,18 @@ html:lang(ar) {
         text-wrap: balance;
     }
 
-    ::selection {
-        background-color: color-mix(in oklab, var(--caramel) 32%, transparent);
+    :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
     }
 
-    input,
-    textarea {
-        caret-color: var(--caramel-ink);
+    ::selection {
+        background-color: color-mix(in oklab, var(--color-yellow) 45%, transparent);
+        color: #111111;
+    }
+
+    [x-cloak] {
+        display: none !important;
     }
 }
 
@@ -266,214 +226,135 @@ html:lang(ar) {
     font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* A card on the cream page. */
-@utility surface-card {
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-soft);
-}
+/* A row or card that can be tapped: a short press tint. */
+@utility pressable {
+    transition: background-color 150ms ease-out, opacity 150ms ease-out;
 
-/* Rows inside one card, with hairline dividers. */
-@utility list-card {
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-soft);
-    overflow: hidden;
-
-    & > * + * {
-        border-top: 1px solid var(--border);
-    }
-}
-
-/* A tappable row: hover and press tint, caramel focus ring. */
-@utility pressable-row {
-    transition: background-color 150ms var(--ease-out-quint);
-
-    &:hover,
     &:active {
-        background-color: var(--accent-fill);
-    }
-
-    &:focus-visible {
-        outline: none;
-        box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--ring) 45%, transparent);
+        opacity: 0.85;
     }
 }
 
-/* Thin caramel corner marks ("zawaya" = corners), framing key moments. */
-@utility corner-frame {
-    position: relative;
-
-    &::before,
-    &::after {
-        content: '';
-        position: absolute;
-        width: 2.25rem;
-        height: 2.25rem;
-        pointer-events: none;
-        border-color: var(--caramel);
-        border-style: solid;
-        opacity: 0.9;
-    }
-
-    &::before {
-        inset-block-start: -1px;
-        inset-inline-start: -1px;
-        border-block-start-width: 1.5px;
-        border-inline-start-width: 1.5px;
-        border-start-start-radius: inherit;
-    }
-
-    &::after {
-        inset-block-end: -1px;
-        inset-inline-end: -1px;
-        border-block-end-width: 1.5px;
-        border-inline-end-width: 1.5px;
-        border-end-end-radius: inherit;
-    }
-}
-
-/* ---------- Flux, restyled to Zawaya's components ---------- */
+/* ---------- Flux, restyled to the approved design ---------- */
 
 [data-flux-field]:not(ui-radio, ui-checkbox) {
     @apply grid gap-2;
 }
 
 [data-flux-label] {
-    @apply !mb-0 !leading-tight font-medium;
-    color: var(--foreground);
+    @apply !mb-0 !leading-tight;
+    font-weight: 600;
+    color: var(--fg);
 }
 
-/* Inputs: input-coloured border on the card colour, caramel focus ring. */
+/* A group's legend (e.g. "Owner" on the apartment form) reads as a small section title. */
+[data-flux-legend] {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--fg);
+}
+
+/* Inputs: 48px, rounded 12px, border on the surface, ink focus ring (yellow in dark). */
 input[data-flux-control],
 textarea[data-flux-control],
 select[data-flux-control],
 [data-flux-select-button] {
-    background-color: var(--card);
-    border-color: var(--input);
-    border-radius: var(--radius-lg);
-    color: var(--foreground);
+    background-color: var(--surface);
+    border-color: var(--border);
+    border-radius: 12px;
+    color: var(--fg);
+    box-shadow: none;
     transition: border-color 150ms, box-shadow 150ms;
 }
 
 input[data-flux-control]:hover,
 textarea[data-flux-control]:hover,
 select[data-flux-control]:hover {
-    border-color: color-mix(in oklab, var(--input), var(--foreground) 14%);
+    border-color: color-mix(in oklab, var(--border), var(--fg) 18%);
 }
 
 input:focus[data-flux-control],
 textarea:focus[data-flux-control],
 select:focus[data-flux-control] {
     outline: none;
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
 }
 
 [data-flux-control]::placeholder {
-    color: var(--muted-foreground);
+    color: var(--muted);
     opacity: 1;
 }
 
-/* Buttons: rounded-lg, short ease-out, sink 1px on press, caramel focus ring. */
 [data-flux-button] {
-    border-radius: var(--radius-lg);
-    transition-property: color, background-color, border-color, box-shadow, transform;
-    transition-duration: 150ms;
-    transition-timing-function: ease-out;
+    border-radius: 12px;
+    font-weight: 600;
 }
 
 [data-flux-button]:active:not(:disabled) {
     transform: translateY(1px);
 }
 
-[data-flux-button]:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 45%, transparent);
-}
-
-/* Modals: rounded-2xl popover with the raised shadow. */
+/* Modals and menus: surface colour, design radius and shadow. */
 [data-flux-modal] > dialog {
-    background-color: var(--popover);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-2xl);
-    box-shadow: var(--shadow-raised);
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--elevation-raised);
 }
 
-/* Avatars: caramel-soft circle with caramel-ink initials. */
-[data-flux-avatar] {
-    --avatar-radius: 9999px;
-    background-color: var(--caramel-soft) !important;
-    /* Initials are small text: a step darker than caramel-ink keeps them above 4.5:1 on caramel-soft. */
-    color: color-mix(in srgb, var(--caramel-ink) 82%, var(--foreground)) !important;
+[data-flux-menu] {
+    background-color: var(--surface);
+    border-color: var(--line);
+    border-radius: 16px;
+    box-shadow: var(--elevation-raised);
 }
 
-/* Badges are pills. */
+/* Segmented control: the design's track, the selected option a black pill with yellow text. */
+[data-flux-radio-group-segmented] {
+    background-color: var(--segment);
+    border-radius: 14px;
+    padding: 4px;
+    height: auto;
+}
+
+[data-flux-radio-segmented] {
+    border-radius: 11px;
+    min-height: 2.5rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+[data-flux-radio-segmented][data-checked] {
+    background-color: var(--ink);
+    color: var(--color-yellow);
+    font-weight: 700;
+    box-shadow: none;
+}
+
+[data-flux-radio-segmented][data-checked] svg {
+    color: var(--color-yellow);
+}
+
 [data-flux-badge] {
     border-radius: 9999px;
 }
 
-/* Sidebar: active item is a caramel-soft pill with a caramel-ink icon. */
-[data-flux-sidebar] {
-    background-color: var(--sidebar);
-    border-color: var(--sidebar-border);
-}
-
-[data-flux-sidebar-item] {
-    border-radius: var(--radius-lg);
-}
-
-[data-flux-sidebar-item][data-current] {
-    background-color: var(--caramel-soft);
-    border-color: transparent;
-    box-shadow: none;
-    color: var(--foreground);
-    font-weight: 500;
-}
-
-[data-flux-sidebar-item][data-current] svg {
-    color: var(--caramel-ink);
-}
-
-[data-flux-sidebar-item]:not([data-current]):hover {
-    background-color: var(--accent-fill);
-}
-
-/* Settings tabs (navlist) follow the sidebar. */
-[data-flux-navlist-item][data-current] {
-    background-color: var(--caramel-soft);
-    border-color: transparent;
-    color: var(--foreground);
-}
-
-/* Segmented control: the selected option on a caramel-soft fill. */
-[data-flux-radio-group-segmented] {
-    background-color: var(--muted);
-}
-
 /*
- * Phones (below lg): every control is at least 44px tall, icon-only buttons
- * 44px wide, and inputs use 16px text so iOS does not zoom in on focus.
+ * Phones (below lg): every control is at least 44px tall, and inputs use 16px text
+ * so iOS does not zoom in on focus.
  */
 @media (width < 64rem) {
     [data-flux-button],
-    [data-flux-sidebar-toggle],
     [data-flux-menu-item],
     [data-flux-navlist-item],
-    [data-flux-sidebar-item],
-    [data-flux-profile],
-    [data-flux-brand],
-    input[data-flux-control],
-    select[data-flux-control],
     [data-flux-select-button] {
         min-height: 2.75rem;
     }
 
-    [data-flux-button],
-    [data-flux-sidebar-toggle] {
-        min-width: 2.75rem;
+    input[data-flux-control],
+    select[data-flux-control] {
+        min-height: 3rem;
     }
 
     input[data-flux-control],

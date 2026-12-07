@@ -1,9 +1,9 @@
-{{-- Zawaya's framed empty state: corner marks, dashed border, caramel-soft icon circle, one line of text. --}}
+{{-- An empty list: a quiet card with an icon and one line of text. --}}
 @props(['icon'])
 
-<div {{ $attributes->class('corner-frame flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 px-6 py-10 text-center') }}>
-    <span class="mb-4 flex size-14 items-center justify-center rounded-full bg-caramel-soft" aria-hidden="true">
-        <flux:icon :icon="$icon" variant="outline" class="size-6 text-caramel-ink" />
+<div {{ $attributes->class('flex flex-col items-center justify-center gap-3 rounded-[20px] bg-surface px-6 py-9 text-center shadow-hairline') }}>
+    <span class="flex size-11 items-center justify-center rounded-full bg-segment text-muted" aria-hidden="true">
+        <flux:icon :icon="$icon" variant="outline" class="size-5" />
     </span>
-    <p class="max-w-md text-sm text-balance text-muted-foreground">{{ $slot }}</p>
+    <p class="max-w-sm text-[14px] leading-relaxed text-balance text-muted">{{ $slot }}</p>
 </div>

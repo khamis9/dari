@@ -1,7 +1,36 @@
-<x-layouts::app.sidebar :title="$title ?? null">
-    <flux:main class="mx-auto w-full max-w-5xl px-4! py-6! sm:px-6! lg:px-10! lg:py-10!">
-        <div class="motion-safe:animate-enter">
-            {{ $slot }}
+@php
+    // Top-level screens show the app header (and, for the admin, the bottom tab bar). Detail screens
+    // open on phones with their own top bar (back, title, action) instead, as in the approved mockups.
+    $isTopLevel = request()->routeIs('admin.home', 'admin.owners.index', 'owner.home', 'profile.edit', 'security.edit', 'appearance.edit');
+@endphp
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ \App\Support\Locales::dir() }}" class="dark">
+    <head>
+        @include('partials.head')
+    </head>
+    <body class="min-h-dvh bg-bg font-sans text-fg antialiased">
+        <div class="flex min-h-dvh flex-col">
+            <x-app-header @class(['max-lg:hidden' => ! $isTopLevel]) />
+
+            <main @class([
+                'mx-auto w-full max-w-3xl flex-1 px-5 pb-8 lg:px-8',
+                'pt-2' => $isTopLevel,
+                'lg:pt-2' => ! $isTopLevel,
+            ])>
+                {{ $slot }}
+            </main>
+
+            @if ($isTopLevel && auth()->user()->isAdmin())
+                <x-admin-nav class="lg:hidden" />
+            @endif
         </div>
-    </flux:main>
-</x-layouts::app.sidebar>
+
+        @persist('toast')
+            <flux:toast.group>
+                <flux:toast />
+            </flux:toast.group>
+        @endpersist
+
+        @fluxScripts
+    </body>
+</html>

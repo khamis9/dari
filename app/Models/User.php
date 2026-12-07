@@ -106,6 +106,14 @@ class User extends Authenticatable
         return '961'.ltrim(self::normalizePhone($phone), '0');
     }
 
+    /**
+     * Grouped for reading: "03123456" -> "03 123 456". Other lengths are shown as stored.
+     */
+    public static function displayPhone(string $phone): string
+    {
+        return preg_match('/^(\d{2})(\d{3})(\d{3})$/', $phone, $m) === 1 ? "{$m[1]} {$m[2]} {$m[3]}" : $phone;
+    }
+
     public function whatsappPhone(): string
     {
         return self::toInternationalPhone($this->phone);
@@ -185,14 +193,18 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the user's initials
+     * First letter of the name, for the header avatar: "Georges" -> "G", "رامي حداد" -> "ر".
      */
-    public function initials(): string
+    public function initial(): string
     {
-        $initials = Str::initials($this->name, true);
+        return Str::upper(Str::substr(trim($this->name), 0, 1));
+    }
 
-        return Str::length($initials) > 1
-            ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
-            : $initials;
+    /**
+     * First name, for the greeting: "Georges Abi Nader" -> "Georges".
+     */
+    public function firstName(): string
+    {
+        return Str::before(trim($this->name).' ', ' ');
     }
 }

@@ -17,35 +17,34 @@ new #[Title('Owners')] class extends Component {
     }
 }; ?>
 
-<section class="space-y-6">
+<div class="flex flex-col gap-5 leading-[normal]">
     <x-page-header :title="__('Owners')" />
 
     @if ($this->owners->isEmpty())
         <x-empty-state icon="users">{{ __('No owners yet. Add one from an apartment.') }}</x-empty-state>
     @else
-        <ul class="list-card">
+        <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
             @foreach ($this->owners as $owner)
                 <li wire:key="owner-{{ $owner->id }}">
-                    <a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate
-                       class="pressable-row flex min-h-16 items-center gap-3 px-4 py-3">
-                        <flux:avatar :name="$owner->name" :initials="$owner->initials()" size="sm" circle class="shrink-0" />
-                        <div class="min-w-0 flex-1 space-y-1">
-                            <div class="text-[0.9375rem] font-semibold text-foreground wrap-anywhere"><bdi>{{ $owner->name }}</bdi></div>
-                            <flux:text size="sm"><span dir="ltr">{{ $owner->phone }}</span></flux:text>
+                    <a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate class="pressable flex items-center gap-3 py-3">
+                        <span class="flex size-[46px] shrink-0 items-center justify-center rounded-full bg-segment text-[16px] font-bold" aria-hidden="true">{{ $owner->initial() }}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-[15px] font-semibold"><bdi>{{ $owner->name }}</bdi></p>
+                            <p class="mt-0.5 text-[13px] text-muted"><bdi dir="ltr">{{ \App\Models\User::displayPhone($owner->phone) }}</bdi></p>
                             @if ($owner->apartments->isEmpty())
-                                <flux:text size="sm">{{ __('No apartments') }}</flux:text>
+                                <p class="mt-1 text-[12.5px] text-muted">{{ __('No apartments') }}</p>
                             @else
-                                <div class="flex flex-wrap gap-1.5">
+                                <ul class="mt-1.5 flex flex-wrap gap-1.5">
                                     @foreach ($owner->apartments as $apt)
-                                        <flux:badge size="sm" rounded><bdi>{{ $apt->building->name }}</bdi>&nbsp;·&nbsp;<bdi>{{ $apt->number }}</bdi></flux:badge>
+                                        <li class="max-w-full truncate rounded-full bg-segment px-2.5 py-1 text-[12px] font-semibold text-fg-2"><bdi>{{ $apt->building->name }}</bdi> · <bdi class="font-latin">{{ $apt->number }}</bdi></li>
                                     @endforeach
-                                </div>
+                                </ul>
                             @endif
                         </div>
-                        <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
+                        <x-icon name="forward" :size="18" class="text-muted" />
                     </a>
                 </li>
             @endforeach
         </ul>
     @endif
-</section>
+</div>

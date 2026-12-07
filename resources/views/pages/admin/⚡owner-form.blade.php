@@ -69,26 +69,30 @@ new #[Title('Owner')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <x-page-header :title="__('Edit owner')" :breadcrumbs="[[__('Owners'), route('admin.owners.index')], [__('Edit owner'), null]]" />
+<div class="leading-[normal]">
+    <x-top-bar :back="route('admin.owners.index')" :label="__('Owners')" />
 
-    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
-        <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
-        <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" />
-        <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
-                    :description="__('Optional. Leave empty to create one from the phone number.')" />
+    <div class="flex flex-col gap-5 pt-1">
+        <x-page-header :title="__('Edit owner')" />
 
-        <flux:button type="submit" variant="primary" class="w-full">{{ __('Save') }}</flux:button>
-    </form>
+        <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
+            <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
+            <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" />
+            <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
+                        :description="__('Optional. Leave empty to create one from the phone number.')" />
 
-    <form wire:submit="setPassword" class="surface-card space-y-4 p-5 sm:p-6">
-        <div class="space-y-1">
-            <flux:heading size="lg" level="2" class="font-semibold">{{ __('Set new password') }}</flux:heading>
-            <flux:text>{{ __('If the owner forgot their password, set a new one here and give it to them.') }}</flux:text>
-        </div>
+            <x-button type="submit" class="w-full">{{ __('Save') }}</x-button>
+        </form>
 
-        <flux:input wire:model="password" :label="__('New password')" type="password" viewable required autocomplete="new-password" />
+        <form wire:submit="setPassword" class="flex flex-col gap-4 rounded-[22px] bg-surface p-5 shadow-hairline">
+            <div>
+                <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Set new password') }}</h2>
+                <p class="mt-1 text-[14px] leading-relaxed text-muted">{{ __('If the owner forgot their password, set a new one here and give it to them.') }}</p>
+            </div>
 
-        <flux:button type="submit" class="w-full">{{ __('Set new password') }}</flux:button>
-    </form>
-</section>
+            <flux:input wire:model="password" :label="__('New password')" type="password" viewable required autocomplete="new-password" />
+
+            <x-button type="submit" class="w-full">{{ __('Set new password') }}</x-button>
+        </form>
+    </div>
+</div>

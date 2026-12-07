@@ -134,77 +134,59 @@ new #[Title('Apartment')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <div class="space-y-1">
-        <flux:heading size="xl" level="1" class="font-heading text-[1.75rem]! leading-tight font-semibold sm:text-[2rem]!">
-            {{ $apartment ? __('Edit apartment') : __('Add apartment') }}
-        </flux:heading>
-        <flux:text class="wrap-anywhere"><bdi>{{ $building->name }}</bdi></flux:text>
-    </div>
+<div class="leading-[normal]">
+    <x-top-bar :back="$apartment ? route('admin.apartments.show', $apartment) : route('admin.buildings.show', $building)"
+               :label="$building->name" />
 
-    @if ($deleteBlocked)
-        <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('This apartment cannot be deleted.')">
-            <flux:callout.text>{{ __('It has expenses or payments recorded. Its money history must be kept.') }}</flux:callout.text>
-        </flux:callout>
-    @endif
+    <div class="flex flex-col gap-5 pt-1">
+        <x-page-header :title="$apartment ? __('Edit apartment') : __('Add apartment')" />
 
-    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
-        <flux:input wire:model="number" :label="__('Apartment')" :placeholder="__('e.g. 3B')" required dir="auto" />
+        @if ($deleteBlocked)
+            <x-notice :heading="__('This apartment cannot be deleted.')">
+                {{ __('It has expenses or payments recorded. Its money history must be kept.') }}
+            </x-notice>
+        @endif
 
-        <div class="grid grid-cols-2 gap-3">
-            <flux:input wire:model="floor" :label="__('Floor')" inputmode="numeric" dir="ltr" />
-            <flux:input wire:model="area" :label="__('Area (m²)')" inputmode="decimal" required dir="ltr" />
-        </div>
+        <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
+            <flux:input wire:model="number" :label="__('Apartment')" :placeholder="__('e.g. 3B')" required dir="auto" />
 
-        <flux:fieldset class="space-y-4">
-            <flux:legend>{{ __('Owner') }}</flux:legend>
-
-            <flux:radio.group wire:model.live="ownerMode" variant="segmented">
-                <flux:radio value="existing" :label="__('Existing owner')" :disabled="$this->owners->isEmpty()" />
-                <flux:radio value="new" :label="__('New owner')" />
-            </flux:radio.group>
-
-            @if ($ownerMode === 'existing')
-                <flux:select wire:model="owner_id" :label="__('Owner')">
-                    <flux:select.option value="">{{ __('Choose an owner') }}</flux:select.option>
-                    @foreach ($this->owners as $owner)
-                        <flux:select.option value="{{ $owner->id }}">{{ $owner->name }} · {{ $owner->phone }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-            @else
-                <flux:input wire:model="owner_name" :label="__('Name')" required dir="auto" autocomplete="off" />
-                <flux:input wire:model="owner_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off" />
-                <flux:input wire:model="owner_password" :label="__('Password')" type="password" viewable required autocomplete="new-password"
-                            :description="__('The owner logs in with this phone number and password.')" />
-            @endif
-        </flux:fieldset>
-
-        <div class="flex gap-3 pt-1">
-            <flux:button type="submit" variant="primary" class="flex-1">{{ __('Save') }}</flux:button>
-            <flux:button :href="$apartment ? route('admin.apartments.show', $apartment) : route('admin.buildings.show', $building)" wire:navigate>{{ __('Cancel') }}</flux:button>
-        </div>
-    </form>
-
-    @if ($apartment)
-        <div class="pt-2">
-            <flux:modal.trigger name="delete-apartment">
-                <flux:button variant="ghost" icon="trash" class="w-full text-danger! hover:bg-danger-soft!">{{ __('Delete apartment') }}</flux:button>
-            </flux:modal.trigger>
-        </div>
-
-        <flux:modal name="delete-apartment" class="w-[calc(100vw-2rem)] max-w-sm">
-            <div class="space-y-6">
-                <div class="space-y-2">
-                    <flux:heading size="lg" class="font-heading text-xl! font-semibold">{{ __('Delete this apartment?') }}</flux:heading>
-                    <flux:text>{{ __('This cannot be undone.') }}</flux:text>
-                </div>
-                <div class="flex gap-3">
-                    <flux:modal.close>
-                        <flux:button>{{ __('Cancel') }}</flux:button>
-                    </flux:modal.close>
-                    <flux:button variant="danger" wire:click="delete" class="flex-1">{{ __('Delete') }}</flux:button>
-                </div>
+            <div class="grid grid-cols-2 gap-3">
+                <flux:input wire:model="floor" :label="__('Floor')" inputmode="numeric" dir="ltr" />
+                <flux:input wire:model="area" :label="__('Area (m²)')" inputmode="decimal" required dir="ltr" />
             </div>
-        </flux:modal>
-    @endif
-</section>
+
+            <flux:fieldset class="flex flex-col gap-3 [&>[data-flux-legend]]:mb-0!">
+                <flux:legend>{{ __('Owner') }}</flux:legend>
+
+                <flux:radio.group wire:model.live="ownerMode" variant="segmented">
+                    <flux:radio value="existing" :label="__('Existing owner')" :disabled="$this->owners->isEmpty()" />
+                    <flux:radio value="new" :label="__('New owner')" />
+                </flux:radio.group>
+
+                @if ($ownerMode === 'existing')
+                    <flux:select wire:model="owner_id" :label="__('Owner')">
+                        <flux:select.option value="">{{ __('Choose an owner') }}</flux:select.option>
+                        @foreach ($this->owners as $owner)
+                            <flux:select.option value="{{ $owner->id }}">{{ $owner->name }} · {{ \App\Models\User::displayPhone($owner->phone) }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                @else
+                    <flux:input wire:model="owner_name" :label="__('Name')" required dir="auto" autocomplete="off" />
+                    <flux:input wire:model="owner_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off" />
+                    <flux:input wire:model="owner_password" :label="__('Password')" type="password" viewable required autocomplete="new-password"
+                                :description="__('The owner logs in with this phone number and password.')" />
+                @endif
+            </flux:fieldset>
+
+            <div class="flex items-center gap-2 pt-1">
+                <x-button type="submit" class="flex-1">{{ __('Save') }}</x-button>
+                <x-button variant="link" :href="$apartment ? route('admin.apartments.show', $apartment) : route('admin.buildings.show', $building)">{{ __('Cancel') }}</x-button>
+            </div>
+        </form>
+
+        @if ($apartment)
+            <x-delete-action name="delete-apartment" :label="__('Delete apartment')"
+                             :heading="__('Delete this apartment?')" :text="__('This cannot be undone.')" />
+        @endif
+    </div>
+</div>

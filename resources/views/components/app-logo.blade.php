@@ -1,17 +1,5 @@
-@props([
-    'sidebar' => false,
-])
-
-@if($sidebar)
-    <flux:sidebar.brand :name="__('Building Manager')" {{ $attributes->class('[&_[data-flux-brand-name]]:font-heading') }}>
-        <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-lg bg-caramel-soft text-caramel-ink">
-            <x-app-logo-icon class="size-5 fill-current" />
-        </x-slot>
-    </flux:sidebar.brand>
-@else
-    <flux:brand :name="__('Building Manager')" {{ $attributes }}>
-        <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-lg bg-caramel-soft text-caramel-ink">
-            <x-app-logo-icon class="size-5 fill-current" />
-        </x-slot>
-    </flux:brand>
-@endif
+{{-- The client's mark (Lebanese United). Dark mode uses the version drawn for dark backgrounds. --}}
+<span {{ $attributes->class('relative inline-block shrink-0') }}>
+    <img src="/brand/luc-mark.png" alt="" class="size-full object-contain dark:hidden">
+    <img src="/brand/luc-mark-on-dark.png" alt="" class="hidden size-full object-contain dark:block">
+</span>

@@ -1,0 +1,32 @@
+{{-- Header avatar (first letter of the name), opening a menu with Settings and Log out. --}}
+@php($user = auth()->user())
+
+<flux:dropdown position="bottom" align="end" {{ $attributes }}>
+    <button type="button" aria-label="{{ $user->name }}" data-test="user-menu-button"
+        class="relative flex size-9 items-center justify-center rounded-full bg-border text-sm font-bold text-fg rtl:text-[15px] after:absolute after:-inset-1 after:content-['']">
+        {{ $user->initial() }}
+    </button>
+
+    <flux:menu class="min-w-60">
+        <div class="flex items-center gap-3 px-2 py-2">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-border text-sm font-bold text-fg" aria-hidden="true">{{ $user->initial() }}</span>
+            <div class="min-w-0 leading-tight">
+                <div class="truncate text-sm font-semibold text-fg"><bdi>{{ $user->name }}</bdi></div>
+                <div class="truncate text-[13px] text-muted"><bdi dir="ltr">{{ $user->phone ?: $user->username }}</bdi></div>
+            </div>
+        </div>
+
+        <flux:menu.separator />
+
+        <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
+            {{ __('Settings') }}
+        </flux:menu.item>
+
+        <form method="POST" action="{{ route('logout') }}" class="w-full">
+            @csrf
+            <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer" data-test="logout-button">
+                {{ __('Log out') }}
+            </flux:menu.item>
+        </form>
+    </flux:menu>
+</flux:dropdown>

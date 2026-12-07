@@ -102,65 +102,48 @@ new #[Title('Expense')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <div class="space-y-1">
-        <flux:heading size="xl" level="1" class="font-heading text-[1.75rem]! leading-tight font-semibold sm:text-[2rem]!">
-            {{ $expense ? __('Edit expense') : __('Add expense') }}
-        </flux:heading>
-        <flux:text class="wrap-anywhere"><bdi>{{ $building->name }}</bdi></flux:text>
+<div class="leading-[normal]">
+    <x-top-bar :back="$expense ? route('admin.expenses.show', $expense) : route('admin.buildings.show', $building)"
+               :label="$building->name" />
+
+    <div class="flex flex-col gap-5 pt-1">
+        <x-page-header :title="$expense ? __('Edit expense') : __('Add expense')" />
+
+        @if (! $this->hasApartments)
+            <x-notice :heading="__('This building has no apartments yet.')">
+                {{ __('Add apartments to this building first. Expenses are split across its apartments by area.') }}
+            </x-notice>
+
+            <div class="flex items-center gap-2">
+                <x-button icon="plus" class="flex-1" :href="route('admin.apartments.create', $building)">{{ __('Add apartment') }}</x-button>
+                <x-button variant="link" :href="route('admin.buildings.show', $building)">{{ __('Cancel') }}</x-button>
+            </div>
+        @else
+            <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
+                <flux:input wire:model="title" :label="__('Title')" :placeholder="__('e.g. Generator diesel')" required dir="auto" />
+
+                <div class="grid grid-cols-2 gap-3">
+                    <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
+                    <flux:input wire:model="expense_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
+                </div>
+
+                <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" dir="auto" />
+
+                <p class="flex gap-2 text-[13.5px] leading-relaxed text-muted">
+                    <x-icon name="receipt" :size="16" class="mt-0.5" />
+                    {{ __('The amount is split across the building’s apartments by area.') }}
+                </p>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <x-button type="submit" variant="yellow" class="flex-1">{{ __('Save') }}</x-button>
+                    <x-button variant="link" :href="$expense ? route('admin.expenses.show', $expense) : route('admin.buildings.show', $building)">{{ __('Cancel') }}</x-button>
+                </div>
+            </form>
+        @endif
+
+        @if ($expense)
+            <x-delete-action name="delete-expense" :label="__('Delete expense')" :heading="__('Delete this expense?')"
+                             :text="__('Its shares are removed from every apartment’s balance. This cannot be undone.')" />
+        @endif
     </div>
-
-    @if (! $this->hasApartments)
-        <flux:callout variant="warning" icon="exclamation-triangle" :heading="__('This building has no apartments yet.')">
-            <flux:callout.text>{{ __('Add apartments to this building first. Expenses are split across its apartments by area.') }}</flux:callout.text>
-        </flux:callout>
-
-        <div class="flex gap-3">
-            <flux:button variant="primary" icon="plus" class="flex-1" :href="route('admin.apartments.create', $building)" wire:navigate>
-                {{ __('Add apartment') }}
-            </flux:button>
-            <flux:button :href="route('admin.buildings.show', $building)" wire:navigate>{{ __('Cancel') }}</flux:button>
-        </div>
-    @else
-        <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
-            <flux:input wire:model="title" :label="__('Title')" :placeholder="__('e.g. Generator diesel')" required dir="auto" />
-
-            <div class="grid grid-cols-2 gap-3">
-                <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
-                <flux:input wire:model="expense_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
-            </div>
-
-            <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" dir="auto" />
-
-            <flux:text size="sm">{{ __('The amount is split across the building’s apartments by area.') }}</flux:text>
-
-            <div class="flex gap-3 pt-1">
-                <flux:button type="submit" variant="primary" class="flex-1">{{ __('Save') }}</flux:button>
-                <flux:button :href="$expense ? route('admin.expenses.show', $expense) : route('admin.buildings.show', $building)" wire:navigate>{{ __('Cancel') }}</flux:button>
-            </div>
-        </form>
-    @endif
-
-    @if ($expense)
-        <div class="pt-2">
-            <flux:modal.trigger name="delete-expense">
-                <flux:button variant="ghost" icon="trash" class="w-full text-danger! hover:bg-danger-soft!">{{ __('Delete expense') }}</flux:button>
-            </flux:modal.trigger>
-        </div>
-
-        <flux:modal name="delete-expense" class="w-[calc(100vw-2rem)] max-w-sm">
-            <div class="space-y-6">
-                <div class="space-y-2">
-                    <flux:heading size="lg" class="font-heading text-xl! font-semibold">{{ __('Delete this expense?') }}</flux:heading>
-                    <flux:text>{{ __('Its shares are removed from every apartment’s balance. This cannot be undone.') }}</flux:text>
-                </div>
-                <div class="flex gap-3">
-                    <flux:modal.close>
-                        <flux:button>{{ __('Cancel') }}</flux:button>
-                    </flux:modal.close>
-                    <flux:button variant="danger" wire:click="delete" class="flex-1">{{ __('Delete') }}</flux:button>
-                </div>
-            </div>
-        </flux:modal>
-    @endif
-</section>
+</div>

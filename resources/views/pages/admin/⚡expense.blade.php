@@ -21,48 +21,51 @@ new #[Title('Expense')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-2xl space-y-6">
-    <x-page-header :breadcrumbs="[
-        [__('Buildings'), route('admin.home')],
-        [$expense->building->name, route('admin.buildings.show', $expense->building_id)],
-        [$expense->title, null],
-    ]">
-        <x-slot:title><bdi>{{ $expense->title }}</bdi></x-slot:title>
-        <flux:button icon="pencil-square" :href="route('admin.expenses.edit', $expense)" wire:navigate>
-            {{ __('Edit') }}
-        </flux:button>
-    </x-page-header>
+<div class="leading-[normal]">
+    <x-top-bar :back="route('admin.buildings.show', ['building' => $expense->building_id, 'tab' => 'expenses'])" :label="$expense->building->name">
+        <x-button variant="link" size="sm" :href="route('admin.expenses.edit', $expense)">{{ __('Edit') }}</x-button>
+    </x-top-bar>
 
-    <div class="surface-card overflow-hidden">
-        <dl class="grid grid-cols-2">
-            <div class="p-5">
-                <dt class="text-xs font-medium text-muted-foreground">{{ __('Total') }}</dt>
-                <dd class="pt-1 font-heading text-[1.75rem] leading-tight font-semibold text-caramel-ink tabular"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></dd>
+    <div class="flex flex-col gap-[18px] pt-1">
+        <section class="flex items-center gap-3.5">
+            <span class="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-yellow-tint text-yellow-text" aria-hidden="true">
+                <x-icon name="receipt" :size="26" :stroke="1.8" />
+            </span>
+            <div class="min-w-0">
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $expense->title }}</bdi></h1>
+                <p class="mt-[3px] text-[13.5px] text-muted">{{ $expense->expense_date->translatedFormat('j M Y') }}</p>
             </div>
-            <div class="border-s p-5">
-                <dt class="text-xs font-medium text-muted-foreground">{{ __('Date') }}</dt>
-                <dd class="pt-2 text-base font-medium text-foreground">{{ $expense->expense_date->translatedFormat('j M Y') }}</dd>
-            </div>
-        </dl>
+        </section>
 
-        @if ($expense->notes)
-            <p class="border-t p-5 text-sm whitespace-pre-line text-foreground wrap-anywhere" dir="auto">{{ $expense->notes }}</p>
-        @endif
+        <section class="rounded-[22px] bg-surface p-5 shadow-raised">
+            <p class="text-[13px] font-medium text-muted">{{ __('Total') }}</p>
+            <p class="mt-1 text-[38px] font-extrabold tracking-[-1.2px]">
+                <x-amount :cents="$expense->amount_cents" cents-class="text-[22px]" />
+            </p>
+            <p class="mt-1 text-[13px] text-muted">{{ __('The amount is split across the building’s apartments by area.') }}</p>
+
+            @if ($expense->notes)
+                <p class="mt-4 border-t border-line pt-4 text-[14px] leading-relaxed whitespace-pre-line text-fg-2 wrap-anywhere" dir="auto">{{ $expense->notes }}</p>
+            @endif
+        </section>
+
+        <section class="flex flex-col gap-2.5">
+            <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Share per apartment') }}</h2>
+
+            <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
+                @foreach ($this->charges as $charge)
+                    <li wire:key="charge-{{ $charge->id }}" class="flex items-center gap-3 py-3">
+                        <x-unit-tile :number="$charge->apartment->number" />
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $charge->apartment->owner?->name ?? __('No owner') }}</bdi></p>
+                            @if ($charge->apartment->floor !== null)
+                                <p class="mt-0.5 text-[12.5px] text-muted">{{ __('Floor :floor', ['floor' => $charge->apartment->floor]) }}</p>
+                            @endif
+                        </div>
+                        <p class="shrink-0 font-latin text-[15px] font-bold"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></p>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
     </div>
-
-    <section class="space-y-4">
-        <x-section-heading icon="chart-pie" :title="__('Share per apartment')" />
-
-        <ul class="list-card">
-            @foreach ($this->charges as $charge)
-                <li wire:key="charge-{{ $charge->id }}" class="flex min-h-14 items-center gap-3 px-4 py-3">
-                    <div class="min-w-0 flex-1">
-                        <div class="text-[0.9375rem] font-semibold text-foreground wrap-anywhere"><bdi>{{ $charge->apartment->number }}</bdi></div>
-                        <flux:text size="sm" class="wrap-anywhere"><bdi>{{ $charge->apartment->owner?->name ?? __('No owner') }}</bdi></flux:text>
-                    </div>
-                    <div class="shrink-0 font-semibold tabular-nums"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></div>
-                </li>
-            @endforeach
-        </ul>
-    </section>
-</section>
+</div>

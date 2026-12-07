@@ -60,47 +60,28 @@ new #[Title('Announcement')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <div class="space-y-1">
-        <flux:heading size="xl" level="1" class="font-heading text-[1.75rem]! leading-tight font-semibold sm:text-[2rem]!">
-            {{ $announcement ? __('Edit announcement') : __('Add announcement') }}
-        </flux:heading>
-        <flux:text class="wrap-anywhere"><bdi>{{ $building->name }}</bdi></flux:text>
-    </div>
+<div class="leading-[normal]">
+    <x-top-bar :back="route('admin.buildings.show', ['building' => $building, 'tab' => 'announcements'])" :label="$building->name" />
 
-    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
-        <flux:input wire:model="title" :label="__('Title')" required dir="auto" />
+    <div class="flex flex-col gap-5 pt-1">
+        <x-page-header :title="$announcement ? __('Edit announcement') : __('Add announcement')" />
 
-        <flux:textarea wire:model="body" :label="__('Message')" rows="6" required dir="auto" />
+        <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
+            <flux:input wire:model="title" :label="__('Title')" required dir="auto" />
 
-        <flux:input wire:model="announcement_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
+            <flux:textarea wire:model="body" :label="__('Message')" rows="6" required dir="auto" />
 
-        <div class="flex gap-3 pt-1">
-            <flux:button type="submit" variant="primary" class="flex-1">{{ __('Save') }}</flux:button>
-            <flux:button :href="route('admin.buildings.show', $building)" wire:navigate>{{ __('Cancel') }}</flux:button>
-        </div>
-    </form>
+            <flux:input wire:model="announcement_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
 
-    @if ($announcement)
-        <div class="pt-2">
-            <flux:modal.trigger name="delete-announcement">
-                <flux:button variant="ghost" icon="trash" class="w-full text-danger! hover:bg-danger-soft!">{{ __('Delete announcement') }}</flux:button>
-            </flux:modal.trigger>
-        </div>
-
-        <flux:modal name="delete-announcement" class="w-[calc(100vw-2rem)] max-w-sm">
-            <div class="space-y-6">
-                <div class="space-y-2">
-                    <flux:heading size="lg" class="font-heading text-xl! font-semibold">{{ __('Delete this announcement?') }}</flux:heading>
-                    <flux:text>{{ __('Owners will no longer see it. This cannot be undone.') }}</flux:text>
-                </div>
-                <div class="flex gap-3">
-                    <flux:modal.close>
-                        <flux:button>{{ __('Cancel') }}</flux:button>
-                    </flux:modal.close>
-                    <flux:button variant="danger" wire:click="delete" class="flex-1">{{ __('Delete') }}</flux:button>
-                </div>
+            <div class="flex items-center gap-2 pt-1">
+                <x-button type="submit" class="flex-1">{{ __('Save') }}</x-button>
+                <x-button variant="link" :href="route('admin.buildings.show', ['building' => $building, 'tab' => 'announcements'])">{{ __('Cancel') }}</x-button>
             </div>
-        </flux:modal>
-    @endif
-</section>
+        </form>
+
+        @if ($announcement)
+            <x-delete-action name="delete-announcement" :label="__('Delete announcement')" :heading="__('Delete this announcement?')"
+                             :text="__('Owners will no longer see it. This cannot be undone.')" />
+        @endif
+    </div>
+</div>

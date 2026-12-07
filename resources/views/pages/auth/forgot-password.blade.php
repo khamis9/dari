@@ -18,14 +18,12 @@
                 placeholder="email@example.com"
             />
 
-            <flux:button variant="primary" type="submit" class="w-full" data-test="email-password-reset-link-button">
-                {{ __('Email password reset link') }}
-            </flux:button>
+            <x-button type="submit" size="lg" class="w-full" data-test="email-password-reset-link-button">{{ __('Email password reset link') }}</x-button>
         </form>
 
-        <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-400">
-            <span>{{ __('Or, return to') }}</span>
-            <flux:link :href="route('login')" wire:navigate>{{ __('log in') }}</flux:link>
-        </div>
+        <p class="text-center text-[14px] text-muted">
+            {{ __('Or, return to') }}
+            <a href="{{ route('login') }}" wire:navigate class="font-semibold text-fg underline underline-offset-4">{{ __('log in') }}</a>
+        </p>
     </div>
 </x-layouts::auth>

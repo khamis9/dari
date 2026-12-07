@@ -3,7 +3,7 @@
     'description',
 ])
 
-<div class="flex w-full flex-col gap-2 text-center">
-    <h1 class="font-heading text-2xl leading-snug font-semibold text-foreground">{{ $title }}</h1>
-    <p class="text-sm text-muted-foreground">{{ $description }}</p>
+<div class="flex w-full flex-col gap-1.5 text-center leading-[normal]">
+    <h1 class="text-[22px] font-extrabold ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]">{{ $title }}</h1>
+    <p class="text-[14px] text-muted">{{ $description }}</p>
 </div>
