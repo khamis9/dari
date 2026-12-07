@@ -23,8 +23,8 @@ new #[Title('Expense')] class extends Component {
 
 <section class="mx-auto w-full max-w-xl space-y-6">
     <div class="flex items-center justify-between gap-3">
-        <flux:button variant="subtle" icon="chevron-left" class="-ms-3 min-w-0 rtl:[&_svg]:-scale-x-100" :href="route('admin.buildings.show', $expense->building_id)" wire:navigate>
-            <span class="truncate"><bdi>{{ $expense->building->name }}</bdi></span>
+        <flux:button variant="subtle" icon="chevron-left" class="-ms-3 min-w-0 rtl:[&_svg]:-scale-x-100 [&>span]:min-w-0" :href="route('admin.buildings.show', $expense->building_id)" wire:navigate>
+            <span class="block truncate" dir="auto">{{ $expense->building->name }}</span>
         </flux:button>
         <flux:button icon="pencil-square" :href="route('admin.expenses.edit', $expense)" wire:navigate>
             {{ __('Edit') }}

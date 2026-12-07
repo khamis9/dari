@@ -11,7 +11,7 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.item icon="home" :href="auth()->user()->homePath()" :current="request()->routeIs('admin.home', 'admin.buildings.*', 'admin.apartments.*', 'owner.home')" wire:navigate>
+                <flux:sidebar.item icon="home" :href="auth()->user()->homePath()" :current="request()->routeIs('admin.home', 'admin.buildings.*', 'admin.apartments.*', 'admin.expenses.*', 'admin.payments.*', 'admin.announcements.*', 'owner.*')" wire:navigate>
                     {{ __('Home') }}
                 </flux:sidebar.item>
                 @if (auth()->user()->isAdmin())

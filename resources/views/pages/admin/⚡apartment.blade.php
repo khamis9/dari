@@ -40,10 +40,11 @@ new #[Title('Apartment')] class extends Component {
         return $payment ? WhatsApp::receiptUrl($payment->setRelation('apartment', $this->apartment)) : null;
     }
 
+    /** Only when the owner owes something: no reminder at zero or in credit. */
     #[Computed]
     public function reminderUrl(): ?string
     {
-        return WhatsApp::reminderUrl($this->apartment);
+        return $this->balanceCents > 0 ? WhatsApp::reminderUrl($this->apartment) : null;
     }
 
     /**
@@ -84,8 +85,8 @@ new #[Title('Apartment')] class extends Component {
 
 <section class="mx-auto w-full max-w-xl space-y-6">
     <div class="flex items-center justify-between gap-3">
-        <flux:button variant="subtle" icon="chevron-left" class="-ms-3 min-w-0 rtl:[&_svg]:-scale-x-100" :href="route('admin.buildings.show', $apartment->building)" wire:navigate>
-            <span class="truncate"><bdi>{{ $apartment->building->name }}</bdi></span>
+        <flux:button variant="subtle" icon="chevron-left" class="-ms-3 min-w-0 rtl:[&_svg]:-scale-x-100 [&>span]:min-w-0" :href="route('admin.buildings.show', $apartment->building)" wire:navigate>
+            <span class="block truncate" dir="auto">{{ $apartment->building->name }}</span>
         </flux:button>
         <flux:button icon="pencil-square" :href="route('admin.apartments.edit', $apartment)" wire:navigate>
             {{ __('Edit') }}

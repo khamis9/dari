@@ -132,6 +132,16 @@ test('reminder link has the international phone and current balance', function (
         ->assertSee(e($url), false);
 });
 
+test('reminder button is hidden when the balance is zero or in credit', function (string $paid) {
+    recordPayment($this->apt, $paid);
+
+    $this->get(route('admin.apartments.show', $this->apt))
+        ->assertOk()
+        ->assertDontSee('WhatsApp reminder');
+
+    expect(Livewire::test('pages::admin.apartment', ['apartment' => $this->apt])->instance()->reminderUrl)->toBeNull();
+})->with(['zero' => '150', 'credit' => '175']);
+
 test('messages default to Arabic and are percent-encoded UTF-8', function () {
     $url = WhatsApp::reminderUrl($this->apt);
     $query = substr($url, strpos($url, '?text=') + 6);

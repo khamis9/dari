@@ -40,6 +40,12 @@ new #[Title('Building')] class extends Component {
     }
 
     #[Computed]
+    public function announcements()
+    {
+        return $this->building->announcements()->orderByDesc('announcement_date')->orderByDesc('id')->get();
+    }
+
+    #[Computed]
     public function totalArea(): string
     {
         return Apartment::formatArea($this->apartments->sum(fn (Apartment $a) => (float) $a->area));
@@ -174,8 +180,31 @@ new #[Title('Building')] class extends Component {
         @endif
     </section>
 
-    <section class="space-y-1">
-        <flux:heading size="lg" level="2">{{ __('Announcements') }}</flux:heading>
-        <flux:text>{{ __('Nothing here yet.') }}</flux:text>
+    <section class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+            <flux:heading size="lg" level="2">{{ __('Announcements') }}</flux:heading>
+            <flux:button icon="plus" :href="route('admin.announcements.create', $building)" wire:navigate>
+                {{ __('Add announcement') }}
+            </flux:button>
+        </div>
+
+        @if ($this->announcements->isEmpty())
+            <flux:text>{{ __('Nothing here yet.') }}</flux:text>
+        @else
+            <ul class="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+                @foreach ($this->announcements as $announcement)
+                    <li wire:key="announcement-{{ $announcement->id }}">
+                        <a href="{{ route('admin.announcements.edit', $announcement) }}" wire:navigate
+                           class="flex min-h-14 items-center gap-3 px-4 py-3 active:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent dark:active:bg-zinc-800">
+                            <div class="min-w-0 flex-1">
+                                <div class="font-medium wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></div>
+                                <flux:text size="sm">{{ $announcement->announcement_date->translatedFormat('j M Y') }}</flux:text>
+                            </div>
+                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </section>
 </section>
