@@ -18,18 +18,19 @@ new #[Title('Owners')] class extends Component {
 }; ?>
 
 <section class="mx-auto w-full max-w-3xl space-y-4">
-    <flux:heading size="xl" level="1">{{ __('Owners') }}</flux:heading>
+    <x-section-heading icon="users" :title="__('Owners')" :level="1" />
 
     @if ($this->owners->isEmpty())
-        <flux:text class="py-8 text-center">{{ __('No owners yet. Add one from an apartment.') }}</flux:text>
+        <x-empty-state icon="users">{{ __('No owners yet. Add one from an apartment.') }}</x-empty-state>
     @else
-        <ul class="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+        <ul class="list-card">
             @foreach ($this->owners as $owner)
                 <li wire:key="owner-{{ $owner->id }}">
                     <a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate
-                       class="flex min-h-14 items-center gap-3 px-4 py-3 active:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent dark:active:bg-zinc-800">
+                       class="pressable-row flex min-h-16 items-center gap-3 px-4 py-3">
+                        <flux:avatar :name="$owner->name" :initials="$owner->initials()" size="sm" circle class="shrink-0 bg-brand-100! text-brand-800! dark:bg-brand-900! dark:text-brand-100!" />
                         <div class="min-w-0 flex-1 space-y-1">
-                            <div class="font-medium wrap-anywhere"><bdi>{{ $owner->name }}</bdi></div>
+                            <div class="font-semibold wrap-anywhere"><bdi>{{ $owner->name }}</bdi></div>
                             <flux:text size="sm"><span dir="ltr">{{ $owner->phone }}</span></flux:text>
                             @if ($owner->apartments->isEmpty())
                                 <flux:text size="sm">{{ __('No apartments') }}</flux:text>

@@ -62,13 +62,13 @@ new #[Title('Announcement')] class extends Component {
 
 <section class="mx-auto w-full max-w-xl space-y-6">
     <div class="space-y-1">
-        <flux:heading size="xl" level="1">
+        <flux:heading size="xl" level="1" class="text-2xl! font-semibold">
             {{ $announcement ? __('Edit announcement') : __('Add announcement') }}
         </flux:heading>
         <flux:text class="wrap-anywhere"><bdi>{{ $building->name }}</bdi></flux:text>
     </div>
 
-    <form wire:submit="save" class="space-y-5">
+    <form wire:submit="save" class="surface-card space-y-5 p-4">
         <flux:input wire:model="title" :label="__('Title')" required dir="auto" />
 
         <flux:textarea wire:model="body" :label="__('Message')" rows="6" required dir="auto" />
@@ -82,9 +82,9 @@ new #[Title('Announcement')] class extends Component {
     </form>
 
     @if ($announcement)
-        <div class="border-t border-zinc-200 pt-6 dark:border-zinc-700">
+        <div class="pt-2">
             <flux:modal.trigger name="delete-announcement">
-                <flux:button variant="danger" icon="trash" class="w-full">{{ __('Delete announcement') }}</flux:button>
+                <flux:button variant="ghost" icon="trash" class="w-full text-red-700! hover:bg-red-50! dark:text-red-400! dark:hover:bg-red-400/10!">{{ __('Delete announcement') }}</flux:button>
             </flux:modal.trigger>
         </div>
 

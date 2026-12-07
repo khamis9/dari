@@ -10,7 +10,7 @@ test('manifest is served with name, start url, theme color and icons', function 
             'name' => 'Building Manager',
             'start_url' => '/',
             'display' => 'standalone',
-            'theme_color' => '#262626',
+            'theme_color' => '#033e50',
         ]);
 
     foreach ($response->json('icons') as $icon) {

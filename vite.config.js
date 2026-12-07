@@ -15,6 +15,13 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                // Arabic glyphs only: Latin text keeps Instrument Sans in both languages.
+                // Not preloaded: the browser fetches it only when Arabic text is on the page.
+                bunny('IBM Plex Sans Arabic', {
+                    weights: [400, 500, 600],
+                    subsets: ['arabic'],
+                    preload: false,
+                }),
             ],
         }),
         tailwindcss(),

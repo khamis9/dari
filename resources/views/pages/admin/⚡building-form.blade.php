@@ -57,11 +57,11 @@ new #[Title('Building')] class extends Component {
 }; ?>
 
 <section class="mx-auto w-full max-w-xl space-y-6">
-    <flux:heading size="xl" level="1">
+    <flux:heading size="xl" level="1" class="text-2xl! font-semibold">
         {{ $building ? __('Edit building') : __('Add building') }}
     </flux:heading>
 
-    <form wire:submit="save" class="space-y-5">
+    <form wire:submit="save" class="surface-card space-y-5 p-4">
         <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
         <flux:input wire:model="address" :label="__('Address')" dir="auto" />
         <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" dir="auto" />

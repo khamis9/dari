@@ -75,7 +75,7 @@ new #[Title('Payment')] class extends Component {
 
 <section class="mx-auto w-full max-w-xl space-y-6">
     <div class="space-y-1">
-        <flux:heading size="xl" level="1">
+        <flux:heading size="xl" level="1" class="text-2xl! font-semibold">
             {{ $payment ? __('Edit payment') : __('Record payment') }}
         </flux:heading>
         <flux:text class="flex flex-wrap gap-x-1.5 wrap-anywhere">
@@ -85,7 +85,7 @@ new #[Title('Payment')] class extends Component {
         </flux:text>
     </div>
 
-    <form wire:submit="save" class="space-y-5">
+    <form wire:submit="save" class="surface-card space-y-5 p-4">
         <div class="grid grid-cols-2 gap-3">
             <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
             <flux:input wire:model="payment_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
@@ -100,9 +100,9 @@ new #[Title('Payment')] class extends Component {
     </form>
 
     @if ($payment)
-        <div class="border-t border-zinc-200 pt-6 dark:border-zinc-700">
+        <div class="pt-2">
             <flux:modal.trigger name="delete-payment">
-                <flux:button variant="danger" icon="trash" class="w-full">{{ __('Delete payment') }}</flux:button>
+                <flux:button variant="ghost" icon="trash" class="w-full text-red-700! hover:bg-red-50! dark:text-red-400! dark:hover:bg-red-400/10!">{{ __('Delete payment') }}</flux:button>
             </flux:modal.trigger>
         </div>
 

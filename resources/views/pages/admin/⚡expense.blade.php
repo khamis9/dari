@@ -31,33 +31,36 @@ new #[Title('Expense')] class extends Component {
         </flux:button>
     </div>
 
-    <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-        <flux:heading size="xl" level="1" class="leading-tight wrap-anywhere"><bdi>{{ $expense->title }}</bdi></flux:heading>
+    <div class="surface-card overflow-hidden">
+        <div class="flex items-start gap-3 p-4">
+            <x-history-icon />
+            <flux:heading size="xl" level="1" class="min-w-0 flex-1 text-2xl! leading-tight font-semibold wrap-anywhere"><bdi>{{ $expense->title }}</bdi></flux:heading>
+        </div>
 
-        <dl class="grid grid-cols-2 gap-3">
-            <div>
-                <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Total') }}</dt>
-                <dd class="text-lg font-semibold tabular-nums"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></dd>
+        <dl class="grid grid-cols-2 border-t border-line">
+            <div class="bg-brand-50 p-4 dark:bg-brand-950">
+                <dt class="text-sm font-medium text-brand-700 dark:text-brand-300">{{ __('Total') }}</dt>
+                <dd class="text-2xl leading-tight font-semibold tracking-tight text-brand-800 tabular-nums dark:text-brand-100"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></dd>
             </div>
-            <div>
+            <div class="border-s border-line p-4">
                 <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Date') }}</dt>
-                <dd class="text-lg font-semibold">{{ $expense->expense_date->translatedFormat('j M Y') }}</dd>
+                <dd class="pt-1 text-lg font-semibold">{{ $expense->expense_date->translatedFormat('j M Y') }}</dd>
             </div>
         </dl>
 
         @if ($expense->notes)
-            <flux:text class="whitespace-pre-line wrap-anywhere" dir="auto">{{ $expense->notes }}</flux:text>
+            <flux:text class="border-t border-line p-4 whitespace-pre-line wrap-anywhere" dir="auto">{{ $expense->notes }}</flux:text>
         @endif
     </div>
 
     <section class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('Share per apartment') }}</flux:heading>
+        <x-section-heading icon="chart-pie" :title="__('Share per apartment')" />
 
-        <ul class="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+        <ul class="list-card">
             @foreach ($this->charges as $charge)
                 <li wire:key="charge-{{ $charge->id }}" class="flex min-h-14 items-center gap-3 px-4 py-3">
                     <div class="min-w-0 flex-1">
-                        <div class="font-medium wrap-anywhere"><bdi>{{ $charge->apartment->number }}</bdi></div>
+                        <div class="font-semibold wrap-anywhere"><bdi>{{ $charge->apartment->number }}</bdi></div>
                         <flux:text size="sm" class="wrap-anywhere"><bdi>{{ $charge->apartment->owner?->name ?? __('No owner') }}</bdi></flux:text>
                     </div>
                     <div class="shrink-0 font-semibold tabular-nums"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></div>

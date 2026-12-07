@@ -76,9 +76,9 @@ new #[Title('Owner')] class extends Component {
         </flux:button>
     </div>
 
-    <flux:heading size="xl" level="1" class="wrap-anywhere">{{ __('Edit owner') }}</flux:heading>
+    <flux:heading size="xl" level="1" class="text-2xl! font-semibold wrap-anywhere">{{ __('Edit owner') }}</flux:heading>
 
-    <form wire:submit="save" class="space-y-5">
+    <form wire:submit="save" class="surface-card space-y-5 p-4">
         <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
         <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" />
         <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
@@ -87,7 +87,7 @@ new #[Title('Owner')] class extends Component {
         <flux:button type="submit" variant="primary" class="w-full">{{ __('Save') }}</flux:button>
     </form>
 
-    <form wire:submit="setPassword" class="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-700">
+    <form wire:submit="setPassword" class="surface-card space-y-4 p-4">
         <div class="space-y-1">
             <flux:heading size="lg" level="2">{{ __('Set new password') }}</flux:heading>
             <flux:text>{{ __('If the owner forgot their password, set a new one here and give it to them.') }}</flux:text>

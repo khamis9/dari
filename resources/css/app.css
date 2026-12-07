@@ -9,30 +9,118 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Latin text uses Instrument Sans, Arabic text IBM Plex Sans Arabic, in both languages. */
+    --font-sans: 'Instrument Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f5f5f5;
-    --color-zinc-200: #e5e5e5;
-    --color-zinc-300: #d4d4d4;
-    --color-zinc-400: #a3a3a3;
-    --color-zinc-500: #737373;
-    --color-zinc-600: #525252;
-    --color-zinc-700: #404040;
-    --color-zinc-800: #262626;
-    --color-zinc-900: #171717;
-    --color-zinc-950: #0a0a0a;
+    /* Warm neutrals. Flux draws text, borders and fills from the zinc ramp. */
+    --color-zinc-50: oklch(0.985 0.004 80);
+    --color-zinc-100: oklch(0.962 0.006 80);
+    --color-zinc-200: oklch(0.918 0.009 78);
+    --color-zinc-300: oklch(0.862 0.012 76);
+    --color-zinc-400: oklch(0.7 0.014 72);
+    --color-zinc-500: oklch(0.52 0.014 68);
+    --color-zinc-600: oklch(0.44 0.012 65);
+    --color-zinc-700: oklch(0.36 0.011 62);
+    --color-zinc-800: oklch(0.27 0.009 60);
+    --color-zinc-900: oklch(0.21 0.007 60);
+    --color-zinc-950: oklch(0.15 0.006 60);
 
-    --color-accent: var(--color-neutral-800);
-    --color-accent-content: var(--color-neutral-800);
+    /* Brand: deep blue-teal. */
+    --color-brand-50: oklch(0.97 0.014 205);
+    --color-brand-100: oklch(0.935 0.028 207);
+    --color-brand-200: oklch(0.87 0.048 210);
+    --color-brand-300: oklch(0.78 0.068 213);
+    --color-brand-400: oklch(0.67 0.082 216);
+    --color-brand-500: oklch(0.56 0.088 219);
+    --color-brand-600: oklch(0.48 0.084 221);
+    --color-brand-700: oklch(0.41 0.075 223);
+    --color-brand-800: oklch(0.34 0.063 225);
+    --color-brand-900: oklch(0.28 0.05 227);
+    --color-brand-950: oklch(0.2 0.038 229);
+
+    /* Warm amber for key actions (Flux color="amber"), and a green dark enough for white text. */
+    --color-amber-400: oklch(0.81 0.16 74);
+    --color-green-600: oklch(0.517 0.13 152);
+
+    /* Flux's danger button and field errors use red-500: darkened so white text and error text pass AA. */
+    --color-red-500: oklch(0.56 0.21 27);
+    --color-red-600: oklch(0.5 0.2 27);
+
+    /* Surfaces. */
+    --color-canvas: oklch(0.974 0.007 82);
+    --color-surface: var(--color-white);
+    --color-line: var(--color-zinc-200);
+
+    /* Balance status: owes, settled/credit. */
+    --color-owes: oklch(0.52 0.165 35);
+    --color-owes-soft: oklch(0.955 0.03 45);
+    --color-paid: oklch(0.49 0.115 158);
+    --color-paid-soft: oklch(0.955 0.035 160);
+
+    --color-accent: var(--color-brand-700);
+    --color-accent-content: var(--color-brand-700);
     --color-accent-foreground: var(--color-white);
+
+    --shadow-soft: 0 1px 2px oklch(0.3 0.02 60 / 0.06), 0 6px 16px -4px oklch(0.3 0.02 60 / 0.1);
+    --shadow-lift: 0 2px 4px oklch(0.25 0.03 225 / 0.08), 0 12px 28px -8px oklch(0.25 0.03 225 / 0.28);
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --animate-rise: rise 420ms var(--ease-out-expo) both;
+    --animate-pop: pop 520ms var(--ease-out-expo) 120ms both;
+
+    @keyframes rise {
+        from { opacity: 0; transform: translateY(8px); }
+    }
+
+    @keyframes pop {
+        0% { transform: scale(0.4); opacity: 0; }
+        60% { transform: scale(1.12); opacity: 1; }
+    }
 }
 
 @layer theme {
+    /* Dark mode: cool, teal-tinted surfaces rather than an inverted light theme. */
     .dark {
-        --color-accent: var(--color-white);
-        --color-accent-content: var(--color-white);
-        --color-accent-foreground: var(--color-neutral-800);
+        --color-zinc-50: oklch(0.985 0.003 220);
+        --color-zinc-100: oklch(0.96 0.005 220);
+        --color-zinc-200: oklch(0.91 0.008 222);
+        --color-zinc-300: oklch(0.85 0.012 222);
+        --color-zinc-400: oklch(0.72 0.016 224);
+        --color-zinc-500: oklch(0.6 0.018 224);
+        --color-zinc-600: oklch(0.42 0.02 226);
+        --color-zinc-700: oklch(0.34 0.02 228);
+        --color-zinc-800: oklch(0.265 0.018 230);
+        --color-zinc-900: oklch(0.215 0.016 232);
+        --color-zinc-950: oklch(0.17 0.014 234);
+
+        --color-canvas: oklch(0.2 0.016 232);
+        --color-surface: oklch(0.255 0.018 230);
+        --color-line: oklch(1 0 0 / 0.09);
+
+        --color-owes: oklch(0.8 0.115 45);
+        --color-owes-soft: oklch(0.31 0.05 40);
+        --color-paid: oklch(0.8 0.12 160);
+        --color-paid-soft: oklch(0.3 0.045 165);
+
+        --color-accent: var(--color-brand-300);
+        --color-accent-content: var(--color-brand-300);
+        --color-accent-foreground: var(--color-brand-950);
+
+        --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.3);
+        --shadow-lift: 0 2px 4px oklch(0 0 0 / 0.3), 0 12px 28px -8px oklch(0 0 0 / 0.5);
+    }
+
+    /* Arabic needs more line height than Latin for its ascenders and dots. */
+    :root:lang(ar) {
+        --text-xs--line-height: 1.75;
+        --text-sm--line-height: 1.7;
+        --text-base--line-height: 1.75;
+        --text-lg--line-height: 1.65;
+        --text-xl--line-height: 1.55;
+        --text-2xl--line-height: 1.45;
+        --text-3xl--line-height: 1.35;
+        --text-4xl--line-height: 1.3;
     }
 }
 
@@ -44,6 +132,82 @@
     ::backdrop,
     ::file-selector-button {
         border-color: var(--color-gray-200, currentColor);
+    }
+
+    ::selection {
+        background-color: var(--color-brand-200);
+        color: var(--color-brand-950);
+    }
+
+    input,
+    textarea {
+        caret-color: var(--color-brand-600);
+    }
+
+    .dark input,
+    .dark textarea {
+        caret-color: var(--color-brand-300);
+    }
+
+    /* Placeholders stay readable (AA) but lighter than typed values. */
+    [data-flux-control]::placeholder {
+        color: var(--color-zinc-500);
+        opacity: 1;
+    }
+}
+
+/* A white card on the warm canvas. */
+@utility surface-card {
+    background-color: var(--color-surface);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--color-line);
+}
+
+/* A list of tappable rows inside one card. */
+@utility list-card {
+    background-color: var(--color-surface);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--color-line);
+    overflow: hidden;
+
+    & > * + * {
+        border-top: 1px solid var(--color-line);
+    }
+}
+
+/* Tap feedback for a row: a quick tint, never a delay. */
+@utility pressable-row {
+    transition: background-color 160ms var(--ease-out-expo);
+
+    &:active {
+        background-color: color-mix(in oklab, var(--color-brand-100) 55%, transparent);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: color-mix(in oklab, var(--color-brand-50) 70%, transparent);
+        }
+    }
+}
+
+/* Tap feedback for a card: a slight press. */
+@utility pressable {
+    transition: transform 200ms var(--ease-out-expo), box-shadow 200ms var(--ease-out-expo);
+
+    &:active {
+        transform: scale(0.975);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
     }
 }
 
@@ -61,9 +225,21 @@ select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
 }
 
+/* Buttons press in slightly under the finger. */
+[data-flux-button] {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out-expo);
+}
+
+[data-flux-button]:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
 /* Long names, addresses and unbroken words wrap instead of overflowing. */
 body {
     overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
 }
 
 /*
@@ -76,7 +252,11 @@ body {
     [data-flux-menu-item],
     [data-flux-navlist-item],
     [data-flux-sidebar-item],
-    input[data-flux-control] {
+    [data-flux-profile],
+    [data-flux-brand],
+    input[data-flux-control],
+    select[data-flux-control],
+    [data-flux-select-button] {
         min-height: 2.75rem;
     }
 
@@ -86,7 +266,18 @@ body {
     }
 
     input[data-flux-control],
-    textarea[data-flux-control] {
+    textarea[data-flux-control],
+    select[data-flux-control] {
         font-size: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 1ms !important;
     }
 }

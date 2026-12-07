@@ -3,17 +3,21 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <x-language-switch class="absolute top-4 end-4" />
-            <div class="flex w-full max-w-sm flex-col gap-2">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-2 font-medium" wire:navigate>
-                    <span class="flex h-9 w-9 mb-1 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
+    <body class="min-h-screen bg-canvas text-zinc-800 antialiased dark:text-zinc-100">
+        <div class="relative flex min-h-svh flex-col items-center justify-center gap-6 px-5 py-16 md:p-10">
+            {{-- A soft band of brand colour behind the logo. --}}
+            <div class="pointer-events-none absolute inset-x-0 top-0 h-64 bg-linear-to-b from-brand-100 to-transparent dark:from-brand-950" aria-hidden="true"></div>
+
+            <x-language-switch class="absolute top-3 end-3" />
+
+            <div class="relative flex w-full max-w-sm flex-col gap-6">
+                <a href="{{ route('home') }}" class="flex flex-col items-center gap-3 rounded-2xl" wire:navigate>
+                    <span class="flex size-16 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-lift dark:bg-brand-800">
+                        <x-app-logo-icon class="size-9 fill-current" />
                     </span>
-                    <span class="sr-only">{{ __('Building Manager') }}</span>
+                    <span class="text-lg font-semibold text-brand-800 dark:text-brand-200">{{ __('Building Manager') }}</span>
                 </a>
-                <div class="flex flex-col gap-6">
+                <div class="surface-card flex flex-col gap-6 p-6">
                     {{ $slot }}
                 </div>
             </div>

@@ -62,38 +62,38 @@ new #[Title('Apartment')] class extends Component {
         {{ __('My apartments') }}
     </flux:button>
 
-    <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-        <div class="space-y-1">
-            <flux:heading size="xl" level="1" class="leading-tight wrap-anywhere">
+    <div class="surface-card overflow-hidden">
+        <div class="space-y-1 p-4">
+            <flux:heading size="xl" level="1" class="text-2xl! leading-tight font-semibold wrap-anywhere">
                 {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
             </flux:heading>
             <flux:text class="wrap-anywhere"><bdi>{{ $apartment->building->name }}</bdi></flux:text>
         </div>
 
-        <div>
-            <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ $this->balanceCents < 0 ? __('Credit') : __('Balance') }}</div>
-            <div @class(['text-2xl font-semibold tabular-nums', 'text-green-700 dark:text-green-400' => $this->balanceCents < 0])>
-                <bdi dir="ltr">{{ Money::format(abs($this->balanceCents)) }}</bdi>
-            </div>
-        </div>
+        <x-balance :cents="$this->balanceCents" size="xl" @class([
+            'border-t border-line px-4 py-5',
+            'bg-owes-soft' => $this->balanceCents > 0,
+            'bg-paid-soft' => $this->balanceCents <= 0,
+        ]) />
     </div>
 
     <section class="space-y-3">
-        <flux:heading size="lg" level="2">{{ __('History') }}</flux:heading>
+        <x-section-heading icon="clock" :title="__('History')" />
 
         @if ($this->history->isEmpty())
-            <flux:text>{{ __('Nothing here yet.') }}</flux:text>
+            <x-empty-state icon="clock">{{ __('Nothing here yet.') }}</x-empty-state>
         @else
-            <ul class="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
+            <ul class="list-card">
                 @foreach ($this->history as $row)
                     <li wire:key="{{ $row['key'] }}">
                         <{{ $row['href'] ? 'a' : 'div' }} @if ($row['href']) href="{{ $row['href'] }}" wire:navigate @endif
-                           @class(['flex min-h-14 items-center gap-3 px-4 py-3', 'active:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent dark:active:bg-zinc-800' => $row['href']])>
+                           @class(['flex min-h-16 items-center gap-3 px-4 py-3', 'pressable-row' => $row['href']])>
+                            <x-history-icon :payment="$row['cents'] < 0" />
                             <div class="min-w-0 flex-1">
                                 <div class="font-medium wrap-anywhere"><bdi>{{ $row['title'] }}</bdi></div>
                                 <flux:text size="sm">{{ $row['date']->translatedFormat('j M Y') }}</flux:text>
                             </div>
-                            <div @class(['shrink-0 font-semibold tabular-nums', 'text-green-700 dark:text-green-400' => $row['cents'] < 0])>
+                            <div @class(['shrink-0 font-semibold tabular-nums', 'text-paid' => $row['cents'] < 0])>
                                 <bdi dir="ltr">{{ $row['cents'] < 0 ? '−'.Money::format(-$row['cents']) : '+'.Money::format($row['cents']) }}</bdi>
                             </div>
                             @if ($row['href'])

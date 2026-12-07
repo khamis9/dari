@@ -29,25 +29,28 @@ new #[Title('Expense')] class extends Component {
         {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
     </flux:button>
 
-    <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-        <div class="space-y-1">
-            <flux:heading size="xl" level="1" class="leading-tight wrap-anywhere"><bdi>{{ $expense->title }}</bdi></flux:heading>
-            <flux:text>{{ $expense->expense_date->translatedFormat('j M Y') }}</flux:text>
+    <div class="surface-card overflow-hidden">
+        <div class="flex items-start gap-3 p-4">
+            <x-history-icon />
+            <div class="min-w-0 flex-1 space-y-0.5">
+                <flux:heading size="xl" level="1" class="text-2xl! leading-tight font-semibold wrap-anywhere"><bdi>{{ $expense->title }}</bdi></flux:heading>
+                <flux:text>{{ $expense->expense_date->translatedFormat('j M Y') }}</flux:text>
+            </div>
         </div>
 
-        <dl class="grid grid-cols-2 gap-3">
-            <div>
-                <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Your share') }}</dt>
-                <dd class="text-lg font-semibold tabular-nums"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></dd>
+        <dl class="grid grid-cols-2 border-t border-line">
+            <div class="bg-brand-50 p-4 dark:bg-brand-950">
+                <dt class="text-sm font-medium text-brand-700 dark:text-brand-300">{{ __('Your share') }}</dt>
+                <dd class="text-3xl leading-tight font-semibold tracking-tight text-brand-800 tabular-nums dark:text-brand-100"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></dd>
             </div>
-            <div>
+            <div class="border-s border-line p-4">
                 <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Building total') }}</dt>
-                <dd class="text-lg font-semibold tabular-nums"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></dd>
+                <dd class="pt-1.5 text-xl leading-tight font-semibold tabular-nums"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></dd>
             </div>
         </dl>
 
         @if ($expense->notes)
-            <flux:text class="whitespace-pre-line wrap-anywhere" dir="auto">{{ $expense->notes }}</flux:text>
+            <flux:text class="border-t border-line p-4 whitespace-pre-line wrap-anywhere" dir="auto">{{ $expense->notes }}</flux:text>
         @endif
     </div>
 </section>
