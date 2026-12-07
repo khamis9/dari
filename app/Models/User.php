@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Role;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property Role $role
+ * @property string $username
+ * @property string $phone
+ * @property string|null $email
+ * @property Carbon|null $email_verified_at
+ * @property string|null $locale
+ * @property string $password
+ * @property string|null $remember_token
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable(['name', 'username', 'phone', 'email', 'locale', 'password'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'role' => Role::class,
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    /**
+     * Usernames are case-insensitive: always stored lowercase.
+     */
+    public function setUsernameAttribute(string $value): void
+    {
+        $this->attributes['username'] = Str::lower(trim($value));
+    }
+
+    /**
+     * Phones are stored as digits only so that "03 123 456" and "03123456" match.
+     */
+    public function setPhoneAttribute(string $value): void
+    {
+        $this->attributes['phone'] = self::normalizePhone($value);
+    }
+
+    /**
+     * An empty email is stored as NULL (the unique index allows many NULLs, not many '').
+     */
+    public function setEmailAttribute(?string $value): void
+    {
+        $value = $value === null ? null : Str::lower(trim($value));
+
+        $this->attributes['email'] = $value === '' ? null : $value;
+    }
+
+    /**
+     * Normalize to Lebanese national format (03123456): digits only (Arabic-Indic
+     * digits converted), country code 961 / 00961 removed, leading 0 restored on any 7-digit number.
+     */
+    public static function normalizePhone(string $phone): string
+    {
+        $phone = strtr($phone, [
+            'Ù ' => '0', 'Ù¡' => '1', 'Ù¢' => '2', 'Ù£' => '3', 'Ù¤' => '4',
+            'Ù¥' => '5', 'Ù¦' => '6', 'Ù§' => '7', 'Ù¨' => '8', 'Ù©' => '9',
+            'Û°' => '0', 'Û±' => '1', 'Û²' => '2', 'Û³' => '3', 'Û´' => '4',
+            'Ûµ' => '5', 'Û¶' => '6', 'Û·' => '7', 'Û¸' => '8', 'Û¹' => '9',
+        ]);
+
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        // Strip the Lebanon country code: 00961... or 961...
+        if (str_starts_with($digits, '00961')) {
+            $digits = substr($digits, 5);
+        } elseif (str_starts_with($digits, '961')) {
+            $digits = substr($digits, 3);
+        }
+
+        // 7 digits is a number without its leading 0 (mobile 3xxxxxx, landline 1xxxxxx, ...).
+        if (strlen($digits) === 7) {
+            $digits = '0'.$digits;
+        }
+
+        return $digits;
+    }
+
+    /**
+     * International format without "+", for wa.me links: 03123456 -> 9613123456.
+     */
+    public static function toInternationalPhone(string $phone): string
+    {
+        return '961'.ltrim(self::normalizePhone($phone), '0');
+    }
+
+    public function whatsappPhone(): string
+    {
+        return self::toInternationalPhone($this->phone);
+    }
+
+    /**
+     * Find the user for a login identifier: a phone number OR a username.
+     */
+    public static function findForLogin(string $login): ?self
+    {
+        $login = trim($login);
+
+        // Only digits and common phone punctuation: treat as a phone number.
+        if (preg_match('/^[\d\s+\-().Ù -Ù©Û°-Û¹]+$/u', $login) === 1) {
+            return static::where('phone', self::normalizePhone($login))->first();
+        }
+
+        return static::where('username', Str::lower($login))->first();
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::Admin;
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role === Role::Owner;
+    }
+
+    /**
+     * Where this user lands after login.
+     */
+    public function homePath(): string
+    {
+        return $this->role->homePath();
+    }
+
+    /**
+     * Apartments this user owns (an owner can have several).
+     *
+     * @return HasMany<Apartment, $this>
+     */
+    public function apartments(): HasMany
+    {
+        return $this->hasMany(Apartment::class, 'owner_id');
+    }
+
+    /**
+     * Get the user's initials
+     */
+    public function initials(): string
+    {
+        $initials = Str::initials($this->name, true);
+
+        return Str::length($initials) > 1
+            ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
+            : $initials;
+    }
+}
+
