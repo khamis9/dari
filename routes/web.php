@@ -18,6 +18,10 @@ Route::middleware('auth')->group(function () {
         Route::livewire('buildings/create', 'pages::admin.building-form')->name('admin.buildings.create');
         Route::livewire('buildings/{building}', 'pages::admin.building')->name('admin.buildings.show');
         Route::livewire('buildings/{building}/edit', 'pages::admin.building-form')->name('admin.buildings.edit');
+        Route::livewire('buildings/{building}/apartments/create', 'pages::admin.apartment-form')->name('admin.apartments.create');
+        Route::livewire('apartments/{apartment}/edit', 'pages::admin.apartment-form')->name('admin.apartments.edit');
+        Route::livewire('owners', 'pages::admin.owners')->name('admin.owners.index');
+        Route::livewire('owners/{owner}/edit', 'pages::admin.owner-form')->name('admin.owners.edit');
     });
 
     Route::middleware('role:owner')->prefix('my')->group(function () {
@@ -26,4 +30,3 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/settings.php';
-

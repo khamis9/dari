@@ -112,6 +112,22 @@ class User extends Authenticatable
     }
 
     /**
+     * A free username built from a phone: "owner03123456", then "owner03123456-2", ...
+     * It starts with letters so login never mistakes it for a phone number.
+     */
+    public static function uniqueUsernameFromPhone(string $phone, ?int $ignoreId = null): string
+    {
+        $base = 'owner'.self::normalizePhone($phone);
+        $username = $base;
+
+        for ($i = 2; static::where('username', $username)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists(); $i++) {
+            $username = $base.'-'.$i;
+        }
+
+        return $username;
+    }
+
+    /**
      * Find the user for a login identifier: a phone number OR a username.
      */
     public static function findForLogin(string $login): ?self

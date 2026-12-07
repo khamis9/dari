@@ -33,6 +33,22 @@ class Apartment extends Model
     }
 
     /**
+     * "120.50" -> "120.5", "95.00" -> "95".
+     */
+    public static function formatArea(string|float|int $area): string
+    {
+        return rtrim(rtrim(number_format((float) $area, 2, '.', ''), '0'), '.');
+    }
+
+    /**
+     * Charges and payments keep an apartment's money history: it cannot be deleted while it has any.
+     */
+    public function hasMoneyHistory(): bool
+    {
+        return $this->charges()->exists() || $this->payments()->exists();
+    }
+
+    /**
      * @return BelongsTo<Building, $this>
      */
     public function building(): BelongsTo
