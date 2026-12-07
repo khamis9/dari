@@ -113,7 +113,9 @@ new #[Title('Apartment')] class extends Component {
             return $apartment;
         });
 
-        $this->redirectRoute('admin.buildings.show', $apartment->building_id, navigate: true);
+        $this->apartment
+            ? $this->redirectRoute('admin.apartments.show', $apartment, navigate: true)
+            : $this->redirectRoute('admin.buildings.show', $apartment->building_id, navigate: true);
     }
 
     public function delete(): void
@@ -179,7 +181,7 @@ new #[Title('Apartment')] class extends Component {
 
         <div class="flex gap-3 pt-1">
             <flux:button type="submit" variant="primary" class="flex-1">{{ __('Save') }}</flux:button>
-            <flux:button :href="route('admin.buildings.show', $building)" wire:navigate>{{ __('Cancel') }}</flux:button>
+            <flux:button :href="$apartment ? route('admin.apartments.show', $apartment) : route('admin.buildings.show', $building)" wire:navigate>{{ __('Cancel') }}</flux:button>
         </div>
     </form>
 
