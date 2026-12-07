@@ -52,42 +52,33 @@ new #[Title('Building')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-3xl space-y-8">
-    <div class="space-y-4">
-        <div class="flex items-center justify-between gap-3">
-            <flux:button variant="subtle" icon="chevron-left" class="-ms-3 rtl:[&_svg]:-scale-x-100" :href="route('admin.home')" wire:navigate>
-                {{ __('Buildings') }}
-            </flux:button>
-            <flux:button icon="pencil-square" :href="route('admin.buildings.edit', $building)" wire:navigate>
-                {{ __('Edit') }}
-            </flux:button>
-        </div>
+<section class="space-y-8">
+    <x-page-header :title="$building->name" :breadcrumbs="[[__('Buildings'), route('admin.home')], [$building->name, null]]">
+        @if ($building->address)
+            <x-slot:description>
+                <span class="flex items-start gap-1.5">
+                    <flux:icon.map-pin variant="micro" class="mt-1 shrink-0 text-caramel-ink" />
+                    <span class="min-w-0 flex-1"><bdi>{{ $building->address }}</bdi></span>
+                </span>
+            </x-slot:description>
+        @endif
+        <flux:button icon="pencil-square" :href="route('admin.buildings.edit', $building)" wire:navigate>
+            {{ __('Edit') }}
+        </flux:button>
+    </x-page-header>
 
+    @if ($building->photoUrl() || $building->notes)
         <div class="surface-card overflow-hidden">
-            <div class="relative isolate flex aspect-[16/10] flex-col justify-end bg-brand-900">
-                <x-building-photo :building="$building" class="absolute inset-0 -z-10 size-full" />
-                <div class="absolute inset-0 -z-10 bg-linear-to-t from-brand-950/90 via-brand-950/30 via-50% to-transparent" aria-hidden="true"></div>
-                <flux:heading size="xl" level="1" class="p-4 text-2xl! leading-tight font-semibold text-white! wrap-anywhere">
-                    <bdi>{{ $building->name }}</bdi>
-                </flux:heading>
-            </div>
-            @if ($building->address || $building->notes)
-                <div class="space-y-2 p-4">
-                    @if ($building->address)
-                        <flux:text class="flex items-start gap-1.5 wrap-anywhere">
-                            <flux:icon.map-pin variant="micro" class="mt-1 shrink-0 text-brand-600 dark:text-brand-300" />
-                            <span class="min-w-0 flex-1"><bdi>{{ $building->address }}</bdi></span>
-                        </flux:text>
-                    @endif
-                    @if ($building->notes)
-                        <flux:text class="whitespace-pre-line wrap-anywhere" dir="auto">{{ $building->notes }}</flux:text>
-                    @endif
-                </div>
+            @if ($building->photoUrl())
+                <x-building-photo :building="$building" class="aspect-[16/9] w-full" />
+            @endif
+            @if ($building->notes)
+                <p class="p-5 text-sm whitespace-pre-line text-foreground wrap-anywhere" dir="auto">{{ $building->notes }}</p>
             @endif
         </div>
-    </div>
+    @endif
 
-    <section class="space-y-3">
+    <section class="space-y-4">
         <x-section-heading icon="home" :title="__('Apartments')"
             :subtitle="$this->apartments->isNotEmpty() ? __('Total area: :area m²', ['area' => $this->totalArea]) : null">
             <flux:button size="sm" icon="plus" :href="route('admin.apartments.create', $building)" wire:navigate>
@@ -104,7 +95,7 @@ new #[Title('Building')] class extends Component {
                         <a href="{{ route('admin.apartments.show', $apt) }}" wire:navigate
                            class="pressable-row flex min-h-16 items-center gap-3 px-4 py-3">
                             <div class="min-w-0 flex-1">
-                                <div class="text-[1.0625rem] font-semibold wrap-anywhere"><bdi>{{ $apt->number }}</bdi></div>
+                                <div class="text-[0.9375rem] font-semibold text-foreground wrap-anywhere"><bdi>{{ $apt->number }}</bdi></div>
                                 <flux:text size="sm" class="wrap-anywhere">
                                     @if ($apt->floor !== null){{ __('Floor :floor', ['floor' => $apt->floor]) }} · @endif{{ __(':area m²', ['area' => \App\Models\Apartment::formatArea($apt->area)]) }}
                                 </flux:text>
@@ -113,7 +104,7 @@ new #[Title('Building')] class extends Component {
                                 </flux:text>
                             </div>
                             <x-balance :cents="$apt->balanceCents()" class="shrink-0 text-end" />
-                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                         </a>
                     </li>
                 @endforeach
@@ -121,10 +112,10 @@ new #[Title('Building')] class extends Component {
         @endif
     </section>
 
-    <section class="space-y-3">
+    <section class="space-y-4">
         <x-section-heading icon="receipt-percent" :title="__('Expenses')">
             @if ($this->apartments->isNotEmpty())
-                <flux:button size="sm" variant="primary" color="amber" icon="plus" :href="route('admin.expenses.create', $building)" wire:navigate>
+                <flux:button size="sm" variant="primary" icon="plus" :href="route('admin.expenses.create', $building)" wire:navigate>
                     {{ __('Add expense') }}
                 </flux:button>
             @endif
@@ -141,11 +132,11 @@ new #[Title('Building')] class extends Component {
                         <a href="{{ route('admin.expenses.show', $expense) }}" wire:navigate
                            class="pressable-row flex min-h-14 items-center gap-3 px-4 py-3">
                             <div class="min-w-0 flex-1">
-                                <div class="font-medium wrap-anywhere"><bdi>{{ $expense->title }}</bdi></div>
+                                <div class="text-[0.9375rem] font-medium text-foreground wrap-anywhere"><bdi>{{ $expense->title }}</bdi></div>
                                 <flux:text size="sm">{{ $expense->expense_date->translatedFormat('j M Y') }}</flux:text>
                             </div>
                             <div class="shrink-0 font-semibold tabular-nums"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></div>
-                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                         </a>
                     </li>
                 @endforeach
@@ -153,7 +144,7 @@ new #[Title('Building')] class extends Component {
         @endif
     </section>
 
-    <section class="space-y-3">
+    <section class="space-y-4">
         <x-section-heading icon="banknotes" :title="__('Payments')" />
 
         @if ($this->payments->isEmpty())
@@ -165,11 +156,11 @@ new #[Title('Building')] class extends Component {
                         <a href="{{ route('admin.apartments.show', $payment->apartment_id) }}" wire:navigate
                            class="pressable-row flex min-h-14 items-center gap-3 px-4 py-3">
                             <div class="min-w-0 flex-1">
-                                <div class="font-medium wrap-anywhere">{{ __('Apartment') }} <bdi>{{ $payment->apartment->number }}</bdi></div>
+                                <div class="text-[0.9375rem] font-medium text-foreground wrap-anywhere">{{ __('Apartment') }} <bdi>{{ $payment->apartment->number }}</bdi></div>
                                 <flux:text size="sm">{{ $payment->payment_date->translatedFormat('j M Y') }}</flux:text>
                             </div>
-                            <div class="shrink-0 font-semibold tabular-nums text-paid"><bdi dir="ltr">{{ Money::format($payment->amount_cents) }}</bdi></div>
-                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                            <div class="shrink-0 font-semibold tabular-nums text-success"><bdi dir="ltr">{{ Money::format($payment->amount_cents) }}</bdi></div>
+                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                         </a>
                     </li>
                 @endforeach
@@ -177,7 +168,7 @@ new #[Title('Building')] class extends Component {
         @endif
     </section>
 
-    <section class="space-y-3">
+    <section class="space-y-4">
         <x-section-heading icon="megaphone" :title="__('Announcements')">
             <flux:button size="sm" icon="plus" :href="route('admin.announcements.create', $building)" wire:navigate>
                 {{ __('Add announcement') }}
@@ -193,10 +184,10 @@ new #[Title('Building')] class extends Component {
                         <a href="{{ route('admin.announcements.edit', $announcement) }}" wire:navigate
                            class="pressable-row flex min-h-14 items-center gap-3 px-4 py-3">
                             <div class="min-w-0 flex-1">
-                                <div class="font-medium wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></div>
+                                <div class="text-[0.9375rem] font-medium text-foreground wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></div>
                                 <flux:text size="sm">{{ $announcement->announcement_date->translatedFormat('j M Y') }}</flux:text>
                             </div>
-                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                         </a>
                     </li>
                 @endforeach

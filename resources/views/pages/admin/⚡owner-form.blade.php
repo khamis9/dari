@@ -70,15 +70,9 @@ new #[Title('Owner')] class extends Component {
 }; ?>
 
 <section class="mx-auto w-full max-w-xl space-y-6">
-    <div class="flex items-center justify-between gap-3">
-        <flux:button variant="subtle" icon="chevron-left" class="-ms-3 rtl:[&_svg]:-scale-x-100" :href="route('admin.owners.index')" wire:navigate>
-            {{ __('Owners') }}
-        </flux:button>
-    </div>
+    <x-page-header :title="__('Edit owner')" :breadcrumbs="[[__('Owners'), route('admin.owners.index')], [__('Edit owner'), null]]" />
 
-    <flux:heading size="xl" level="1" class="text-2xl! font-semibold wrap-anywhere">{{ __('Edit owner') }}</flux:heading>
-
-    <form wire:submit="save" class="surface-card space-y-5 p-4">
+    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
         <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
         <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" />
         <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
@@ -87,9 +81,9 @@ new #[Title('Owner')] class extends Component {
         <flux:button type="submit" variant="primary" class="w-full">{{ __('Save') }}</flux:button>
     </form>
 
-    <form wire:submit="setPassword" class="surface-card space-y-4 p-4">
+    <form wire:submit="setPassword" class="surface-card space-y-4 p-5 sm:p-6">
         <div class="space-y-1">
-            <flux:heading size="lg" level="2">{{ __('Set new password') }}</flux:heading>
+            <flux:heading size="lg" level="2" class="font-semibold">{{ __('Set new password') }}</flux:heading>
             <flux:text>{{ __('If the owner forgot their password, set a new one here and give it to them.') }}</flux:text>
         </div>
 

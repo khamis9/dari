@@ -1,6 +1,7 @@
 {{--
-    An apartment balance with its status: owes (warm red), settled (green) or credit (green, "Credit").
-    Colour is never the only cue: each state also has its own icon.
+    An apartment balance with its status: owes (danger ink), settled (success ink)
+    or credit (success ink, "Credit"). Colour is never the only cue: each state has its own icon.
+    Large sizes use the heading face, like Zawaya's key figures.
 --}}
 @props(['cents', 'size' => 'sm'])
 
@@ -10,21 +11,24 @@
 @endphp
 
 <div {{ $attributes->class([
-    'text-owes' => $state === 'owes',
-    'text-paid' => $state !== 'owes',
+    'text-danger' => $state === 'owes',
+    'text-success' => $state !== 'owes',
 ]) }} data-balance="{{ $state }}">
     <div @class([
-        'flex items-center gap-1 text-sm font-medium',
+        'flex items-center gap-1 font-medium',
+        'text-xs' => $size === 'sm',
+        'text-sm' => $size !== 'sm',
         'justify-end' => $size === 'sm',
     ])>
         <flux:icon :icon="$icon" variant="micro" class="shrink-0" />
         <span>{{ $state === 'credit' ? __('Credit') : __('Balance') }}</span>
     </div>
     <div @class([
-        'font-semibold tabular-nums',
-        'text-base' => $size === 'sm',
-        'text-3xl leading-tight tracking-tight' => $size === 'lg',
-        'text-4xl leading-tight tracking-tight' => $size === 'xl',
+        'tabular',
+        'text-base font-semibold' => $size === 'sm',
+        'font-heading text-2xl leading-tight font-semibold' => $size === 'md',
+        'font-heading text-[2rem] leading-tight font-semibold' => $size === 'lg',
+        'font-heading text-[2.5rem] leading-tight font-semibold' => $size === 'xl',
     ])>
         <bdi dir="ltr">{{ \App\Support\Money::format(abs($cents)) }}</bdi>
     </div>

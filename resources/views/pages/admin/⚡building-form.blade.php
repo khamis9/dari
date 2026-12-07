@@ -57,11 +57,11 @@ new #[Title('Building')] class extends Component {
 }; ?>
 
 <section class="mx-auto w-full max-w-xl space-y-6">
-    <flux:heading size="xl" level="1" class="text-2xl! font-semibold">
+    <flux:heading size="xl" level="1" class="font-heading text-[1.75rem]! leading-tight font-semibold sm:text-[2rem]!">
         {{ $building ? __('Edit building') : __('Add building') }}
     </flux:heading>
 
-    <form wire:submit="save" class="surface-card space-y-5 p-4">
+    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
         <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
         <flux:input wire:model="address" :label="__('Address')" dir="auto" />
         <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" dir="auto" />
@@ -76,7 +76,7 @@ new #[Title('Building')] class extends Component {
             @endif
 
             {{-- The native file input shows browser text ("Choose file") that is not translated, so it is hidden behind a labelled button. --}}
-            <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 shadow-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent active:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 dark:text-white">
+            <label class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground shadow-soft transition-colors hover:bg-muted focus-within:ring-[3px] focus-within:ring-ring/45 active:translate-y-px">
                 <flux:icon.photo variant="mini" class="shrink-0" />
                 <span wire:loading.remove wire:target="photo">
                     {{ ($photo || $building?->photo_path) ? __('Change photo') : __('Choose photo') }}

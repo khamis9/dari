@@ -12,13 +12,20 @@ export default defineConfig({
             ],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
-                }),
-                // Arabic glyphs only: Latin text keeps Instrument Sans in both languages.
-                // Not preloaded: the browser fetches it only when Arabic text is on the page.
+                // Same fonts as Zawaya (docs/design.md): Plex Sans Arabic for all UI text,
+                // Playfair Display and Noto Naskh Arabic for headings only.
                 bunny('IBM Plex Sans Arabic', {
-                    weights: [400, 500, 600],
+                    weights: [400, 500, 600, 700],
+                    subsets: ['latin', 'arabic'],
+                    preload: [{ weight: 400 }, { weight: 500 }],
+                }),
+                bunny('Playfair Display', {
+                    weights: [500, 600, 700],
+                    subsets: ['latin'],
+                    preload: false,
+                }),
+                bunny('Noto Naskh Arabic', {
+                    weights: [500, 600, 700],
                     subsets: ['arabic'],
                     preload: false,
                 }),

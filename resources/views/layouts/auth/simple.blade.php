@@ -3,21 +3,21 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-canvas text-zinc-800 antialiased dark:text-zinc-100">
-        <div class="relative flex min-h-svh flex-col items-center justify-center gap-6 px-5 py-16 md:p-10">
-            {{-- A soft band of brand colour behind the logo. --}}
-            <div class="pointer-events-none absolute inset-x-0 top-0 h-64 bg-linear-to-b from-brand-100 to-transparent dark:from-brand-950" aria-hidden="true"></div>
+    <body class="min-h-screen bg-background text-foreground antialiased">
+        <div class="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-5 py-16 md:p-10">
+            {{-- Zawaya's auth backdrop: the mark, very faint, at the bottom-start corner. --}}
+            <x-app-logo-icon class="pointer-events-none absolute -start-16 -bottom-16 size-72 text-foreground opacity-[0.04] select-none" aria-hidden="true" />
 
             <x-language-switch class="absolute top-3 end-3" />
 
-            <div class="relative flex w-full max-w-sm flex-col gap-6">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-3 rounded-2xl" wire:navigate>
-                    <span class="flex size-16 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-lift dark:bg-brand-800">
+            <div class="relative flex w-full max-w-sm flex-col items-center gap-6">
+                <a href="{{ route('home') }}" class="flex flex-col items-center gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45" wire:navigate>
+                    <span class="flex size-16 items-center justify-center rounded-2xl bg-caramel-soft text-caramel-ink">
                         <x-app-logo-icon class="size-9 fill-current" />
                     </span>
-                    <span class="text-lg font-semibold text-brand-800 dark:text-brand-200">{{ __('Building Manager') }}</span>
+                    <span class="font-heading text-lg font-semibold text-foreground">{{ __('Building Manager') }}</span>
                 </a>
-                <div class="surface-card flex flex-col gap-6 p-6">
+                <div class="corner-frame flex w-full flex-col gap-6 rounded-2xl border bg-card px-6 py-8 shadow-raised">
                     {{ $slot }}
                 </div>
             </div>

@@ -83,23 +83,26 @@ new #[Title('Apartment')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <div class="flex items-center justify-between gap-3">
-        <flux:button variant="subtle" icon="chevron-left" class="-ms-3 min-w-0 rtl:[&_svg]:-scale-x-100 [&>span]:min-w-0" :href="route('admin.buildings.show', $apartment->building)" wire:navigate>
-            <span class="block truncate" dir="auto">{{ $apartment->building->name }}</span>
-        </flux:button>
+<section class="mx-auto w-full max-w-2xl space-y-6">
+    <x-page-header :breadcrumbs="[
+        [__('Buildings'), route('admin.home')],
+        [$apartment->building->name, route('admin.buildings.show', $apartment->building)],
+        [__('Apartment').' '.$apartment->number, null],
+    ]">
+        <x-slot:title>{{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi></x-slot:title>
         <flux:button icon="pencil-square" :href="route('admin.apartments.edit', $apartment)" wire:navigate>
             {{ __('Edit') }}
         </flux:button>
-    </div>
+    </x-page-header>
 
     @if ($this->receiptUrl)
-        <div class="animate-rise rounded-2xl border border-green-600/20 bg-paid-soft p-4 shadow-soft" role="status">
-            <div class="flex items-center gap-3">
-                <span class="flex size-10 shrink-0 animate-pop items-center justify-center rounded-full bg-green-600 text-white" aria-hidden="true">
-                    <flux:icon.check variant="mini" class="size-6" />
+        {{-- Zawaya's success alert. --}}
+        <div class="motion-safe:animate-enter rounded-xl border border-success/25 bg-success-soft px-4 py-4" role="status">
+            <div class="flex items-center gap-3 text-success">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-card" aria-hidden="true">
+                    <flux:icon.check variant="mini" class="size-5" />
                 </span>
-                <flux:heading size="lg" class="font-semibold text-paid!">{{ __('Payment saved.') }}</flux:heading>
+                <p class="text-[0.9375rem] font-semibold">{{ __('Payment saved.') }}</p>
             </div>
             <flux:button variant="primary" color="green" icon="chat-bubble-left-right" class="mt-4 w-full" :href="$this->receiptUrl" target="_blank" rel="noopener">
                 {{ __('Send receipt on WhatsApp') }}
@@ -108,48 +111,38 @@ new #[Title('Apartment')] class extends Component {
     @endif
 
     <div class="surface-card overflow-hidden">
-        <div class="space-y-3 p-4">
-            <flux:heading size="xl" level="1" class="text-2xl! leading-tight font-semibold wrap-anywhere">
-                {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
-            </flux:heading>
-
-            <dl class="grid grid-cols-2 gap-x-3 gap-y-2">
-                <div class="col-span-2">
-                    <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Owner') }}</dt>
-                    <dd class="font-medium wrap-anywhere">
-                        @if ($apartment->owner)
-                            <bdi>{{ $apartment->owner->name }}</bdi> · <bdi dir="ltr">{{ $apartment->owner->phone }}</bdi>
-                        @else
-                            {{ __('No owner') }}
-                        @endif
-                    </dd>
-                </div>
-                <div class="col-span-2">
-                    <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Area (m²)') }}</dt>
-                    <dd class="font-medium">{{ Apartment::formatArea($apartment->area) }}@if ($apartment->floor !== null) · {{ __('Floor :floor', ['floor' => $apartment->floor]) }}@endif</dd>
-                </div>
-            </dl>
-        </div>
+        <dl class="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2">
+            <x-info-item :label="__('Owner')" class="font-medium">
+                @if ($apartment->owner)
+                    <bdi>{{ $apartment->owner->name }}</bdi> · <bdi dir="ltr">{{ $apartment->owner->phone }}</bdi>
+                @else
+                    {{ __('No owner') }}
+                @endif
+            </x-info-item>
+            <x-info-item :label="__('Area (m²)')" class="font-medium">
+                {{ Apartment::formatArea($apartment->area) }}@if ($apartment->floor !== null) · {{ __('Floor :floor', ['floor' => $apartment->floor]) }}@endif
+            </x-info-item>
+        </dl>
 
         <x-balance :cents="$this->balanceCents" size="lg" @class([
-            'border-t border-line px-4 py-4',
-            'bg-owes-soft' => $this->balanceCents > 0,
-            'bg-paid-soft' => $this->balanceCents <= 0,
+            'border-t px-5 py-4',
+            'border-danger/15 bg-danger-soft' => $this->balanceCents > 0,
+            'border-success/15 bg-success-soft' => $this->balanceCents <= 0,
         ]) />
     </div>
 
-    <div class="grid gap-3">
-        <flux:button variant="primary" color="amber" icon="banknotes" class="h-12! text-base!" :href="route('admin.payments.create', $apartment)" wire:navigate>
+    <div class="grid gap-3 sm:grid-cols-2">
+        <flux:button variant="primary" icon="banknotes" class="h-12! text-base!" :href="route('admin.payments.create', $apartment)" wire:navigate>
             {{ __('Record payment') }}
         </flux:button>
         @if ($this->reminderUrl)
-            <flux:button icon="chat-bubble-left-right" class="[&_svg]:text-green-600 dark:[&_svg]:text-green-400" :href="$this->reminderUrl" target="_blank" rel="noopener">
+            <flux:button icon="chat-bubble-left-right" class="h-12! [&_svg]:text-success" :href="$this->reminderUrl" target="_blank" rel="noopener">
                 {{ __('WhatsApp reminder') }}
             </flux:button>
         @endif
     </div>
 
-    <section class="space-y-3">
+    <section class="space-y-4">
         <x-section-heading icon="clock" :title="__('History')" />
 
         @if ($this->history->isEmpty())
@@ -162,16 +155,16 @@ new #[Title('Apartment')] class extends Component {
                            class="pressable-row flex min-h-14 items-center gap-3 px-4 py-3">
                             <x-history-icon :payment="$row['cents'] < 0" />
                             <div class="min-w-0 flex-1">
-                                <div class="font-medium wrap-anywhere"><bdi>{{ $row['title'] }}</bdi></div>
+                                <div class="text-[0.9375rem] font-medium text-foreground wrap-anywhere"><bdi>{{ $row['title'] }}</bdi></div>
                                 <flux:text size="sm">{{ $row['date']->translatedFormat('j M Y') }}</flux:text>
                                 @if ($row['notes'])
                                     <flux:text size="sm" class="line-clamp-2 wrap-anywhere" dir="auto">{{ $row['notes'] }}</flux:text>
                                 @endif
                             </div>
-                            <div @class(['shrink-0 font-semibold tabular-nums', 'text-paid' => $row['cents'] < 0])>
+                            <div @class(['shrink-0 font-semibold tabular-nums', 'text-success' => $row['cents'] < 0])>
                                 <bdi dir="ltr">{{ $row['cents'] < 0 ? '−'.Money::format(-$row['cents']) : '+'.Money::format($row['cents']) }}</bdi>
                             </div>
-                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                            <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                         </a>
                     </li>
                 @endforeach

@@ -57,27 +57,19 @@ new #[Title('Apartment')] class extends Component {
     }
 }; ?>
 
-<section class="mx-auto w-full max-w-xl space-y-6">
-    <flux:button variant="subtle" icon="chevron-left" class="-ms-3 rtl:[&_svg]:-scale-x-100" :href="route('owner.home')" wire:navigate>
-        {{ __('My apartments') }}
-    </flux:button>
+<section class="mx-auto w-full max-w-2xl space-y-6">
+    <x-page-header :breadcrumbs="[[__('My apartments'), route('owner.home')], [__('Apartment').' '.$apartment->number, null]]">
+        <x-slot:title>{{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi></x-slot:title>
+        <x-slot:description><bdi>{{ $apartment->building->name }}</bdi></x-slot:description>
+    </x-page-header>
 
-    <div class="surface-card overflow-hidden">
-        <div class="space-y-1 p-4">
-            <flux:heading size="xl" level="1" class="text-2xl! leading-tight font-semibold wrap-anywhere">
-                {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
-            </flux:heading>
-            <flux:text class="wrap-anywhere"><bdi>{{ $apartment->building->name }}</bdi></flux:text>
-        </div>
+    <x-balance :cents="$this->balanceCents" size="xl" @class([
+        'rounded-xl border px-5 py-5 shadow-soft',
+        'border-danger/15 bg-danger-soft' => $this->balanceCents > 0,
+        'border-success/15 bg-success-soft' => $this->balanceCents <= 0,
+    ]) />
 
-        <x-balance :cents="$this->balanceCents" size="xl" @class([
-            'border-t border-line px-4 py-5',
-            'bg-owes-soft' => $this->balanceCents > 0,
-            'bg-paid-soft' => $this->balanceCents <= 0,
-        ]) />
-    </div>
-
-    <section class="space-y-3">
+    <section class="space-y-4">
         <x-section-heading icon="clock" :title="__('History')" />
 
         @if ($this->history->isEmpty())
@@ -90,14 +82,14 @@ new #[Title('Apartment')] class extends Component {
                            @class(['flex min-h-16 items-center gap-3 px-4 py-3', 'pressable-row' => $row['href']])>
                             <x-history-icon :payment="$row['cents'] < 0" />
                             <div class="min-w-0 flex-1">
-                                <div class="font-medium wrap-anywhere"><bdi>{{ $row['title'] }}</bdi></div>
+                                <div class="text-[0.9375rem] font-medium text-foreground wrap-anywhere"><bdi>{{ $row['title'] }}</bdi></div>
                                 <flux:text size="sm">{{ $row['date']->translatedFormat('j M Y') }}</flux:text>
                             </div>
-                            <div @class(['shrink-0 font-semibold tabular-nums', 'text-paid' => $row['cents'] < 0])>
+                            <div @class(['shrink-0 font-semibold tabular-nums', 'text-success' => $row['cents'] < 0])>
                                 <bdi dir="ltr">{{ $row['cents'] < 0 ? '−'.Money::format(-$row['cents']) : '+'.Money::format($row['cents']) }}</bdi>
                             </div>
                             @if ($row['href'])
-                                <flux:icon.chevron-right variant="mini" class="shrink-0 text-zinc-400 rtl:-scale-x-100" />
+                                <flux:icon.chevron-right variant="mini" class="shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                             @else
                                 <span class="size-5 shrink-0" aria-hidden="true"></span>
                             @endif

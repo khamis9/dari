@@ -1,19 +1,12 @@
-{{-- "Good morning, Georges": the time of day in Beirut and the user's first name. --}}
+{{-- Zawaya's welcome card: "Good morning, Georges" (Beirut time, first name) with a faint mark as a watermark. --}}
 @php
     $hour = now('Asia/Beirut')->hour;
     $name = \Illuminate\Support\Str::before(trim(auth()->user()->name).' ', ' ');
-    $evening = $hour >= 18 || $hour < 5;
 @endphp
 
-<div {{ $attributes->class('flex items-center gap-3') }}>
-    <span @class([
-        'flex size-11 shrink-0 items-center justify-center rounded-full',
-        'bg-amber-100 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300' => ! $evening,
-        'bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-200' => $evening,
-    ]) aria-hidden="true">
-        <flux:icon :icon="$evening ? 'moon' : 'sun'" variant="solid" class="size-6" />
-    </span>
-    <flux:heading size="xl" level="1" class="min-w-0 text-2xl! font-semibold wrap-anywhere">
+<div {{ $attributes->class('relative overflow-hidden rounded-2xl border bg-card px-6 py-7 shadow-soft sm:px-8 sm:py-9') }}>
+    <x-app-logo-icon class="pointer-events-none absolute -end-6 -bottom-8 size-36 text-foreground opacity-[0.04] select-none" aria-hidden="true" />
+    <h1 class="relative font-heading text-[1.75rem] leading-tight font-semibold text-foreground sm:text-[2rem]">
         @if ($hour >= 5 && $hour < 12)
             {!! __('Good morning, :name', ['name' => '<bdi>'.e($name).'</bdi>']) !!}
         @elseif ($hour >= 12 && $hour < 18)
@@ -21,5 +14,5 @@
         @else
             {!! __('Good evening, :name', ['name' => '<bdi>'.e($name).'</bdi>']) !!}
         @endif
-    </flux:heading>
+    </h1>
 </div>

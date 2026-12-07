@@ -136,7 +136,7 @@ new #[Title('Apartment')] class extends Component {
 
 <section class="mx-auto w-full max-w-xl space-y-6">
     <div class="space-y-1">
-        <flux:heading size="xl" level="1" class="text-2xl! font-semibold">
+        <flux:heading size="xl" level="1" class="font-heading text-[1.75rem]! leading-tight font-semibold sm:text-[2rem]!">
             {{ $apartment ? __('Edit apartment') : __('Add apartment') }}
         </flux:heading>
         <flux:text class="wrap-anywhere"><bdi>{{ $building->name }}</bdi></flux:text>
@@ -148,7 +148,7 @@ new #[Title('Apartment')] class extends Component {
         </flux:callout>
     @endif
 
-    <form wire:submit="save" class="surface-card space-y-5 p-4">
+    <form wire:submit="save" class="surface-card space-y-5 p-5 sm:p-6">
         <flux:input wire:model="number" :label="__('Apartment')" :placeholder="__('e.g. 3B')" required dir="auto" />
 
         <div class="grid grid-cols-2 gap-3">
@@ -188,14 +188,14 @@ new #[Title('Apartment')] class extends Component {
     @if ($apartment)
         <div class="pt-2">
             <flux:modal.trigger name="delete-apartment">
-                <flux:button variant="ghost" icon="trash" class="w-full text-red-700! hover:bg-red-50! dark:text-red-400! dark:hover:bg-red-400/10!">{{ __('Delete apartment') }}</flux:button>
+                <flux:button variant="ghost" icon="trash" class="w-full text-danger! hover:bg-danger-soft!">{{ __('Delete apartment') }}</flux:button>
             </flux:modal.trigger>
         </div>
 
-        <flux:modal name="delete-apartment" class="w-full max-w-sm">
+        <flux:modal name="delete-apartment" class="w-[calc(100vw-2rem)] max-w-sm">
             <div class="space-y-6">
                 <div class="space-y-2">
-                    <flux:heading size="lg">{{ __('Delete this apartment?') }}</flux:heading>
+                    <flux:heading size="lg" class="font-heading text-xl! font-semibold">{{ __('Delete this apartment?') }}</flux:heading>
                     <flux:text>{{ __('This cannot be undone.') }}</flux:text>
                 </div>
                 <div class="flex gap-3">

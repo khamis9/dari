@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 class ManifestController extends Controller
 {
     // Brand blue-teal (brand-800), so the phone's status bar matches the header.
-    public const THEME_COLOR = '#033e50';
+    public const THEME_COLOR = '#FFFDF0';
 
     /**
      * Web app manifest. Name and direction follow the current language.
@@ -23,7 +23,7 @@ class ManifestController extends Controller
             'start_url' => '/',
             'scope' => '/',
             'display' => 'standalone',
-            'background_color' => '#f9f6f1',
+            'background_color' => '#FFFDF0',
             'theme_color' => self::THEME_COLOR,
             'icons' => [
                 ['src' => '/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],

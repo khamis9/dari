@@ -3,12 +3,14 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-canvas text-zinc-800 antialiased dark:text-zinc-100">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-line bg-zinc-50 dark:bg-zinc-900">
+    <body class="min-h-screen bg-background text-foreground antialiased">
+        <flux:sidebar sticky collapsible="mobile" class="border-e border-sidebar-border bg-sidebar">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ auth()->user()->homePath() }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
+
+            <flux:separator class="my-1" />
 
             <flux:sidebar.nav>
                 <flux:sidebar.item icon="home" :href="auth()->user()->homePath()" :current="request()->routeIs('admin.home', 'admin.buildings.*', 'admin.apartments.*', 'admin.expenses.*', 'admin.payments.*', 'admin.announcements.*', 'owner.*')" wire:navigate>
@@ -28,20 +30,21 @@
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
-        <!-- Mobile User Menu: a brand-coloured bar. The "dark" class gives its controls light-on-dark styles. -->
-        <flux:header class="dark gap-1 bg-brand-800 px-3! text-white shadow-[0_1px_0_oklch(0_0_0/0.15)] lg:hidden">
+        {{-- Zawaya's top bar on phones: translucent cream, blurred, with a hairline below. --}}
+        <flux:header sticky class="h-16 gap-1 border-b border-border/70 bg-background/80 px-3! backdrop-blur-md lg:hidden">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" />
 
             <x-app-logo href="{{ auth()->user()->homePath() }}" wire:navigate class="me-0! min-w-0 [&>div:last-child]:truncate" />
 
             <flux:spacer />
 
-            <x-language-switch class="[&_[data-flux-button]]:px-2.5" />
+            <x-language-switch />
 
             <flux:dropdown position="top" align="end">
                 <flux:profile
                     :initials="auth()->user()->initials()"
-                    icon-trailing="chevron-down"
+                    :chevron="false"
+                    circle
                 />
 
                 <flux:menu>
