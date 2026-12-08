@@ -61,6 +61,26 @@ Rules:
 | ok | #47CD89 on #0B2E1F |
 Keep AA contrast.
 
+## Glass (floating UI only)
+A subtle translucent material for UI that floats over the page. Cards, lists, forms, balances and the dark cards stay solid.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--glass` | rgb(255 255 255 / .70) | rgb(15 15 15 / .65) | header, phone top bar, building hero buttons: primary text and icons only |
+| `--glass-thick` | rgb(255 255 255 / .85) | rgb(15 15 15 / .85) | tab bar, toasts, menus, modals: anything with muted text |
+| filter | `blur(20px) saturate(180%)` | same | every glass surface |
+| `--glass-edge` | rgb(17 17 17 / .08) | rgb(255 255 255 / .09) | hairline border (header/top bar: bottom only) |
+| `--glass-highlight` | rgb(255 255 255 / .6) | rgb(255 255 255 / .06) | 1px inset top highlight on floating shapes |
+| `--glass-shadow` | `0 1px 2px rgb(17 17 17/.06), 0 12px 32px -12px rgb(17 17 17/.28)` | `0 1px 2px rgb(0 0 0/.4), 0 12px 32px -12px rgb(0 0 0/.75)` | floating shapes |
+
+CSS utilities: `glass`, `glass-thick`, `glass-edge` (edge + highlight + shadow) in `resources/css/app.css`.
+
+- Header: sticky, `glass`, bottom hairline; content scrolls under it. On detail screens the phone top bar is the same.
+- Admin tab bar: fixed floating pill, `glass-thick glass-edge`, 12px from the sides and `max(12px, safe-area-inset-bottom)` from the bottom, radius 24; active tab keeps the yellow pill. Pages with it get `--tab-bar-space` of bottom padding (toasts sit above it).
+- Building hero: back (44px circle) and Edit (44px pill, 14px / 700) are `glass glass-edge` buttons over the photo, 12px in from its corners, pinned while the page scrolls.
+- Contrast: `--glass` carries only ink text (≥ 5:1 over pure black or white content); muted text needs `--glass-thick` (≥ 4.5:1 worst case).
+- Fallbacks: without `backdrop-filter`, or with `prefers-reduced-transparency: reduce`, `--glass` becomes `bg` and `--glass-thick` becomes `surface` (solid).
+
 ## Type
 - Latin: Plus Jakarta Sans (400/500/600/700/800). Arabic: IBM Plex Sans Arabic (400/500/600/700). Self-host both.
 - Page greeting name: 30px / 800, letter-spacing -0.8px. Card titles 15px / 700. Big balance 36–38px / 800, cents smaller (22px). Labels 12–13px / 500 muted.
@@ -89,6 +109,6 @@ The other screens reuse the parts above, so the app reads as one product:
 - Delete: a "Delete …" text link with a trash icon under the form, then a modal (radius 22, padding 20): Cancel text link and a black Delete button with a yellow trash icon; its close button looks like the header's icon buttons.
 - Notices ("This apartment cannot be deleted."): yellow-tint card, radius 20, alert icon.
 - "Payment saved": a list card with the payment icon of History (down arrow on green tint) and the black "Send receipt on WhatsApp" button.
-- Toasts: a black pill (black-button colours), yellow check, radius 16. On phones it spans the page (20px margins) and sits above the tab bar.
+- Toasts: a thick-glass pill (see Glass), ink text, check ink in light / yellow in dark, radius 16. On phones it spans the page (20px margins) and sits above the tab bar.
 - Empty states: a list card (radius 20, hairline shadow) with the line icon in a 44px tile (radius 13, segment colour) and one muted line.
 - Dark mode: a segmented track inside a card is #262626 (the page's #1F1F1F would vanish on #1A1A1A).

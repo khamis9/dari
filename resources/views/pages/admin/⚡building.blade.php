@@ -98,11 +98,20 @@ new #[Title('Building')] class extends Component {
         },
      }"
 >
-    <x-top-bar :back="route('admin.home')" :back-label="__('Back to buildings')" :title="__('Building')">
-        <x-button variant="link" size="sm" :href="route('admin.buildings.edit', $building)">{{ __('Edit') }}</x-button>
-    </x-top-bar>
+    {{--
+        Back and Edit: small glass buttons over the photo. They stay pinned while the page scrolls under them
+        (below the sticky header on desktop). The row takes no height: the hero starts at the same place.
+    --}}
+    <div class="pointer-events-none sticky top-[max(12px,env(safe-area-inset-top))] z-20 mt-6 -mb-[68px] flex h-11 items-center justify-between px-3 lg:top-[79px]">
+        <a href="{{ route('admin.home') }}" wire:navigate data-test="back-link" aria-label="{{ __('Back to buildings') }}"
+           class="glass glass-edge pressable pointer-events-auto flex size-11 items-center justify-center rounded-full text-fg">
+            <x-icon name="back" :size="22" />
+        </a>
+        <a href="{{ route('admin.buildings.edit', $building) }}" wire:navigate
+           class="glass glass-edge pressable pointer-events-auto flex h-11 items-center rounded-full px-[18px] text-[14px] font-bold text-fg">{{ __('Edit') }}</a>
+    </div>
 
-    <div class="flex flex-col gap-5 pt-1">
+    <div class="flex flex-col gap-5 pt-3">
         {{-- Hero: the photo with a dark gradient, the name and address on it. --}}
         <section class="relative h-[200px] overflow-hidden rounded-[22px]">
             <x-building-photo :building="$building" variant="hero" class="absolute inset-0 size-full" />

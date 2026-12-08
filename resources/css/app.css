@@ -126,6 +126,13 @@
     --elevation-card: 0 1px 2px rgb(17 17 17 / 0.06), 0 8px 24px -12px rgb(17 17 17 / 0.18);
     --elevation-hairline: 0 1px 2px rgb(17 17 17 / 0.05);
     --elevation-raised: 0 1px 2px rgb(17 17 17 / 0.05), 0 10px 30px -18px rgb(17 17 17 / 0.25);
+
+    /* Glass (floating UI only, DESIGN.md "Glass"): tint, edge, top highlight, shadow, solid fallback. */
+    --glass: rgb(255 255 255 / 0.7);
+    --glass-thick: rgb(255 255 255 / 0.85);
+    --glass-edge: rgb(17 17 17 / 0.08);
+    --glass-highlight: rgb(255 255 255 / 0.6);
+    --glass-shadow: 0 1px 2px rgb(17 17 17 / 0.06), 0 12px 32px -12px rgb(17 17 17 / 0.28);
 }
 
 .dark {
@@ -176,12 +183,23 @@
     --elevation-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
     --elevation-hairline: 0 1px 2px rgb(0 0 0 / 0.35);
     --elevation-raised: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -18px rgb(0 0 0 / 0.7);
+
+    --glass: rgb(15 15 15 / 0.65);
+    --glass-thick: rgb(15 15 15 / 0.85);
+    --glass-edge: rgb(255 255 255 / 0.09);
+    --glass-highlight: rgb(255 255 255 / 0.06);
+    --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.75);
 }
 
 /*
  * Arabic: IBM Plex Sans Arabic first, taller line boxes, and no letter-spacing on Arabic
  * text (tracking breaks the joins between letters). Amounts keep Plus Jakarta Sans.
  */
+/* Room the floating tab bar takes at the bottom of the screen: bar (68) + gap above content (20) + inset. */
+:root {
+    --tab-bar-space: calc(88px + max(12px, env(safe-area-inset-bottom)));
+}
+
 html:lang(ar) {
     --font-sans: var(--font-arabic);
 }
@@ -233,6 +251,29 @@ html:lang(ar) {
     &:active {
         opacity: 0.85;
     }
+}
+
+/*
+ * Glass: only for UI that floats over the page (header, top bar, tab bar, hero buttons, toasts, menus,
+ * modals). Cards, lists, forms and balances stay solid. "glass" (70% / 65%) carries only primary text
+ * and icons; "glass-thick" (85%) also carries muted text, so it stays AA over any content.
+ */
+@utility glass {
+    background-color: var(--glass);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+}
+
+@utility glass-thick {
+    background-color: var(--glass-thick);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* A floating glass shape (tab bar, hero buttons): hairline edge, a soft top highlight and shadow. */
+@utility glass-edge {
+    border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
 }
 
 /* ---------- Flux, restyled to the approved design ---------- */
@@ -338,10 +379,12 @@ textarea[data-flux-control]:not([dir]) {
 
 /* Modals and menus: surface colour, design radius, padding and shadow. */
 [data-flux-modal] > dialog {
-    background-color: var(--surface);
-    border: 1px solid var(--line);
+    background-color: var(--glass-thick);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-edge);
     border-radius: 22px;
-    box-shadow: var(--elevation-raised);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
     padding: 20px;
 }
 
@@ -350,16 +393,18 @@ textarea[data-flux-control]:not([dir]) {
 }
 
 /*
- * Toasts ("Owner saved."): a black pill with white text like the black buttons, the success check in yellow,
- * card radius and shadow. Flux draws them light: everything is restated here.
+ * Toasts ("Owner saved."): a thick-glass pill, ink text, the success check ink in light and yellow in dark
+ * (never yellow on white), radius 16. Flux draws them its own way: everything is restated here.
  */
 [data-flux-toast-dialog] > div {
-    background-color: var(--btn);
-    border: 0;
+    background-color: var(--glass-thick);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-edge);
     border-radius: 16px;
-    box-shadow: var(--elevation-raised);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
     padding: 6px;
-    color: var(--btn-fg);
+    color: var(--fg);
 }
 
 [data-flux-toast-dialog] > div div {
@@ -369,6 +414,10 @@ textarea[data-flux-control]:not([dir]) {
 }
 
 [data-flux-toast-dialog] > div svg {
+    color: var(--fg);
+}
+
+.dark [data-flux-toast-dialog] > div svg {
     color: var(--color-yellow);
 }
 
@@ -376,12 +425,12 @@ textarea[data-flux-control]:not([dir]) {
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 10px;
-    color: var(--color-on-ink-muted);
+    color: var(--muted);
 }
 
 [data-flux-toast-dialog] ui-close button:hover {
-    background-color: rgb(255 255 255 / 0.1);
-    color: var(--btn-fg);
+    background-color: color-mix(in oklab, var(--fg) 8%, transparent);
+    color: var(--fg);
 }
 
 [data-flux-toast-dialog] ui-close svg {
@@ -403,15 +452,37 @@ textarea[data-flux-control]:not([dir]) {
 /* Wherever the admin's bottom tab bar shows, toasts sit above it. */
 @media (width < 64rem) {
     body:has([data-test='tab-bar']) ui-toast-group {
-        margin-bottom: calc(75px + max(18px, env(safe-area-inset-bottom)));
+        margin-bottom: calc(var(--tab-bar-space) - 8px);
     }
 }
 
 [data-flux-menu] {
-    background-color: var(--surface);
-    border-color: var(--line);
+    background-color: var(--glass-thick);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-color: var(--glass-edge);
     border-radius: 16px;
-    box-shadow: var(--elevation-raised);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+}
+
+/*
+ * Glass fallbacks: without backdrop-filter, or when the user asks for less transparency, floating UI is
+ * solid: the header and top bar on the page colour, everything else on the card surface.
+ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root,
+    .dark {
+        --glass: var(--bg);
+        --glass-thick: var(--surface);
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root,
+    .dark {
+        --glass: var(--bg);
+        --glass-thick: var(--surface);
+    }
 }
 
 /*
