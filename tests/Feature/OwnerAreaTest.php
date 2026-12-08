@@ -103,3 +103,65 @@ test('admin cannot open owner pages', function () {
 
     $this->get(route('owner.apartments.show', $this->aptA))->assertForbidden();
 });
+
+test('expense detail shows how the share was calculated, from the area at the time', function () {
+    // Building A: 100 m² + 300 m² = 400 m²: this owner holds 25%.
+    $this->get(route('owner.expenses.show', [$this->aptA, $this->expA]))
+        ->assertOk()
+        ->assertSee('How your share was calculated')
+        ->assertSeeHtml('<bdi dir="ltr" class="font-latin">100</bdi> m² of <bdi dir="ltr" class="font-latin">400</bdi> m² (<bdi dir="ltr" class="font-latin">25%</bdi>)');
+
+    // Areas change later: the expense keeps the figures it was split by.
+    $this->aptA->update(['area' => 700]);
+
+    $this->get(route('owner.expenses.show', [$this->aptA, $this->expA]))
+        ->assertSeeHtml('<bdi dir="ltr" class="font-latin">100</bdi> m² of <bdi dir="ltr" class="font-latin">400</bdi> m² (<bdi dir="ltr" class="font-latin">25%</bdi>)');
+});
+
+test('the percentage has one decimal: 140 of 1,240 m² is 11.3%', function () {
+    $building = Building::factory()->create();
+    $mine = Apartment::create(['building_id' => $building->id, 'number' => 'M1', 'area' => 140, 'owner_id' => $this->owner->id]);
+    Apartment::create(['building_id' => $building->id, 'number' => 'M2', 'area' => 1100]);
+    $expense = Expense::create(['building_id' => $building->id, 'title' => 'Roof', 'amount_cents' => 100000, 'expense_date' => '2026-12-01']);
+    $expense->recalculateCharges();
+
+    expect($expense->fresh()->total_area)->toBe('1240.00')
+        ->and($mine->charges()->sole()->area)->toBe('140.00');
+
+    $this->get(route('owner.expenses.show', [$mine, $expense]))
+        ->assertSeeHtml('<bdi dir="ltr" class="font-latin">140</bdi> m² of <bdi dir="ltr" class="font-latin">1,240</bdi> m² (<bdi dir="ltr" class="font-latin">11.3%</bdi>)');
+});
+
+test('the area snapshot migration backfills existing charges and expenses from current areas', function () {
+    // An expense from before the snapshot existed: no area on it or its charges.
+    $this->expA->charges()->update(['area' => null]);
+    $this->expA->forceFill(['total_area' => null])->saveQuietly();
+
+    $migration = require database_path('migrations/2026_12_08_000001_add_area_snapshots_to_charges_and_expenses.php');
+    $migration->down();
+    $migration->up();
+
+    expect($this->expA->fresh()->total_area)->toBe('400.00')
+        ->and($this->aptA->charges()->where('expense_id', $this->expA->id)->sole()->area)->toBe('100.00')
+        ->and($this->otherApt->charges()->where('expense_id', $this->expA->id)->sole()->area)->toBe('300.00');
+});
+
+test('announcements from the last 7 days (Beirut) get a "New" chip on home', function () {
+    $today = now('Asia/Beirut')->toDateString();
+    Announcement::create(['building_id' => $this->a->id, 'title' => 'Fresh one', 'body' => 'x', 'announcement_date' => $today]);
+    Announcement::create(['building_id' => $this->a->id, 'title' => 'Week old', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->subDays(7)->toDateString()]);
+    Announcement::create(['building_id' => $this->a->id, 'title' => 'Stale one', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->subDays(8)->toDateString()]);
+
+    $html = $this->get(route('owner.home'))->assertOk()->getContent();
+
+    expect(substr_count($html, '>New</span>'))->toBe(2);
+    $this->get(route('owner.home'))->assertSeeInOrder(['Fresh one', 'New', 'Week old', 'New', 'Stale one']);
+});
+
+test('Beirut time decides what is new, not UTC', function () {
+    // 23:30 UTC on Dec 1 is already Dec 2 in Beirut (UTC+2).
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-01 23:30:00', 'UTC'));
+
+    expect((new Announcement(['announcement_date' => '2026-11-25']))->isNew())->toBeTrue()   // 7 days before Dec 2
+        ->and((new Announcement(['announcement_date' => '2026-11-24']))->isNew())->toBeFalse();
+});

@@ -113,3 +113,6 @@ The other screens reuse the parts above, so the app reads as one product:
 - Toasts: a thick-glass pill (see Glass), ink text, check ink in light / yellow in dark, radius 16. On phones it spans the page (20px margins) and sits above the tab bar.
 - Empty states: a list card (radius 20, hairline shadow) with the line icon in a 44px tile (radius 13, segment colour) and one muted line.
 - Dark mode: a segmented track inside a card is #262626 (the page's #1F1F1F would vanish on #1A1A1A).
+- "New" chip (`<x-new-chip>`): yellow-tint pill, 11.5px / 700, yellow-text, on announcements dated in the last 7 days (Beirut time), end of the title row, on owner home and the admin Notices list.
+- "Full balance" (payment form, new payments only, only when the apartment owes): a small black button under the amount, `Full balance · $170.97`, fills the amount.
+- Owner expense detail: a "How your share was calculated" row under the building total: `140 m² of 1,240 m² (11.3%)`, from the area snapshot stored on the charge and the building total stored on the expense.

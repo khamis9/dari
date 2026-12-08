@@ -272,6 +272,9 @@ new #[Title('Building')] class extends Component {
                                     <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $announcement->title }}</bdi></p>
                                     <p class="mt-0.5 text-[12.5px] text-muted">{{ $announcement->announcement_date->translatedFormat('j M Y') }}</p>
                                 </div>
+                                @if ($announcement->isNew())
+                                    <x-new-chip />
+                                @endif
                             </a>
                         </li>
                     @endforeach

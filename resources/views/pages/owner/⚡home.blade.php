@@ -94,7 +94,12 @@ new #[Title('My apartments')] class extends Component {
             @foreach ($this->announcements as $announcement)
                 <a href="{{ route('owner.announcements.show', $announcement) }}" wire:navigate wire:key="announcement-{{ $announcement->id }}"
                    class="pressable flex flex-col gap-1.5 rounded-[18px] bg-surface p-4 shadow-hairline">
-                    <p class="text-[15.5px] font-bold wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></p>
+                    <div class="flex items-center justify-between gap-2.5">
+                        <p class="min-w-0 text-[15.5px] font-bold wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></p>
+                        @if ($announcement->isNew())
+                            <x-new-chip />
+                        @endif
+                    </div>
                     <p class="line-clamp-3 text-[14px] leading-[1.6] text-fg-2 wrap-anywhere" dir="auto">{{ $announcement->body }}</p>
                     <p class="mt-0.5 text-[12.5px] text-muted">
                         {{ $announcement->announcement_date->translatedFormat('j F Y') }}@if ($severalBuildings) · <bdi>{{ $announcement->building->name }}</bdi>@endif

@@ -47,7 +47,7 @@ new #[Title('Announcement')] class extends Component {
         $announcement = $this->announcement ?? new Announcement(['building_id' => $this->building->id]);
         $announcement->fill($validated)->save();
 
-        $this->redirectRoute('admin.buildings.show', $this->building, navigate: true);
+        $this->redirectRoute('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements'], navigate: true);
     }
 
     public function delete(): void

@@ -30,7 +30,7 @@ test('admin adds an announcement; date defaults to today in Beirut', function ()
         ->set('body', "No water on Monday.\nSorry.")
         ->call('save')
         ->assertHasNoErrors()
-        ->assertRedirect(route('admin.buildings.show', $this->building));
+        ->assertRedirect(route('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements']));
 
     $a = Announcement::sole();
     expect($a->building_id)->toBe($this->building->id)
@@ -61,7 +61,7 @@ test('admin edits and deletes an announcement', function () {
         ->set('announcement_date', '2026-12-01')
         ->call('save')
         ->assertHasNoErrors()
-        ->assertRedirect(route('admin.buildings.show', $this->building));
+        ->assertRedirect(route('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements']));
 
     expect($a->fresh())->title->toBe('New')->body->toBe('New body')
         ->and($a->fresh()->announcement_date->toDateString())->toBe('2026-12-01');
@@ -79,4 +79,13 @@ test('owners cannot manage announcements', function () {
 
     $this->get(route('admin.announcements.create', $this->building))->assertForbidden();
     $this->get(route('admin.announcements.edit', $a))->assertForbidden();
+});
+
+test('admin list shows the "New" chip on announcements from the last 7 days only', function () {
+    Announcement::create(['building_id' => $this->building->id, 'title' => 'Fresh one', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->toDateString()]);
+    Announcement::create(['building_id' => $this->building->id, 'title' => 'Stale one', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->subDays(8)->toDateString()]);
+
+    $html = $this->get(route('admin.buildings.show', $this->building))->assertOk()->getContent();
+
+    expect(substr_count($html, '>New</span>'))->toBe(1);
 });

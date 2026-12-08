@@ -30,6 +30,14 @@ class Announcement extends Model
     }
 
     /**
+     * Announced in the last 7 days (the manager's days, Beirut time): gets the yellow "New" chip.
+     */
+    public function isNew(): bool
+    {
+        return $this->announcement_date->toDateString() >= now('Asia/Beirut')->subDays(7)->toDateString();
+    }
+
+    /**
      * @return BelongsTo<Building, $this>
      */
     public function building(): BelongsTo

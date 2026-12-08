@@ -15,6 +15,7 @@ use InvalidArgumentException;
  * @property int $building_id
  * @property string $title
  * @property int $amount_cents USD, integer cents.
+ * @property string|null $total_area The building's total m2 when the expense was split.
  * @property Carbon $expense_date
  * @property string|null $notes
  * @property Carbon|null $created_at
@@ -30,6 +31,7 @@ class Expense extends Model
     {
         return [
             'amount_cents' => 'integer',
+            'total_area' => 'decimal:2',
             'expense_date' => 'date',
         ];
     }
@@ -90,11 +92,17 @@ class Expense extends Model
 
             $this->charges()->delete();
 
+            // Snapshot of what this split used, so an owner can see how their share came about.
+            $totalArea = number_format(array_sum(array_map('floatval', $areas)), 2, '.', '');
+            static::whereKey($this->id)->update(['total_area' => $totalArea]);
+            $this->setAttribute('total_area', $totalArea)->syncOriginalAttribute('total_area');
+
             $now = now();
             $this->charges()->insert(array_map(fn (int $apartmentId, int $cents): array => [
                 'expense_id' => $this->id,
                 'apartment_id' => $apartmentId,
                 'amount_cents' => $cents,
+                'area' => number_format((float) $areas[$apartmentId], 2, '.', ''),
                 'created_at' => $now,
                 'updated_at' => $now,
             ], array_keys($shares), $shares));

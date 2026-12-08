@@ -171,3 +171,40 @@ test('owners get 403 on apartment and payment pages', function () {
     $this->get(route('admin.payments.create', $this->apt))->assertForbidden();
     $this->get(route('admin.payments.edit', $payment))->assertForbidden();
 });
+
+test('"Full balance" fills the amount with what the apartment owes, and only shows when it owes', function () {
+    $page = Livewire::test('pages::admin.payment-form', ['apartment' => $this->apt])
+        ->assertSee('Full balance')
+        ->assertSee('$150.00')
+        ->call('fillFullBalance')
+        ->assertSet('amount', '150.00');
+
+    recordPayment($this->apt, '150');
+    expect($this->apt->balanceCents())->toBe(0);
+
+    // Settled: no button, and the method does nothing.
+    Livewire::test('pages::admin.payment-form', ['apartment' => $this->apt])
+        ->assertDontSee('Full balance')
+        ->call('fillFullBalance')
+        ->assertSet('amount', '');
+
+    // In credit: still no button.
+    recordPayment($this->apt, '20');
+    Livewire::test('pages::admin.payment-form', ['apartment' => $this->apt])->assertDontSee('Full balance');
+});
+
+test('"Full balance" is not offered when editing a payment', function () {
+    $payment = recordPayment($this->apt, '40');
+
+    Livewire::test('pages::admin.payment-form', ['payment' => $payment])->assertDontSee('Full balance');
+});
+
+test('"Payment saved" names the amount paid', function () {
+    $payment = recordPayment($this->apt, '1234.50');
+
+    $this->withSession(['receipt_payment_id' => $payment->id])
+        ->get(route('admin.apartments.show', $this->apt))
+        ->assertOk()
+        ->assertSee('Payment saved: ', false)
+        ->assertSee('$1,234.50');
+});

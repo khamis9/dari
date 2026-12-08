@@ -14,10 +14,11 @@ use Illuminate\Support\Carbon;
  * @property int $expense_id
  * @property int $apartment_id
  * @property int $amount_cents USD, integer cents.
+ * @property string|null $area The apartment's m2 when the expense was split.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['expense_id', 'apartment_id', 'amount_cents'])]
+#[Fillable(['expense_id', 'apartment_id', 'amount_cents', 'area'])]
 class Charge extends Model
 {
     /**
@@ -27,7 +28,19 @@ class Charge extends Model
     {
         return [
             'amount_cents' => 'integer',
+            'area' => 'decimal:2',
         ];
+    }
+
+    /**
+     * This apartment's share of the building's area when the expense was split, in percent (e.g. 11.3).
+     * Null when no area snapshot exists.
+     */
+    public function areaPercent(): ?float
+    {
+        $total = (float) $this->expense->total_area;
+
+        return $this->area === null || $total <= 0 ? null : (float) $this->area / $total * 100;
     }
 
     /**

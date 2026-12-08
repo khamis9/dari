@@ -4,6 +4,7 @@ use App\Models\Apartment;
 use App\Models\Payment;
 use App\Support\Money;
 use Flux\Flux;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -27,6 +28,22 @@ new #[Title('Payment')] class extends Component {
             $this->apartment = $apartment;
             // The manager works in Beirut: "today" is his day, not UTC's.
             $this->payment_date = now('Asia/Beirut')->toDateString();
+        }
+    }
+
+    /** What the apartment owes right now, in cents; 0 when it is settled or in credit. */
+    #[Computed]
+    public function owedCents(): int
+    {
+        return max(0, $this->apartment->balanceCents());
+    }
+
+    /** "Full balance": fill the amount with everything the apartment owes. */
+    public function fillFullBalance(): void
+    {
+        if ($this->owedCents > 0) {
+            $this->amount = Money::toInput($this->owedCents);
+            $this->resetErrorBag('amount');
         }
     }
 
@@ -89,6 +106,13 @@ new #[Title('Payment')] class extends Component {
                 <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
                 <flux:input wire:model="payment_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
             </div>
+
+            {{-- Only when the apartment owes, and only for a new payment (an edited one already counts in the balance). --}}
+            @if (! $payment && $this->owedCents > 0)
+                <x-button wire:click="fillFullBalance" size="sm" icon="check" class="-mt-1 self-start">
+                    {{ __('Full balance') }} · <bdi dir="ltr">{{ Money::format($this->owedCents) }}</bdi>
+                </x-button>
+            @endif
 
             <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" />
 

@@ -33,9 +33,15 @@ new #[Title('Apartment')] class extends Component {
     }
 
     #[Computed]
+    public function receiptPayment(): ?Payment
+    {
+        return $this->receiptPaymentId ? Payment::find($this->receiptPaymentId) : null;
+    }
+
+    #[Computed]
     public function receiptUrl(): ?string
     {
-        $payment = $this->receiptPaymentId ? Payment::find($this->receiptPaymentId) : null;
+        $payment = $this->receiptPayment;
 
         return $payment ? WhatsApp::receiptUrl($payment->setRelation('apartment', $this->apartment)) : null;
     }
@@ -98,7 +104,7 @@ new #[Title('Apartment')] class extends Component {
             <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline" role="status">
                 <p class="flex items-center gap-3 text-[15px] font-bold">
                     <x-history-icon payment />
-                    {{ __('Payment saved.') }}
+                    <span>{!! __('Payment saved: :amount.', ['amount' => '<bdi dir="ltr" class="font-latin">'.e(Money::format($this->receiptPayment->amount_cents)).'</bdi>']) !!}</span>
                 </p>
                 <x-button icon="whatsapp" :href="$this->receiptUrl" target="_blank" rel="noopener">{{ __('Send receipt on WhatsApp') }}</x-button>
             </section>

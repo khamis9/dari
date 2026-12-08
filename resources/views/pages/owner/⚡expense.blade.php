@@ -49,6 +49,21 @@ new #[Title('Expense')] class extends Component {
                 <p class="font-latin text-[16px] font-bold"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></p>
             </div>
 
+            {{-- How the share came about: the apartment's area against the building's total when the expense was split. --}}
+            @if ($charge->area !== null && (float) $expense->total_area > 0)
+                @php($percent = rtrim(rtrim(number_format($charge->areaPercent(), 1, '.', ''), '0'), '.'))
+                <div class="mt-4 border-t border-line pt-4">
+                    <p class="text-[14px] text-muted">{{ __('How your share was calculated') }}</p>
+                    <p class="mt-1 text-[15px] font-semibold" data-share-calculation>
+                        {!! __(':area m² of :total m² (:percent)', [
+                            'area' => '<bdi dir="ltr" class="font-latin">'.e(Apartment::displayArea($charge->area)).'</bdi>',
+                            'total' => '<bdi dir="ltr" class="font-latin">'.e(Apartment::displayArea($expense->total_area)).'</bdi>',
+                            'percent' => '<bdi dir="ltr" class="font-latin">'.e($percent).'%</bdi>',
+                        ]) !!}
+                    </p>
+                </div>
+            @endif
+
             @if ($expense->notes)
                 <p class="mt-4 border-t border-line pt-4 text-[14px] leading-relaxed whitespace-pre-line text-fg-2 wrap-anywhere" dir="auto">{{ $expense->notes }}</p>
             @endif
