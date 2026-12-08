@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\BuildingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,30 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable(['name', 'address', 'photo_path', 'notes'])]
 class Building extends Model
 {
+    /** @use HasFactory<BuildingFactory> */
     use HasFactory;
+
+    /** Largest photo upload, in kilobytes. */
+    public const PHOTO_MAX_KB = 5120;
+
+    /**
+     * A building photo: a real JPEG, PNG or WebP image (type sniffed from the content, not the
+     * file name; never SVG, which can carry scripts), at most 5 MB. The dimensions check makes
+     * PHP actually read the image, so a renamed non-image fails.
+     *
+     * @return list<string>
+     */
+    public static function photoRules(): array
+    {
+        return [
+            'nullable',
+            'file',
+            'mimes:jpg,jpeg,png,webp',
+            'mimetypes:image/jpeg,image/png,image/webp',
+            'dimensions:min_width=1,min_height=1,max_width=12000,max_height=12000',
+            'max:'.self::PHOTO_MAX_KB,
+        ];
+    }
 
     public function photoUrl(): ?string
     {
@@ -52,4 +76,3 @@ class Building extends Model
         return $this->hasMany(Announcement::class);
     }
 }
-

@@ -1,15 +1,13 @@
 <?php
 
-use App\Concerns\OwnerValidationRules;
 use App\Models\User;
+use App\Validation\OwnerRules;
 use Flux\Flux;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Owner')] class extends Component {
-    use OwnerValidationRules;
-
     public User $owner;
 
     public string $name = '';
@@ -19,7 +17,8 @@ new #[Title('Owner')] class extends Component {
 
     public function mount(User $owner): void
     {
-        abort_unless($owner->isOwner(), 404);
+        // Only owner accounts (404 for the admin account or any other id).
+        $this->authorize('update', $owner);
 
         $this->owner = $owner;
         $this->name = $owner->name;
@@ -29,13 +28,15 @@ new #[Title('Owner')] class extends Component {
 
     public function save(): void
     {
+        $this->authorize('update', $this->owner);
+
         $this->username = Str::lower(trim(User::toLatinDigits($this->username)));
 
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => $this->ownerPhoneRules($this->owner->id),
-            'username' => $this->ownerUsernameRules($this->owner->id),
-        ], $this->ownerValidationMessages(), [
+            'phone' => OwnerRules::phone($this->owner->id),
+            'username' => OwnerRules::username($this->owner->id),
+        ], OwnerRules::messages(), [
             'phone' => __('Phone'),
             'username' => __('Username'),
         ]);
@@ -56,11 +57,14 @@ new #[Title('Owner')] class extends Component {
     }
 
     /**
-     * Forgotten passwords: the manager sets a new one and tells the owner.
+     * Forgotten passwords: the manager sets a new one and tells the owner. The owner's other
+     * sessions (and "remember me" logins) end on their next request: AuthenticateSession.
      */
     public function setPassword(): void
     {
-        $this->validate(['password' => $this->ownerPasswordRules()]);
+        $this->authorize('update', $this->owner);
+
+        $this->validate(['password' => OwnerRules::password()]);
 
         $this->owner->update(['password' => $this->password]);
         $this->reset('password');

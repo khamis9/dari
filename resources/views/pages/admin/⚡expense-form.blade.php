@@ -22,6 +22,8 @@ new #[Title('Expense')] class extends Component {
 
     public function mount(?Building $building = null, ?Expense $expense = null): void
     {
+        $expense?->exists ? $this->authorize('update', $expense) : $this->authorize('create', Expense::class);
+
         if ($expense?->exists) {
             $this->expense = $expense;
             $this->building = $expense->building;
@@ -44,6 +46,8 @@ new #[Title('Expense')] class extends Component {
 
     public function save(): void
     {
+        $this->expense ? $this->authorize('update', $this->expense) : $this->authorize('create', Expense::class);
+
         if (! $this->hasApartments) {
             throw ValidationException::withMessages(['apartments' => __('Add apartments to this building first. Expenses are split across its apartments by area.')]);
         }
@@ -97,9 +101,14 @@ new #[Title('Expense')] class extends Component {
 
     public function delete(): void
     {
+        abort_unless($this->expense !== null, 404);
+        $this->authorize('delete', $this->expense);
+
         Flux::modal('delete-expense')->close();
 
+        // Its charges (and so every share in the balances) and its notifications go together, or not at all.
         DB::transaction(function (): void {
+            NewExpense::forgetFor($this->expense);
             $this->expense->charges()->delete();
             $this->expense->delete();
         });

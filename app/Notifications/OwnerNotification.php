@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Locales;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
@@ -40,6 +41,28 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
         return null;
     }
 
+    /**
+     * Ids of the records it is about (stored with it), so deleting the record deletes it too.
+     *
+     * @return array<string, int>
+     */
+    protected function subject(): array
+    {
+        return [];
+    }
+
+    /**
+     * Delete the saved notifications of this type about one record (e.g. a deleted announcement):
+     * they would open a page that no longer exists.
+     */
+    protected static function forgetAbout(string $key, int $id): void
+    {
+        DatabaseNotification::query()
+            ->where('type', static::class)
+            ->where('data->'.$key, $id)
+            ->delete();
+    }
+
     public static function pushIsConfigured(): bool
     {
         return filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key'));
@@ -67,7 +90,7 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
     /**
      * Stored in the notifications table. The text is kept as sent, in the owner's language.
      *
-     * @return array<string, string>
+     * @return array<string, string|int>
      */
     public function toArray(User $notifiable): array
     {
@@ -76,7 +99,8 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
             'text' => $this->text(),
             'url' => $this->url(),
             'building' => $this->building(),
-        ], fn (?string $value): bool => $value !== null);
+            ...$this->subject(),
+        ], fn (string|int|null $value): bool => $value !== null);
     }
 
     public function toWebPush(User $notifiable): WebPushMessage

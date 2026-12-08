@@ -1,6 +1,6 @@
 <?php
 
-use App\Concerns\OwnerValidationRules;
+use App\Validation\OwnerRules;
 use App\Enums\Role;
 use App\Models\Apartment;
 use App\Models\Building;
@@ -13,8 +13,6 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Apartment')] class extends Component {
-    use OwnerValidationRules;
-
     public Building $building;
     public ?Apartment $apartment = null;
 
@@ -33,6 +31,8 @@ new #[Title('Apartment')] class extends Component {
 
     public function mount(?Building $building = null, ?Apartment $apartment = null): void
     {
+        $apartment?->exists ? $this->authorize('update', $apartment) : $this->authorize('create', Apartment::class);
+
         if ($apartment?->exists) {
             $this->apartment = $apartment;
             $this->building = $apartment->building;
@@ -57,6 +57,8 @@ new #[Title('Apartment')] class extends Component {
 
     public function save(): void
     {
+        $this->apartment ? $this->authorize('update', $this->apartment) : $this->authorize('create', Apartment::class);
+
         // Phones often type Arabic digits and an Arabic decimal comma.
         $this->floor = trim(User::toLatinDigits($this->floor));
         $this->area = str_replace(['٫', ','], '.', trim(User::toLatinDigits($this->area)));
@@ -71,8 +73,8 @@ new #[Title('Apartment')] class extends Component {
 
         if ($this->ownerMode === 'new') {
             $rules['owner_name'] = ['required', 'string', 'max:255'];
-            $rules['owner_phone'] = $this->ownerPhoneRules();
-            $rules['owner_password'] = $this->ownerPasswordRules();
+            $rules['owner_phone'] = OwnerRules::phone();
+            $rules['owner_password'] = OwnerRules::password();
         } else {
             $rules['owner_id'] = ['required', Rule::exists('users', 'id')->where('role', Role::Owner->value)];
         }
@@ -120,6 +122,9 @@ new #[Title('Apartment')] class extends Component {
 
     public function delete(): void
     {
+        abort_unless($this->apartment !== null, 404);
+        $this->authorize('delete', $this->apartment);
+
         Flux::modal('delete-apartment')->close();
 
         if ($this->apartment->hasMoneyHistory()) {

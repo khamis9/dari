@@ -65,7 +65,22 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Production: Asia/Beirut (.env.example). Beirut dates ("today", this month, the monthly reminder)
+    // are computed with an explicit Asia/Beirut in the code, so they do not depend on this value.
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted proxies
+    |--------------------------------------------------------------------------
+    |
+    | Cloudflare or the hosting company's proxy, trusted for the visitor's IP (login
+    | throttling) and HTTPS. Comma-separated IPs or ranges, or * when nothing but the
+    | proxy can reach the server. Empty: no proxy is trusted. See docs/DEPLOY.md.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
 
     /*
     |--------------------------------------------------------------------------

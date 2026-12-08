@@ -43,6 +43,18 @@ class User extends Authenticatable implements HasLocalePreference
     public const NOTIFICATION_LOCALE = 'ar';
 
     /**
+     * Notifications and push subscriptions point at their user without a foreign key (polymorphic):
+     * they go with the user, so none is ever left behind.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user): void {
+            $user->notifications()->delete();
+            $user->pushSubscriptions()->delete();
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

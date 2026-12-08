@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureUserHasRole;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureSecurity();
     }
 
     /**
@@ -37,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
+        // Outside production, loading a relation inside a loop throws, so an N+1 query fails the tests.
+        Model::preventLazyLoading(! app()->isProduction());
+
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
                 ->mixedCase()
@@ -46,5 +54,18 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    protected function configureSecurity(): void
+    {
+        // Production is served over HTTPS only: every generated URL (links, redirects, assets) uses it.
+        if (app()->isProduction()) {
+            URL::forceHttps();
+        }
+
+        // Livewire actions arrive at its own update endpoint, not the page's route. Re-run the role check
+        // of the page the component came from on every action, so an owner can never trigger an admin
+        // component's methods (policies inside each action check again).
+        Livewire::addPersistentMiddleware([EnsureUserHasRole::class]);
     }
 }

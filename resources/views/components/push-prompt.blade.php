@@ -17,7 +17,7 @@
                 <x-icon name="bell" />
             </span>
             <div class="min-w-0">
-                <p class="text-[15px] font-bold">{{ __('Get notified about payments and announcements') }}</p>
+                <p class="text-[15px] font-bold">{{ __('Get notified about new expenses, announcements and your monthly balance') }}</p>
 
                 <p x-show="state === 'ios'" class="mt-1 text-[14px] leading-relaxed text-fg-2">
                     {{ __('On iPhone, notifications only work from the Home Screen. Tap') }}

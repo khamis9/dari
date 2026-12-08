@@ -18,6 +18,8 @@ new #[Title('Building')] class extends Component {
 
     public function mount(?Building $building = null): void
     {
+        $building?->exists ? $this->authorize('update', $building) : $this->authorize('create', Building::class);
+
         if ($building?->exists) {
             $this->building = $building;
             $this->name = $building->name;
@@ -28,11 +30,13 @@ new #[Title('Building')] class extends Component {
 
     public function save(): void
     {
+        $this->building ? $this->authorize('update', $this->building) : $this->authorize('create', Building::class);
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
-            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo' => Building::photoRules(),
         ]);
 
         $building = $this->building ?? new Building;
@@ -42,15 +46,20 @@ new #[Title('Building')] class extends Component {
             'notes' => $data['notes'] ?: null,
         ]);
 
+        $old = null;
+
         if ($this->photo) {
             $old = $building->photo_path;
+            // store() names the file with a random hash and the extension of its real (sniffed) type.
             $building->photo_path = $this->photo->store('buildings', 'public');
-            if ($old) {
-                Storage::disk('public')->delete($old);
-            }
         }
 
         $building->save();
+
+        // The old photo goes only once the new one is saved.
+        if ($old) {
+            Storage::disk('public')->delete($old);
+        }
 
         $this->redirectRoute('admin.buildings.show', $building, navigate: true);
     }
@@ -87,7 +96,7 @@ new #[Title('Building')] class extends Component {
                         {{ ($photo || $building?->photo_path) ? __('Change photo') : __('Choose photo') }}
                     </span>
                     <span wire:loading wire:target="photo">{{ __('Uploading…') }}</span>
-                    <input type="file" wire:model="photo" accept="image/*" class="sr-only">
+                    <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
                 </label>
 
                 <flux:error name="photo" />

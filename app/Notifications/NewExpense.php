@@ -30,6 +30,12 @@ class NewExpense extends OwnerNotification
         }
     }
 
+    /** The expense is being deleted: its notifications go too. */
+    public static function forgetFor(Expense $expense): void
+    {
+        static::forgetAbout('expense_id', $expense->id);
+    }
+
     public function kind(): string
     {
         return 'expense';
@@ -52,6 +58,11 @@ class NewExpense extends OwnerNotification
     public function url(): string
     {
         return route('owner.expenses.show', [$this->apartment, $this->expense], false);
+    }
+
+    protected function subject(): array
+    {
+        return ['expense_id' => $this->expense->id, 'apartment_id' => $this->apartment->id];
     }
 
     protected function building(): ?string

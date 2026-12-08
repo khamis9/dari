@@ -68,7 +68,7 @@ test('admin edits and deletes an announcement', function () {
 
     Livewire::test('pages::admin.announcement-form', ['announcement' => $a])
         ->call('delete')
-        ->assertRedirect(route('admin.buildings.show', $this->building));
+        ->assertRedirect(route('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements']));
 
     expect(Announcement::count())->toBe(0);
 });

@@ -6,6 +6,7 @@ use App\Models\Building;
 use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->owner = User::factory()->owner()->create();
@@ -160,7 +161,7 @@ test('announcements from the last 7 days (Beirut) get a "New" chip on home', fun
 
 test('Beirut time decides what is new, not UTC', function () {
     // 23:30 UTC on Dec 1 is already Dec 2 in Beirut (UTC+2).
-    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-01 23:30:00', 'UTC'));
+    $this->travelTo(Carbon::parse('2026-12-01 23:30:00', 'UTC'));
 
     expect((new Announcement(['announcement_date' => '2026-11-25']))->isNew())->toBeTrue()   // 7 days before Dec 2
         ->and((new Announcement(['announcement_date' => '2026-11-24']))->isNew())->toBeFalse();

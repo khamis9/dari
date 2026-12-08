@@ -4,6 +4,7 @@ use App\Models\Apartment;
 use App\Models\Payment;
 use App\Support\Money;
 use Flux\Flux;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -18,6 +19,8 @@ new #[Title('Payment')] class extends Component {
 
     public function mount(?Apartment $apartment = null, ?Payment $payment = null): void
     {
+        $payment?->exists ? $this->authorize('update', $payment) : $this->authorize('recordPayment', $apartment);
+
         if ($payment?->exists) {
             $this->payment = $payment;
             $this->apartment = $payment->apartment;
@@ -41,6 +44,8 @@ new #[Title('Payment')] class extends Component {
     /** "Full balance": fill the amount with everything the apartment owes. */
     public function fillFullBalance(): void
     {
+        $this->authorize('recordPayment', $this->apartment);
+
         if ($this->owedCents > 0) {
             $this->amount = Money::toInput($this->owedCents);
             $this->resetErrorBag('amount');
@@ -49,6 +54,8 @@ new #[Title('Payment')] class extends Component {
 
     public function save(): void
     {
+        $this->payment ? $this->authorize('update', $this->payment) : $this->authorize('recordPayment', $this->apartment);
+
         $cents = Money::parse($this->amount);
 
         $this->validate([
@@ -67,12 +74,16 @@ new #[Title('Payment')] class extends Component {
             'notes' => __('Notes'),
         ]);
 
-        $payment = $this->payment ?? new Payment(['apartment_id' => $this->apartment->id, 'method' => 'cash']);
-        $payment->fill([
-            'amount_cents' => $cents,
-            'payment_date' => $this->payment_date,
-            'notes' => trim($this->notes) === '' ? null : trim($this->notes),
-        ])->save();
+        $payment = DB::transaction(function () use ($cents): Payment {
+            $payment = $this->payment ?? new Payment(['apartment_id' => $this->apartment->id, 'method' => 'cash']);
+            $payment->fill([
+                'amount_cents' => $cents,
+                'payment_date' => $this->payment_date,
+                'notes' => trim($this->notes) === '' ? null : trim($this->notes),
+            ])->save();
+
+            return $payment;
+        });
 
         // The apartment page shows the "Send receipt on WhatsApp" button for this payment.
         session()->flash('receipt_payment_id', $payment->id);
@@ -82,9 +93,12 @@ new #[Title('Payment')] class extends Component {
 
     public function delete(): void
     {
+        abort_unless($this->payment !== null, 404);
+        $this->authorize('delete', $this->payment);
+
         Flux::modal('delete-payment')->close();
 
-        $this->payment->delete();
+        DB::transaction(fn () => $this->payment->delete());
 
         $this->redirectRoute('admin.apartments.show', $this->apartment, navigate: true);
     }

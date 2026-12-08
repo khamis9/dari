@@ -14,7 +14,7 @@ and, when the owner turned them on for a device, also sent to that phone or comp
 Texts are in `lang/{en,ar}/notification-texts.php`, rendered in the owner's saved language (Arabic when none
 is saved yet, `User::preferredLocale()`). Code: `app/Notifications/`, `app/Console/Commands/SendMonthlyReminders.php`.
 
-## Delivery: one cron entry
+## Delivery: one cron entry (setup: `docs/DEPLOY.md`)
 
 Notifications are queued on the `database` queue (`QUEUE_CONNECTION=database`). `routes/console.php`
 schedules both the monthly reminder and a short-lived queue worker (`queue:work --stop-when-empty`, every
@@ -41,7 +41,12 @@ minute), so the server needs a single cron entry, which also works on shared hos
 Without VAPID keys the app still works: notifications stay in-app and the "Turn on notifications" card is hidden.
 
 Subscriptions are stored per user and device (`push_subscriptions`); a device used by another owner moves to
-whoever saves it last. A push answered with 404 or 410 deletes that subscription.
+whoever saves it last. A push answered with 404 or 410 deletes that subscription. Logging out turns the
+device's notifications off (the owner's own subscription for it is deleted, then the browser drops it), so a
+shared phone never keeps showing the previous owner's balance.
+
+Deleting an announcement or an expense deletes its notifications (they store `announcement_id` /
+`expense_id`); deleting a user deletes theirs and their subscriptions.
 The service worker (`public/sw.js`) only shows pushes and opens their page on tap; it caches nothing.
 
 ### iPhone and iPad

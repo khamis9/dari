@@ -4,7 +4,6 @@ use App\Models\Apartment;
 use App\Models\Charge;
 use App\Models\Expense;
 use App\Support\Money;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -15,10 +14,12 @@ new #[Title('Expense')] class extends Component {
 
     public function mount(Apartment $apartment, Expense $expense): void
     {
-        // Only the owner's own apartment, and only an expense that was charged to it.
-        abort_unless((int) $apartment->owner_id === (int) Auth::id(), 404);
+        // Only the owner's own apartment (404 otherwise), and only an expense that was charged to it.
+        $this->authorize('view', $apartment);
 
-        $this->charge = $apartment->charges()->where('expense_id', $expense->id)->firstOrFail();
+        $this->charge = $apartment->charges()->where('expense_id', $expense->id)->firstOrFail()
+            ->setRelation('apartment', $apartment)->setRelation('expense', $expense);
+        $this->authorize('view', $this->charge);
         $this->apartment = $apartment->load('building:id,name');
         $this->expense = $expense;
     }

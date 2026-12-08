@@ -7,6 +7,11 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Buildings')] class extends Component {
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Building::class);
+    }
+
     #[Computed]
     public function buildings()
     {

@@ -49,7 +49,7 @@ class Expense extends Model
     public static function split(int $amountCents, array $areas): array
     {
         // Areas have 2 decimals: work in integer hundredths of a m2 so no float touches the money.
-        $units = array_map(fn ($area): int => (int) round((float) $area * 100), $areas);
+        $units = array_map(Apartment::areaUnits(...), $areas);
         $total = array_sum($units);
 
         if ($amountCents < 0 || $units === [] || $total <= 0 || min($units) <= 0) {
@@ -93,7 +93,7 @@ class Expense extends Model
             $this->charges()->delete();
 
             // Snapshot of what this split used, so an owner can see how their share came about.
-            $totalArea = number_format(array_sum(array_map('floatval', $areas)), 2, '.', '');
+            $totalArea = Apartment::unitsToArea(array_sum(array_map(Apartment::areaUnits(...), $areas)));
             static::whereKey($this->id)->update(['total_area' => $totalArea]);
             $this->setAttribute('total_area', $totalArea)->syncOriginalAttribute('total_area');
 
@@ -102,7 +102,7 @@ class Expense extends Model
                 'expense_id' => $this->id,
                 'apartment_id' => $apartmentId,
                 'amount_cents' => $cents,
-                'area' => number_format((float) $areas[$apartmentId], 2, '.', ''),
+                'area' => Apartment::unitsToArea(Apartment::areaUnits($areas[$apartmentId])),
                 'created_at' => $now,
                 'updated_at' => $now,
             ], array_keys($shares), $shares));

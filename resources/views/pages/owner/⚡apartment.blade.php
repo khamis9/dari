@@ -3,7 +3,6 @@
 use App\Models\Apartment;
 use App\Models\Payment;
 use App\Support\Money;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -13,8 +12,8 @@ new #[Title('Apartment')] class extends Component {
 
     public function mount(Apartment $apartment): void
     {
-        // Another owner's apartment does not exist for this owner.
-        abort_unless((int) $apartment->owner_id === (int) Auth::id(), 404);
+        // Another owner's apartment does not exist for this owner (404).
+        $this->authorize('view', $apartment);
 
         $this->apartment = $apartment->load('building:id,name');
     }

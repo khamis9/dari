@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Announcement;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -10,8 +9,8 @@ new #[Title('Announcement')] class extends Component {
 
     public function mount(Announcement $announcement): void
     {
-        // Only announcements of buildings where this owner has an apartment.
-        abort_unless(Auth::user()->apartments()->where('building_id', $announcement->building_id)->exists(), 404);
+        // Only announcements of buildings where this owner has an apartment (404 otherwise).
+        $this->authorize('view', $announcement);
 
         $this->announcement = $announcement->load('building:id,name');
     }

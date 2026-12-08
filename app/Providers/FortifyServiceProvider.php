@@ -43,12 +43,31 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(function (Request $request): ?User {
             $user = User::findForLogin((string) $request->input(Fortify::username()));
 
-            if ($user && Hash::check((string) $request->input('password'), $user->password)) {
-                return $user;
-            }
+            // Check a password even for an unknown login, so the response time does not tell
+            // whether a phone number or username has an account.
+            $valid = Hash::check((string) $request->input('password'), $user !== null ? $user->password : self::dummyHash());
 
-            return null;
+            return $user && $valid ? $user : null;
         });
+    }
+
+    /**
+     * The login as an account key: a phone number in its stored form, a username lowercased.
+     */
+    public static function throttleLogin(string $login): string
+    {
+        $login = trim(User::toLatinDigits($login));
+
+        return preg_match('/^[0-9\s+\-().]+$/', $login) === 1
+            ? User::normalizePhone($login)
+            : Str::transliterate(Str::lower($login));
+    }
+
+    private static function dummyHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= Hash::make(Str::random(32));
     }
 
     /**
@@ -78,11 +97,15 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
+        // 5 tries a minute per account and IP, and 20 a minute per IP across accounts. The account is
+        // the normalized login, so "03 123 456", "+961 3 123456" and "03123456" share one counter.
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $login = (string) $request->input(Fortify::username());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by('login|'.self::throttleLogin($login).'|'.$request->ip()),
+                Limit::perMinute(20)->by('login-ip|'.$request->ip()),
+            ];
         });
-
     }
 }

@@ -12,11 +12,11 @@ test('guests can switch language and it is kept in the session', function () {
 });
 
 test('switching language sets a cookie that survives logout', function () {
-    $this->post(route('locale.update'), ['locale' => 'ar'])->assertCookie('locale', 'ar');
+    $this->post(route('locale.update'), ['locale' => 'ar'])->assertPlainCookie('locale', 'ar');
 
-    // New session (as after logout): only the cookie remains. The harness encrypts it for us.
+    // New session (as after logout): only the cookie remains. It is not encrypted (error pages read it).
     $this->flushSession()
-        ->withCookie('locale', 'ar')
+        ->withUnencryptedCookie('locale', 'ar')
         ->get(route('login'))
         ->assertSee('dir="rtl"', false);
 });

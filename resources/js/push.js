@@ -96,3 +96,48 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+/*
+ * Logging out turns off this device's notifications, so a shared phone does not keep showing the
+ * previous owner's balance: the server forgets the subscription (only the logged-in owner's own),
+ * then the browser drops it. Logout goes ahead whatever happens, after at most 3 seconds.
+ */
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+
+    if (!(form instanceof HTMLFormElement) || !form.dataset.pushUnsubscribe || form.dataset.pushDone || !pushSupported()) {
+        return;
+    }
+
+    event.preventDefault();
+    form.dataset.pushDone = 'true';
+
+    const forget = async () => {
+        const registration = await navigator.serviceWorker.getRegistration('/');
+        const subscription = await registration?.pushManager.getSubscription();
+
+        if (!subscription) {
+            return;
+        }
+
+        await fetch(form.dataset.pushUnsubscribe, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': form.querySelector('input[name="_token"]')?.value ?? '',
+            },
+            body: JSON.stringify({ endpoint: subscription.endpoint }),
+        }).catch(() => {});
+
+        await subscription.unsubscribe();
+    };
+
+    try {
+        await Promise.race([forget(), new Promise((resolve) => setTimeout(resolve, 3000))]);
+    } catch (error) {
+        console.error(error);
+    } finally {
+        form.submit();
+    }
+});

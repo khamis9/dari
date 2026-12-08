@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private files (database backups, uploads waiting for the form) are never served over HTTP.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

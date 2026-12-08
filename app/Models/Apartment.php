@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 
 /**
  * @property int $id
@@ -51,12 +52,39 @@ class Apartment extends Model
     }
 
     /**
-     * Balance in cents = sum(charges) - sum(payments). Uses withSum() totals when they were loaded.
+     * An area ("120.5", "120.50", 95) in integer hundredths of a m2 (12050, 9500), without floats.
+     */
+    public static function areaUnits(string|int|float $area): int
+    {
+        $area = is_string($area) ? trim($area) : number_format((float) $area, 2, '.', '');
+
+        if (preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $area, $m) !== 1) {
+            throw new InvalidArgumentException("Not an area: {$area}");
+        }
+
+        return (int) $m[1] * 100 + (int) str_pad($m[2] ?? '', 2, '0');
+    }
+
+    /**
+     * Integer hundredths of a m2 back to the decimal(…, 2) string the database stores: 12050 -> "120.50".
+     */
+    public static function unitsToArea(int $units): string
+    {
+        return intdiv($units, 100).'.'.str_pad((string) ($units % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Balance in cents = sum(charges) - sum(payments). Uses withSum() totals when they were loaded
+     * (null when the apartment has none: that is 0, not a reason to query again).
      */
     public function balanceCents(): int
     {
-        $charges = $this->charges_sum_amount_cents ?? $this->charges()->sum('amount_cents');
-        $payments = $this->payments_sum_amount_cents ?? $this->payments()->sum('amount_cents');
+        $charges = array_key_exists('charges_sum_amount_cents', $this->attributes)
+            ? $this->attributes['charges_sum_amount_cents']
+            : $this->charges()->sum('amount_cents');
+        $payments = array_key_exists('payments_sum_amount_cents', $this->attributes)
+            ? $this->attributes['payments_sum_amount_cents']
+            : $this->payments()->sum('amount_cents');
 
         return (int) $charges - (int) $payments;
     }

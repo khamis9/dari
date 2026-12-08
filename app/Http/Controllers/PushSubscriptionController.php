@@ -31,4 +31,19 @@ class PushSubscriptionController extends Controller
 
         return response()->noContent();
     }
+
+    /**
+     * Logging out on a device stops its notifications: the logged-in owner's own subscription for
+     * this endpoint is deleted. Another account's subscription is never touched.
+     */
+    public function destroy(Request $request): Response
+    {
+        $validated = $request->validate([
+            'endpoint' => ['required', 'string', 'max:'.PushSubscription::ENDPOINT_MAX_LENGTH],
+        ]);
+
+        $request->user()->pushSubscriptions()->where('endpoint', $validated['endpoint'])->delete();
+
+        return response()->noContent();
+    }
 }

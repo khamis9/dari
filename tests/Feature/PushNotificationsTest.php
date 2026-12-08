@@ -157,7 +157,7 @@ test('owners without a subscription, or without VAPID keys, get in-app notificat
 
 test('the owner home offers to turn on notifications only when push is set up', function () {
     $this->actingAs($this->owner)->get(route('owner.home'))
-        ->assertSee('Get notified about payments and announcements')
+        ->assertSee('Get notified about new expenses, announcements and your monthly balance')
         ->assertSee('Turn on notifications')
         ->assertSee('test-public-key');
 

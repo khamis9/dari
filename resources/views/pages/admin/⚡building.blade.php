@@ -20,6 +20,8 @@ new #[Title('Building')] class extends Component {
 
     public function mount(): void
     {
+        $this->authorize('view', $this->building);
+
         if (! in_array($this->tab, self::TABS, true)) {
             $this->tab = 'apartments';
         }
@@ -62,7 +64,7 @@ new #[Title('Building')] class extends Component {
     #[Computed]
     public function totalArea(): string
     {
-        return Apartment::displayArea($this->apartments->sum(fn (Apartment $a) => (float) $a->area));
+        return Apartment::displayArea(Apartment::unitsToArea($this->apartments->sum(fn (Apartment $a): int => Apartment::areaUnits($a->area))));
     }
 
     /** What the building's apartments owe; a credit does not reduce what others owe. */

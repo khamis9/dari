@@ -10,6 +10,13 @@ use Livewire\Component;
 new #[Title('Expense')] class extends Component {
     public Expense $expense;
 
+    public function mount(): void
+    {
+        $this->authorize('view', $this->expense);
+
+        $this->expense->load('building:id,name');
+    }
+
     #[Computed]
     public function charges()
     {

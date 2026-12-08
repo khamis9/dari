@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrustProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\TrustProxies as BaseTrustProxies;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -14,7 +17,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
+
         $middleware->web(append: [SetLocale::class]);
+
+        // A password change (by the user, or by the admin for an owner) ends that user's other sessions
+        // and "remember me" logins.
+        $middleware->authenticateSessions();
+
+        // Behind Cloudflare or a hosting proxy: trusted for the visitor's IP and HTTPS (config app.trusted_proxies).
+        $middleware->replace(BaseTrustProxies::class, TrustProxies::class);
+
+        // The language choice is not secret: kept readable so error pages, which run without the
+        // cookie middleware, can show in the visitor's language.
+        $middleware->encryptCookies(except: ['locale']);
 
         $middleware->alias([
             'role' => EnsureUserHasRole::class,

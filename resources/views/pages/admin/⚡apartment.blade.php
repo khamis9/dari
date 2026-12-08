@@ -18,6 +18,9 @@ new #[Title('Apartment')] class extends Component {
 
     public function mount(Apartment $apartment): void
     {
+        // The admin's view of an apartment (owner's phone, payments to edit): managing rights, not just viewing.
+        $this->authorize('update', $apartment);
+
         $this->apartment = $apartment->load('building', 'owner');
 
         $id = session('receipt_payment_id');

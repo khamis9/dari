@@ -24,7 +24,9 @@
             {{ __('Settings') }}
         </flux:menu.item>
 
-        <form method="POST" action="{{ route('logout') }}" class="w-full">
+        {{-- Owners: logging out also turns off this device's phone notifications (resources/js/push.js). --}}
+        <form method="POST" action="{{ route('logout') }}" class="w-full" data-logout-form
+              @if ($user->isOwner() && \App\Notifications\OwnerNotification::pushIsConfigured()) data-push-unsubscribe="{{ route('owner.push-subscriptions.destroy') }}" @endif>
             @csrf
             <flux:menu.item as="button" type="submit" class="w-full cursor-pointer" data-test="logout-button">
                 <x-slot:icon><x-icon name="logout" :size="18" class="me-2.5 text-muted" /></x-slot:icon>

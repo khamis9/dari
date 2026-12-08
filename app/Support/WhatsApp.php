@@ -34,7 +34,8 @@ class WhatsApp
             'building' => $apartment->building->name,
             'apartment' => $apartment->number,
             'amount' => Money::format($payment->amount_cents),
-            'date' => $payment->payment_date->locale($locale)->translatedFormat('j F Y'),
+            // Month names as written in Lebanon, like the rest of the app ("كانون الأول", not "ديسمبر").
+            'date' => $payment->payment_date->settings(['locale' => Locales::dateLocale($locale)])->translatedFormat('j F Y'),
             'balance' => self::balanceLine($apartment->balanceCents(), $locale),
         ], $locale));
     }

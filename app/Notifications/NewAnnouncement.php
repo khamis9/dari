@@ -24,6 +24,12 @@ class NewAnnouncement extends OwnerNotification
         Notification::send($owners, new self($announcement));
     }
 
+    /** The announcement is being deleted: its notifications go too. */
+    public static function forgetFor(Announcement $announcement): void
+    {
+        static::forgetAbout('announcement_id', $announcement->id);
+    }
+
     public function kind(): string
     {
         return 'announcement';
@@ -42,6 +48,11 @@ class NewAnnouncement extends OwnerNotification
     public function url(): string
     {
         return route('owner.announcements.show', $this->announcement, false);
+    }
+
+    protected function subject(): array
+    {
+        return ['announcement_id' => $this->announcement->id];
     }
 
     protected function building(): ?string

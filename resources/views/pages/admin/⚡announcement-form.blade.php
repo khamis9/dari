@@ -4,6 +4,7 @@ use App\Models\Announcement;
 use App\Models\Building;
 use App\Notifications\NewAnnouncement;
 use Flux\Flux;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -17,6 +18,8 @@ new #[Title('Announcement')] class extends Component {
 
     public function mount(?Building $building = null, ?Announcement $announcement = null): void
     {
+        $announcement?->exists ? $this->authorize('update', $announcement) : $this->authorize('create', Announcement::class);
+
         if ($announcement?->exists) {
             $this->announcement = $announcement;
             $this->building = $announcement->building;
@@ -32,6 +35,8 @@ new #[Title('Announcement')] class extends Component {
 
     public function save(): void
     {
+        $this->announcement ? $this->authorize('update', $this->announcement) : $this->authorize('create', Announcement::class);
+
         $this->title = trim($this->title);
         $this->body = trim($this->body);
 
@@ -58,11 +63,19 @@ new #[Title('Announcement')] class extends Component {
 
     public function delete(): void
     {
+        abort_unless($this->announcement !== null, 404);
+        $this->authorize('delete', $this->announcement);
+
         Flux::modal('delete-announcement')->close();
 
-        $this->announcement->delete();
+        // Its notifications go too: they would open a page that no longer exists.
+        DB::transaction(function (): void {
+            NewAnnouncement::forgetFor($this->announcement);
+            $this->announcement->delete();
+        });
 
-        $this->redirectRoute('admin.buildings.show', $this->building, navigate: true);
+        // Back to the Notices tab it was opened from.
+        $this->redirectRoute('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements'], navigate: true);
     }
 }; ?>
 

@@ -7,6 +7,11 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Owners')] class extends Component {
+    public function mount(): void
+    {
+        $this->authorize('viewAny', User::class);
+    }
+
     #[Computed]
     public function owners()
     {

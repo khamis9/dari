@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('notifications', 'pages::owner.notifications')->name('owner.notifications.index');
         Route::get('notifications/{notification}', OpenNotificationController::class)->name('owner.notifications.open');
         Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('owner.push-subscriptions.store');
+        Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('owner.push-subscriptions.destroy');
     });
 });
 

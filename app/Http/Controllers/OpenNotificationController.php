@@ -19,8 +19,8 @@ class OpenNotificationController extends Controller
 
         $url = $notification->data['url'] ?? null;
 
-        // Only paths inside the app.
-        if (! is_string($url) || ! str_starts_with($url, '/') || str_starts_with($url, '//')) {
+        // Only paths inside the app: "/my/...", never "//host" or "/\host" (browsers read both as another site).
+        if (! is_string($url) || preg_match('#^/(?![/\\\\])#', $url) !== 1) {
             $url = route('owner.notifications.index', [], false);
         }
 
