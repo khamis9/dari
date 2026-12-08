@@ -81,13 +81,18 @@ class Expense extends Model
     }
 
     /**
-     * Delete this expense's charges and recreate them from the building's apartments as they are now.
-     * Charges are a snapshot: nothing else ever recalculates them.
+     * Split this expense and (re)create its charges.
+     * First time: over the building's apartments as they are now. After that (an edit): only over the
+     * apartments originally charged, with their saved area snapshots, so apartments added later or
+     * areas changed later never affect an existing expense.
      */
     public function recalculateCharges(): void
     {
         DB::transaction(function (): void {
-            $areas = Apartment::where('building_id', $this->building_id)->pluck('area', 'id')->all();
+            $areas = $this->charges()->whereNotNull('area')->pluck('area', 'apartment_id')->all();
+            if ($areas === [] || $this->charges()->count() !== count($areas)) {
+                $areas = Apartment::where('building_id', $this->building_id)->pluck('area', 'id')->all();
+            }
             $shares = self::split($this->amount_cents, $areas);
 
             $this->charges()->delete();

@@ -224,3 +224,44 @@ test('owner passwords need only 8 characters; the admin keeps the strong rule', 
         ->set('password', 'qwertyui')->set('password_confirmation', 'qwertyui')
         ->call('updatePassword')->assertHasErrors(['password']);
 });
+
+test('editing an expense re-splits over the originally charged apartments using saved areas', function () {
+    $a = apartment($this->building, '1A', 100);
+    $b = apartment($this->building, '2A', 300);
+    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
+    $expense->recalculateCharges();
+
+    $expense->update(['amount_cents' => 2000]);
+    $expense->recalculateCharges();
+
+    expect($expense->charges()->pluck('amount_cents', 'apartment_id')->all())->toBe([$a->id => 500, $b->id => 1500]);
+});
+
+test('an apartment added after an expense is not charged when the expense is edited', function () {
+    $a = apartment($this->building, '1A', 100);
+    $b = apartment($this->building, '2A', 100);
+    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
+    $expense->recalculateCharges();
+
+    $c = apartment($this->building, '3A', 200);
+    $expense->update(['amount_cents' => 3000]);
+    $expense->recalculateCharges();
+
+    expect($expense->charges()->count())->toBe(2)
+        ->and($expense->charges()->where('apartment_id', $c->id)->exists())->toBeFalse()
+        ->and($expense->charges()->sum('amount_cents'))->toBe(3000)
+        ->and($expense->fresh()->total_area)->toBe('200.00');
+});
+
+test('a changed apartment area is ignored when the expense is edited', function () {
+    $a = apartment($this->building, '1A', 100);
+    $b = apartment($this->building, '2A', 300);
+    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
+    $expense->recalculateCharges();
+
+    $a->update(['area' => 900]);
+    $expense->update(['amount_cents' => 4000]);
+    $expense->recalculateCharges();
+
+    expect($expense->charges()->pluck('amount_cents', 'apartment_id')->all())->toBe([$a->id => 1000, $b->id => 3000]);
+});

@@ -65,8 +65,8 @@ return [
     |
     */
 
-    // Production: Asia/Beirut (.env.example). Beirut dates ("today", this month, the monthly reminder)
-    // are computed with an explicit Asia/Beirut in the code, so they do not depend on this value.
+    // Stays UTC. Everything user-facing (dates shown, "today", this month, New chip, the monthly
+    // reminder and backup schedules) uses an explicit Asia/Beirut in the code.
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*

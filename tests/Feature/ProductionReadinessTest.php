@@ -72,7 +72,7 @@ test('.env.example is ready for production', function () {
     $env = file_get_contents(base_path('.env.example'));
 
     foreach ([
-        'APP_ENV=production', 'APP_DEBUG=false', 'APP_URL=https://', 'APP_TIMEZONE=Asia/Beirut',
+        'APP_ENV=production', 'APP_DEBUG=false', 'APP_URL=https://', 'APP_TIMEZONE=UTC',
         'DB_CONNECTION=mysql', 'QUEUE_CONNECTION=database', 'SESSION_DRIVER=database',
         'SESSION_SECURE_COOKIE=true', 'SESSION_HTTP_ONLY=true', 'SESSION_SAME_SITE=lax',
         'VAPID_PUBLIC_KEY=', 'VAPID_PRIVATE_KEY=', 'MONTHLY_REMINDER_AT=', 'TRUSTED_PROXIES=', 'BACKUP_KEEP_DAYS=14',

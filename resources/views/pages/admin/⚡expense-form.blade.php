@@ -82,7 +82,7 @@ new #[Title('Expense')] class extends Component {
                     'notes' => trim($this->notes) === '' ? null : trim($this->notes),
                 ])->save();
 
-                // Editing deletes and recreates the charges from the apartments as they are now.
+                // Editing re-splits over the apartments originally charged, using their saved areas.
                 $expense->recalculateCharges();
 
                 return $expense;

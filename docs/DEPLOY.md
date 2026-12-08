@@ -61,7 +61,7 @@ Edit `.env` (`nano .env`):
 - `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` from step 2
 - `ADMIN_NAME`, `ADMIN_USERNAME`, `ADMIN_PHONE`, `ADMIN_PASSWORD` (step 9)
 - `TRUSTED_PROXIES` (step 7)
-- Keep: `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=Asia/Beirut`, `SESSION_SECURE_COOKIE=true`,
+- Keep: `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=UTC`, `SESSION_SECURE_COOKIE=true`,
   `QUEUE_CONNECTION=database`, `MONTHLY_REMINDER_AT=10:00`
 
 Then:
