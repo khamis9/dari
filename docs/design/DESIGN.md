@@ -17,9 +17,10 @@ Image urls in the mockups: `/_blob/87ecabfcadc27609070011694c29d519` = `public/b
 
   | Where | Light | Dark | Size |
   |---|---|---|---|
-  | Header, before the app name (a link to the user's home) | `luc-mark.png` | `luc-mark-white.png` | 34x38 |
+  | Header, before the app name (a link to the user's home) | `luc-mark.svg` | `luc-mark-white.svg` | 34x38 (the SVG canvas is square: crop to the mark) |
   | Login screen, above the form: full logo with English + Arabic name. A plain image: not a link, no tile behind it | `luc-logo-full.png` | `luc-logo-full-on-dark.png` | 224x156 |
 
+- App icons (favicon.ico 16/32/48, icons/favicon-32.png, apple-touch-icon.png 180, manifest icons 192/512/maskable 512) are rendered from `luc-mark.svg`: transparent favicons (mark ~94% of the height), the others on white (mark 66% apple, 70% manifest, 56% maskable).
 - Dark cards: `luc-mark-on-dark.png` as a watermark in both themes, absolutely positioned, partly cut off by the card edge, behind content (card `isolation:isolate`, image `z-index:-1`). Admin summary card: top end corner, 128px, opacity 0.45. Owner card: bottom end corner (bottom left in Arabic, as in `OwnerHome.dc.html`), 120px, opacity 0.28. No circles or other decoration.
 
 ## Colors (light)
