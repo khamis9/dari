@@ -1,5 +1,5 @@
 {{--
-    App header: logo and app name on the start side; theme, language and avatar on the end side.
+    App header: logo and app name on the start side; theme, language, (owners) notifications and avatar on the end side.
     Sticky glass: the page scrolls under it (DESIGN.md "Glass").
 --}}
 @php($user = auth()->user())
@@ -17,6 +17,9 @@
     <div class="flex shrink-0 items-center gap-1.5">
         <x-theme-toggle />
         <x-language-switch />
+        @if ($user->isOwner())
+            <x-notification-bell />
+        @endif
         <x-user-menu />
     </div>
 </header>

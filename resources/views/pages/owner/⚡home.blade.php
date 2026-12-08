@@ -82,6 +82,8 @@ new #[Title('My apartments')] class extends Component {
         @endif
     </section>
 
+    <x-push-prompt />
+
     <section class="flex flex-col gap-3" aria-labelledby="announcements">
         <div class="flex items-center gap-2">
             <x-icon name="megaphone" :size="20" />

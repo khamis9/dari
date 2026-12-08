@@ -2,6 +2,7 @@
 
 use App\Models\Building;
 use App\Models\Expense;
+use App\Notifications\NewExpense;
 use App\Support\Money;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,11 @@ new #[Title('Expense')] class extends Component {
             });
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['amount' => __('The amount is too small to split across the apartments.')]);
+        }
+
+        // Only a new expense notifies the owners it was charged to, not an edit; sent once its charges are saved.
+        if ($expense->wasRecentlyCreated) {
+            NewExpense::sendFor($expense);
         }
 
         $this->redirectRoute('admin.expenses.show', $expense, navigate: true);

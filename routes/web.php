@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\OpenNotificationController;
+use App\Http\Controllers\PushSubscriptionController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +44,9 @@ Route::middleware('auth')->group(function () {
         Route::livewire('apartments/{apartment}', 'pages::owner.apartment')->name('owner.apartments.show');
         Route::livewire('apartments/{apartment}/expenses/{expense}', 'pages::owner.expense')->name('owner.expenses.show');
         Route::livewire('announcements/{announcement}', 'pages::owner.announcement')->name('owner.announcements.show');
+        Route::livewire('notifications', 'pages::owner.notifications')->name('owner.notifications.index');
+        Route::get('notifications/{notification}', OpenNotificationController::class)->name('owner.notifications.open');
+        Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('owner.push-subscriptions.store');
     });
 });
 

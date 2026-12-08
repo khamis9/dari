@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Enums\Role;
+use App\Models\Announcement;
+use App\Models\User;
+use Illuminate\Support\Facades\Notification;
+
+/**
+ * A new announcement, for every owner with an apartment in its building. The text is its title.
+ */
+class NewAnnouncement extends OwnerNotification
+{
+    public function __construct(public Announcement $announcement) {}
+
+    public static function sendFor(Announcement $announcement): void
+    {
+        $owners = User::query()
+            ->where('role', Role::Owner)
+            ->whereHas('apartments', fn ($query) => $query->where('building_id', $announcement->building_id))
+            ->get();
+
+        Notification::send($owners, new self($announcement));
+    }
+
+    public function kind(): string
+    {
+        return 'announcement';
+    }
+
+    public function text(): string
+    {
+        return $this->announcement->title;
+    }
+
+    protected function pushTitle(): string
+    {
+        return __('notification-texts.announcement_title');
+    }
+
+    public function url(): string
+    {
+        return route('owner.announcements.show', $this->announcement, false);
+    }
+
+    protected function building(): ?string
+    {
+        return $this->announcement->building?->name;
+    }
+}

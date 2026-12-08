@@ -2,6 +2,7 @@
 
 use App\Models\Announcement;
 use App\Models\Building;
+use App\Notifications\NewAnnouncement;
 use Flux\Flux;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -46,6 +47,11 @@ new #[Title('Announcement')] class extends Component {
 
         $announcement = $this->announcement ?? new Announcement(['building_id' => $this->building->id]);
         $announcement->fill($validated)->save();
+
+        // Only a new announcement notifies the building's owners, not an edit.
+        if ($announcement->wasRecentlyCreated) {
+            NewAnnouncement::sendFor($announcement);
+        }
 
         $this->redirectRoute('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements'], navigate: true);
     }

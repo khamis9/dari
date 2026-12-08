@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Apartment;
+use App\Models\Expense;
+use App\Support\Money;
+
+/**
+ * A new expense, for each owner it was charged to: one per charged apartment, with that apartment's share.
+ * Sent when an expense is created only; editing or deleting one sends nothing.
+ */
+class NewExpense extends OwnerNotification
+{
+    public function __construct(public Expense $expense, public Apartment $apartment, public int $shareCents) {}
+
+    /**
+     * Call after the expense's charges were created.
+     */
+    public static function sendFor(Expense $expense): void
+    {
+        $charges = $expense->charges()->with('apartment.owner')->where('amount_cents', '>', 0)->get();
+
+        foreach ($charges as $charge) {
+            $owner = $charge->apartment->owner;
+
+            if ($owner?->isOwner()) {
+                $owner->notify(new self($expense, $charge->apartment, $charge->amount_cents));
+            }
+        }
+    }
+
+    public function kind(): string
+    {
+        return 'expense';
+    }
+
+    public function text(): string
+    {
+        return __('notification-texts.new_expense', [
+            'title' => $this->expense->title,
+            'amount' => Money::format($this->shareCents),
+            'apartment' => $this->apartment->number,
+        ]);
+    }
+
+    protected function pushTitle(): string
+    {
+        return __('notification-texts.expense_title');
+    }
+
+    public function url(): string
+    {
+        return route('owner.expenses.show', [$this->apartment, $this->expense], false);
+    }
+
+    protected function building(): ?string
+    {
+        return $this->expense->building?->name;
+    }
+}

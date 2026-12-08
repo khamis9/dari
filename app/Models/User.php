@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Support\Locales;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
 /**
  * @property int $id
@@ -29,10 +32,15 @@ use Illuminate\Support\Str;
  */
 #[Fillable(['name', 'username', 'phone', 'email', 'locale', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasPushSubscriptions, Notifiable;
+
+    /**
+     * Notifications are written in the user's saved language, Arabic when none was chosen yet.
+     */
+    public const NOTIFICATION_LOCALE = 'ar';
 
     /**
      * Get the attributes that should be cast.
@@ -162,6 +170,14 @@ class User extends Authenticatable
             fn (array $m): string => (string) ((mb_ord($m[0]) & 0x0F)),
             $value,
         ) ?? $value;
+    }
+
+    /**
+     * Language of the notifications sent to this user (Laravel applies it to every channel).
+     */
+    public function preferredLocale(): string
+    {
+        return Locales::isSupported($this->locale) ? $this->locale : self::NOTIFICATION_LOCALE;
     }
 
     public function isAdmin(): bool

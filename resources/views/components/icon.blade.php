@@ -57,6 +57,12 @@
         @case('megaphone')
             <path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/>
             @break
+        @case('bell')
+            <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>
+            @break
+        @case('share')
+            <path d="M12 14.5V3M8 7l4-4 4 4"/><path d="M8.5 10.5H6v10h12v-10h-2.5"/>
+            @break
         @case('trash')
             <path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"/>
             @break

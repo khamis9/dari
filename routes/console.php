@@ -2,7 +2,28 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+/*
+|--------------------------------------------------------------------------
+| Schedule
+|--------------------------------------------------------------------------
+|
+| One cron entry runs everything, also on shared hosting (docs/notifications.md):
+|     * * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
+|
+*/
+
+// Last day of every month (28, 29, 30 or 31), Beirut time: owners who owe get their balance.
+Schedule::command('notifications:monthly-reminder')
+    ->lastDayOfMonth(config('building.monthly_reminder_at'))
+    ->timezone('Asia/Beirut');
+
+// Sends the queued notifications (database queue), then exits: no long-running worker needed.
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
+    ->everyMinute()
+    ->withoutOverlapping(10);
