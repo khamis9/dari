@@ -90,7 +90,7 @@ new #[Title('Payment')] class extends Component {
                 <flux:input wire:model="payment_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
             </div>
 
-            <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" dir="auto" />
+            <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" />
 
             <div class="flex items-center gap-2 pt-1">
                 <x-button type="submit" variant="yellow" class="flex-1">{{ __('Save') }}</x-button>

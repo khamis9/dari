@@ -1,10 +1,10 @@
 {{--
     Line icons drawn as in the approved mockups (docs/design/screens): 24px grid, round caps,
-    stroke in currentColor. Directional icons (back) flip in RTL.
+    stroke in currentColor. Directional icons (back, forward, logout) flip in RTL.
 --}}
 @props(['name', 'size' => 20, 'stroke' => 2])
 
-<svg {{ $attributes->class(['shrink-0', 'rtl:-scale-x-100' => in_array($name, ['back', 'forward'], true)]) }} width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ $stroke }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<svg {{ $attributes->class(['shrink-0', 'rtl:-scale-x-100' => in_array($name, ['back', 'forward', 'logout'], true)]) }} width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ $stroke }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     @switch($name)
         @case('back')
             <path d="M15 18l-6-6 6-6"/>
@@ -68,6 +68,12 @@
             @break
         @case('note')
             <path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>
+            @break
+        @case('close')
+            <path d="M6 6l12 12M18 6L6 18"/>
+            @break
+        @case('logout')
+            <path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14"/><path d="M16 8l4 4-4 4M20 12H10"/>
             @break
     @endswitch
 </svg>

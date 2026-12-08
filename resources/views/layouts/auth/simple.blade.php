@@ -11,15 +11,13 @@
             </div>
 
             <div class="flex w-full max-w-sm flex-col items-center gap-7">
-                {{-- The client's full logo, English and Arabic name, above the form (DESIGN.md). --}}
-                <a href="{{ route('home') }}" class="rounded-xl" wire:navigate>
-                    <img src="/brand/luc-logo-full.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="822" height="569" class="h-auto w-56 dark:hidden">
-                    <span class="hidden rounded-2xl bg-white px-4 py-3 dark:block">
-                        <img src="/brand/luc-logo-full.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="822" height="569" class="h-auto w-48">
-                    </span>
-                </a>
+                {{-- The client's full logo (English and Arabic name) above the form, not a link: dark text in light mode, white text in dark mode, same box. --}}
+                <div class="h-[156px] w-56">
+                    <img src="/brand/luc-logo-full.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="822" height="569" class="size-full object-contain dark:hidden">
+                    <img src="/brand/luc-logo-full-on-dark.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="823" height="576" class="hidden size-full object-contain dark:block">
+                </div>
 
-                <div class="flex w-full flex-col gap-6 rounded-[22px] bg-surface px-6 py-8 shadow-raised">
+                <div class="flex w-full flex-col gap-6 rounded-[22px] bg-surface px-5 py-6 shadow-raised">
                     {{ $slot }}
                 </div>
             </div>

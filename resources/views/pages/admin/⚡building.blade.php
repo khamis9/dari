@@ -132,11 +132,11 @@ new #[Title('Building')] class extends Component {
             </div>
             <div class="rounded-2xl bg-surface p-3">
                 <p class="text-[12px] font-medium text-muted">{{ __('Total area') }}</p>
-                <p class="mt-1 text-[20px] font-extrabold"><bdi dir="ltr" class="font-latin">{{ $this->totalArea }}<span class="text-[13px] font-semibold text-muted"> m²</span></bdi></p>
+                <p class="mt-1 font-latin text-[20px] font-extrabold"><bdi dir="ltr">{{ $this->totalArea }}<span class="text-[13px] font-semibold text-muted"> m²</span></bdi></p>
             </div>
             <div @class(['rounded-2xl p-3', 'bg-owes-tint' => $this->dueCents > 0, 'bg-surface' => $this->dueCents <= 0])>
                 <p @class(['text-[12px]', 'font-semibold text-owes' => $this->dueCents > 0, 'font-medium text-muted' => $this->dueCents <= 0])>{{ __('Due') }}</p>
-                <p @class(['mt-1 text-[20px] font-extrabold', 'text-owes' => $this->dueCents > 0])><bdi dir="ltr" class="font-latin">{{ Money::compact($this->dueCents) }}</bdi></p>
+                <p @class(['mt-1 font-latin text-[20px] font-extrabold', 'text-owes' => $this->dueCents > 0])><bdi dir="ltr">{{ Money::compact($this->dueCents) }}</bdi></p>
             </div>
         </section>
 
@@ -167,7 +167,7 @@ new #[Title('Building')] class extends Component {
         <section role="tabpanel" id="panel-apartments" aria-labelledby="tab-apartments" x-show="tab === 'apartments'" @if ($tab !== 'apartments') style="display: none" @endif>
             <h2 class="sr-only">{{ __('Apartments') }}</h2>
             @if ($this->apartments->isEmpty())
-                <x-empty-state icon="home">{{ __('Nothing here yet.') }}</x-empty-state>
+                <x-empty-state icon="buildings">{{ __('Nothing here yet.') }}</x-empty-state>
             @else
                 <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                     @foreach ($this->apartments as $apt)
@@ -199,9 +199,9 @@ new #[Title('Building')] class extends Component {
         <section role="tabpanel" id="panel-expenses" aria-labelledby="tab-expenses" x-show="tab === 'expenses'" @if ($tab !== 'expenses') style="display: none" @endif>
             <h2 class="sr-only">{{ __('Expenses') }}</h2>
             @if ($this->apartments->isEmpty())
-                <x-empty-state icon="receipt-percent">{{ __('Add apartments to this building first. Expenses are split across its apartments by area.') }}</x-empty-state>
+                <x-empty-state icon="receipt">{{ __('Add apartments to this building first. Expenses are split across its apartments by area.') }}</x-empty-state>
             @elseif ($this->expenses->isEmpty())
-                <x-empty-state icon="receipt-percent">{{ __('Nothing here yet.') }}</x-empty-state>
+                <x-empty-state icon="receipt">{{ __('Nothing here yet.') }}</x-empty-state>
             @else
                 <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                     @foreach ($this->expenses as $expense)
@@ -224,7 +224,7 @@ new #[Title('Building')] class extends Component {
         <section role="tabpanel" id="panel-payments" aria-labelledby="tab-payments" x-show="tab === 'payments'" @if ($tab !== 'payments') style="display: none" @endif>
             <h2 class="sr-only">{{ __('Payments') }}</h2>
             @if ($this->payments->isEmpty())
-                <x-empty-state icon="banknotes">{{ __('Nothing here yet.') }}</x-empty-state>
+                <x-empty-state icon="cash">{{ __('Nothing here yet.') }}</x-empty-state>
             @else
                 <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                     @foreach ($this->payments as $payment)

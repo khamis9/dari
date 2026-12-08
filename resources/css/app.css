@@ -237,8 +237,24 @@ html:lang(ar) {
 
 /* ---------- Flux, restyled to the approved design ---------- */
 
+/* Label, input, error stacked from the top: two fields side by side stay aligned when only one shows an error. */
 [data-flux-field]:not(ui-radio, ui-checkbox) {
     @apply grid gap-2;
+    align-content: start;
+}
+
+/* Field errors: right under the input, in the "owes" red with Flux's warning icon (never colour alone). */
+[data-flux-error] {
+    margin-top: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--owes);
+}
+
+[data-flux-error] svg {
+    margin-inline-end: 2px;
+    vertical-align: -3px;
 }
 
 [data-flux-label] {
@@ -281,9 +297,34 @@ select:focus[data-flux-control] {
     box-shadow: 0 0 0 1px var(--focus);
 }
 
+/* An input with an error gets a red border (these rules are unlayered, so Flux's own invalid border needs restating). */
+input[data-flux-control][data-invalid],
+textarea[data-flux-control][data-invalid],
+select[data-flux-control][data-invalid],
+[data-flux-select-button][data-invalid] {
+    border-color: var(--owes);
+}
+
+input:focus[data-flux-control][data-invalid],
+textarea:focus[data-flux-control][data-invalid],
+select:focus[data-flux-control][data-invalid] {
+    border-color: var(--owes);
+    box-shadow: 0 0 0 1px var(--owes);
+}
+
 [data-flux-control]::placeholder {
     color: var(--muted);
     opacity: 1;
+}
+
+/*
+ * Free-text fields (names, titles, notes) have no dir: empty, they follow the page (caret and placeholder on the
+ * label's side in Arabic); filled, each line aligns by its own script, as dir="auto" would. Phones, amounts and
+ * dates keep dir="ltr".
+ */
+input[data-flux-control]:not([dir]),
+textarea[data-flux-control]:not([dir]) {
+    unicode-bidi: plaintext;
 }
 
 [data-flux-button] {
@@ -295,12 +336,75 @@ select:focus[data-flux-control] {
     transform: translateY(1px);
 }
 
-/* Modals and menus: surface colour, design radius and shadow. */
+/* Modals and menus: surface colour, design radius, padding and shadow. */
 [data-flux-modal] > dialog {
     background-color: var(--surface);
     border: 1px solid var(--line);
     border-radius: 22px;
     box-shadow: var(--elevation-raised);
+    padding: 20px;
+}
+
+[data-flux-modal] > dialog::backdrop {
+    background-color: rgb(17 17 17 / 0.45);
+}
+
+/*
+ * Toasts ("Owner saved."): a black pill with white text like the black buttons, the success check in yellow,
+ * card radius and shadow. Flux draws them light: everything is restated here.
+ */
+[data-flux-toast-dialog] > div {
+    background-color: var(--btn);
+    border: 0;
+    border-radius: 16px;
+    box-shadow: var(--elevation-raised);
+    padding: 6px;
+    color: var(--btn-fg);
+}
+
+[data-flux-toast-dialog] > div div {
+    color: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+[data-flux-toast-dialog] > div svg {
+    color: var(--color-yellow);
+}
+
+[data-flux-toast-dialog] ui-close button {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 10px;
+    color: var(--color-on-ink-muted);
+}
+
+[data-flux-toast-dialog] ui-close button:hover {
+    background-color: rgb(255 255 255 / 0.1);
+    color: var(--btn-fg);
+}
+
+[data-flux-toast-dialog] ui-close svg {
+    color: inherit;
+}
+
+/* Phones: toasts span the page width (20px side margins, like the page padding). */
+@media (width < 40rem) {
+    ui-toast-group {
+        width: calc(100% - 40px);
+        margin: auto 20px 20px;
+    }
+
+    ui-toast-group [data-flux-toast-dialog] {
+        width: 100%;
+    }
+}
+
+/* Wherever the admin's bottom tab bar shows, toasts sit above it. */
+@media (width < 64rem) {
+    body:has([data-test='tab-bar']) ui-toast-group {
+        margin-bottom: calc(75px + max(18px, env(safe-area-inset-bottom)));
+    }
 }
 
 [data-flux-menu] {
@@ -308,6 +412,15 @@ select:focus[data-flux-control] {
     border-color: var(--line);
     border-radius: 16px;
     box-shadow: var(--elevation-raised);
+}
+
+/*
+ * Dark mode: the segmented track (#1f1f1f) disappears on a card (#1a1a1a), so inside a card it is one step lighter.
+ * Light mode keeps the design's #EBEAE6 everywhere.
+ */
+.dark .bg-surface {
+    --segment: #262626;
+    --color-segment: var(--segment);
 }
 
 /* Segmented control: the design's track, the selected option a black pill with yellow text. */

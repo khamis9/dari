@@ -29,13 +29,13 @@ new #[Title('Buildings')] class extends Component {
     <section class="relative isolate overflow-hidden rounded-[22px] bg-ink p-5 text-on-ink ring-1 ring-ink-edge" aria-labelledby="summary-outstanding" data-test="summary">
         <img src="/brand/luc-mark-on-dark.png" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[22px] -top-[26px] -z-10 h-auto w-32 opacity-45 select-none">
         <p id="summary-outstanding" class="text-[13px] font-medium text-on-ink-muted">{{ __('Outstanding across buildings') }}</p>
-        <p class="mt-1.5 text-[36px] font-extrabold tracking-[-1px]">
+        <p class="mt-1.5 font-latin text-[36px] font-extrabold tracking-[-1px]">
             <x-amount :cents="$summary->outstandingCents" cents-class="text-[22px] text-on-ink-muted" />
         </p>
         <div class="mt-4 grid grid-cols-2 gap-3 border-t border-yellow/30 pt-3.5">
             <div>
                 <p class="text-[12px] text-on-ink-muted">{{ __('Collected in :month', ['month' => $summary->month->translatedFormat('F')]) }}</p>
-                <p class="mt-0.5 text-[17px] font-bold text-yellow"><bdi dir="ltr" class="font-latin">{{ \App\Support\Money::format($summary->collectedThisMonthCents) }}</bdi></p>
+                <p class="mt-0.5 font-latin text-[17px] font-bold text-yellow"><bdi dir="ltr">{{ \App\Support\Money::format($summary->collectedThisMonthCents) }}</bdi></p>
             </div>
             <div>
                 <p class="text-[12px] text-on-ink-muted">{{ __('Apartments owing') }}</p>
@@ -53,7 +53,7 @@ new #[Title('Buildings')] class extends Component {
         </div>
 
         @if ($this->buildings->isEmpty())
-            <x-empty-state icon="building-office-2">{{ __('No buildings yet.') }}</x-empty-state>
+            <x-empty-state icon="buildings">{{ __('No buildings yet.') }}</x-empty-state>
         @else
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 @foreach ($this->buildings as $building)

@@ -148,7 +148,7 @@ new #[Title('Apartment')] class extends Component {
         @endif
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
-            <flux:input wire:model="number" :label="__('Apartment')" :placeholder="__('e.g. 3B')" required dir="auto" />
+            <flux:input wire:model="number" :label="__('Apartment')" :placeholder="__('e.g. 3B')" required />
 
             <div class="grid grid-cols-2 gap-3">
                 <flux:input wire:model="floor" :label="__('Floor')" inputmode="numeric" dir="ltr" />
@@ -171,7 +171,7 @@ new #[Title('Apartment')] class extends Component {
                         @endforeach
                     </flux:select>
                 @else
-                    <flux:input wire:model="owner_name" :label="__('Name')" required dir="auto" autocomplete="off" />
+                    <flux:input wire:model="owner_name" :label="__('Name')" required autocomplete="off" />
                     <flux:input wire:model="owner_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off" />
                     <flux:input wire:model="owner_password" :label="__('Password')" type="password" viewable required autocomplete="new-password"
                                 :description="__('The owner logs in with this phone number and password.')" />

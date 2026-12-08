@@ -55,7 +55,7 @@ new #[Title('Profile settings')] class extends Component {
 
     <x-pages::settings.layout current="profile" :heading="__('Profile')" :subheading="__('Update your name and email address')">
         <form wire:submit="updateProfileInformation" class="flex flex-col gap-5">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" dir="auto" />
+            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
 
             <flux:input wire:model="email" :label="__('Email')" type="email" autocomplete="email" dir="ltr" />
 

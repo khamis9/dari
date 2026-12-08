@@ -40,7 +40,7 @@ new #[Title('Expense')] class extends Component {
 
         <section class="rounded-[22px] bg-surface p-5 shadow-raised">
             <p class="text-[13px] font-medium text-muted">{{ __('Your share') }}</p>
-            <p class="mt-1 text-[38px] font-extrabold tracking-[-1.2px]">
+            <p class="mt-1 font-latin text-[38px] font-extrabold tracking-[-1.2px]">
                 <x-amount :cents="$charge->amount_cents" cents-class="text-[22px]" />
             </p>
 

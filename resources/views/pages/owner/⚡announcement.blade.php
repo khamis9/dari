@@ -18,12 +18,12 @@ new #[Title('Announcement')] class extends Component {
 }; ?>
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('owner.home')" />
+    <x-top-bar :back="route('owner.home')" :title="__('Announcement')" />
 
-    <article class="flex flex-col gap-4 pt-1">
-        <header class="flex items-start gap-3.5">
-            <span class="flex size-[52px] shrink-0 items-center justify-center rounded-[16px] bg-yellow-tint text-yellow-text" aria-hidden="true">
-                <x-icon name="megaphone" :size="24" :stroke="1.8" />
+    <article class="flex flex-col gap-[18px] pt-1">
+        <header class="flex items-center gap-3.5">
+            <span class="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-yellow-tint text-yellow-text" aria-hidden="true">
+                <x-icon name="megaphone" :size="26" :stroke="1.8" />
             </span>
             <div class="min-w-0">
                 <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $announcement->title }}</bdi></h1>

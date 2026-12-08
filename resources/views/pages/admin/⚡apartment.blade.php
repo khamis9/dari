@@ -93,14 +93,15 @@ new #[Title('Apartment')] class extends Component {
     </x-top-bar>
 
     <div class="flex flex-col gap-[18px] pt-1">
+        {{-- Just after recording a payment: a card with the payment's icon (as in History) and the receipt button. --}}
         @if ($this->receiptUrl)
-            <div class="flex flex-col gap-3 rounded-[20px] bg-ok-tint p-4" role="status">
-                <p class="flex items-center gap-2 text-[15px] font-bold text-ok">
-                    <x-icon name="check" :size="18" :stroke="2.6" />
+            <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline" role="status">
+                <p class="flex items-center gap-3 text-[15px] font-bold">
+                    <x-history-icon payment />
                     {{ __('Payment saved.') }}
                 </p>
                 <x-button icon="whatsapp" :href="$this->receiptUrl" target="_blank" rel="noopener">{{ __('Send receipt on WhatsApp') }}</x-button>
-            </div>
+            </section>
         @endif
 
         <section class="flex items-center gap-3.5">
@@ -125,7 +126,7 @@ new #[Title('Apartment')] class extends Component {
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-[13px] font-medium text-muted">{{ __('Balance') }}</p>
-                    <p @class(['mt-1 text-[38px] font-extrabold tracking-[-1.2px]', 'text-owes' => $balance > 0, 'text-ok' => $balance <= 0])
+                    <p @class(['mt-1 font-latin text-[38px] font-extrabold tracking-[-1.2px]', 'text-owes' => $balance > 0, 'text-ok' => $balance <= 0])
                        data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">
                         <x-amount :cents="$balance" cents-class="text-[22px]" />
                     </p>

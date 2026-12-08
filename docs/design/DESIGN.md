@@ -13,9 +13,14 @@ Image urls in the mockups: `/_blob/87ecabfcadc27609070011694c29d519` = `public/b
 ## Brand
 - Client: Lebanese United S.A.R.L (اللبنانية المتحدة ش.م.ل). Logo files in `public/brand/`.
 - App name: placeholder "Darna" / "دارنا", NOT final. Read it from config (APP_NAME) and one lang key, never hardcode.
-- Header: `luc-mark.png` (34x38) + app name.
-- Dark cards: `luc-mark-on-dark.png` as a watermark, absolutely positioned, partly cut off by the card edge, behind content (card `isolation:isolate`, image `z-index:-1`). Admin summary card: top end corner, 128px, opacity 0.45. Owner card: bottom start corner, 120px, opacity 0.28. No circles or other decoration.
-- Login screen: `luc-logo-full.png` (full logo with English + Arabic name) above the form.
+- Logos swap with the theme (light ↔ dark) and keep the same size in both:
+
+  | Where | Light | Dark | Size |
+  |---|---|---|---|
+  | Header, before the app name (a link to the user's home) | `luc-mark.png` | `luc-mark-white.png` | 34x38 |
+  | Login screen, above the form: full logo with English + Arabic name. A plain image: not a link, no tile behind it | `luc-logo-full.png` | `luc-logo-full-on-dark.png` | 224x156 |
+
+- Dark cards: `luc-mark-on-dark.png` as a watermark in both themes, absolutely positioned, partly cut off by the card edge, behind content (card `isolation:isolate`, image `z-index:-1`). Admin summary card: top end corner, 128px, opacity 0.45. Owner card: bottom end corner (bottom left in Arabic, as in `OwnerHome.dc.html`), 120px, opacity 0.28. No circles or other decoration.
 
 ## Colors (light)
 | Token | Hex | Use |
@@ -74,3 +79,16 @@ Keep AA contrast.
 - Building page: back + Edit, photo hero with dark gradient and name on it, 3 stat tiles (Apartments, Total area, Due in red tile), two buttons (Add expense yellow, Apartment black), segmented tabs (Apartments / Expenses / Payments / Announcements; active = black pill with yellow text), list card with unit tile, owner, floor · area, amount + status.
 - Apartment page: back to building + Edit, unit tile + owner + floor · area · phone, balance card (big amount + status chip, yellow Record cash payment, black WhatsApp reminder shown only when owing), History list (charge = receipt icon on yellow-tint, payment = down arrow on green tint, amounts +$ / −$).
 - Owner home: greeting, black apartment card(s) with watermark logo, amount due + chip, Announcements list cards with "New" chip (yellow-tint).
+
+## Screens beyond the mockups
+The other screens reuse the parts above, so the app reads as one product:
+- Icons: only the mockups' line icons (24px grid, stroke 2, round caps), also in menus and empty states.
+- Detail screens and forms: on phones a top bar replaces the header: back (with the parent's name, or icon only), an optional centred muted title, the action ("Edit") on the end side. Title beside a 60px tile (radius 18): 22px / 800; standalone title: 26px / 800.
+- Forms: one white card (radius 22, hairline shadow, padding 20). Save: yellow on the money forms (expense, payment), black elsewhere, next to a Cancel text link. Inputs 48px, radius 12. Free-text fields follow the page direction with `unicode-bidi: plaintext`; phone, amount and date fields are `dir="ltr"`. The photo picker is a small black button.
+- Validation errors: right under the input, 13.5px / 600 in the owes red with a warning icon; the input border turns red.
+- Delete: a "Delete …" text link with a trash icon under the form, then a modal (radius 22, padding 20): Cancel text link and a black Delete button with a yellow trash icon; its close button looks like the header's icon buttons.
+- Notices ("This apartment cannot be deleted."): yellow-tint card, radius 20, alert icon.
+- "Payment saved": a list card with the payment icon of History (down arrow on green tint) and the black "Send receipt on WhatsApp" button.
+- Toasts: a black pill (black-button colours), yellow check, radius 16. On phones it spans the page (20px margins) and sits above the tab bar.
+- Empty states: a list card (radius 20, hairline shadow) with the line icon in a 44px tile (radius 13, segment colour) and one muted line.
+- Dark mode: a segmented track inside a card is #262626 (the page's #1F1F1F would vanish on #1A1A1A).

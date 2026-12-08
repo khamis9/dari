@@ -41,7 +41,7 @@ new #[Title('My apartments')] class extends Component {
         <h2 id="my-apartments" class="sr-only">{{ __('My apartments') }}</h2>
 
         @if ($this->apartments->isEmpty())
-            <x-empty-state icon="home">{{ __('No apartments are linked to your account yet.') }}</x-empty-state>
+            <x-empty-state icon="buildings">{{ __('No apartments are linked to your account yet.') }}</x-empty-state>
         @else
             @foreach ($this->apartments as $apt)
                 @php($balance = $apt->balanceCents())
@@ -52,7 +52,7 @@ new #[Title('My apartments')] class extends Component {
 
                     <div class="flex items-center justify-between gap-2.5">
                         <div class="flex min-w-0 items-center gap-2.5">
-                            <span class="flex h-11 max-w-24 min-w-11 shrink-0 items-center justify-center rounded-[13px] bg-yellow/15 px-1 font-latin text-[15px] font-extrabold text-yellow">
+                            <span class="flex h-11 max-w-24 min-w-11 shrink-0 items-center justify-center rounded-[13px] bg-yellow/16 px-1 font-latin text-[15px] font-extrabold text-yellow">
                                 <span class="sr-only">{{ __('Apartment') }}</span>
                                 <bdi class="truncate">{{ $apt->number }}</bdi>
                             </span>
@@ -69,11 +69,11 @@ new #[Title('My apartments')] class extends Component {
                     <div class="flex items-end justify-between gap-2.5 border-t border-yellow/30 pt-3.5">
                         <div class="min-w-0">
                             <p class="text-[13px] text-on-ink-muted">{{ $balance > 0 ? __('Amount due') : __('Balance') }}</p>
-                            <p class="mt-0.5 text-[36px] font-extrabold tracking-[-1px]" data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">
+                            <p class="mt-0.5 font-latin text-[36px] font-extrabold tracking-[-1px]" data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">
                                 <x-amount :cents="$balance" cents-class="text-[22px] text-on-ink-muted" />
                             </p>
                         </div>
-                        <x-status-chip :owes="$balance > 0" size="md" class="mb-2">
+                        <x-status-chip :owes="$balance > 0" size="lg">
                             {{ $balance > 0 ? __('Due') : ($balance < 0 ? __('Credit') : __('Settled')) }}
                         </x-status-chip>
                     </div>

@@ -64,9 +64,9 @@ new #[Title('Building')] class extends Component {
         <x-page-header :title="$building ? __('Edit building') : __('Add building')" />
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
-            <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
-            <flux:input wire:model="address" :label="__('Address')" dir="auto" />
-            <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" dir="auto" />
+            <flux:input wire:model="name" :label="__('Name')" required />
+            <flux:input wire:model="address" :label="__('Address')" />
+            <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" />
 
             <flux:field>
                 <flux:label>{{ __('Photo') }}</flux:label>
@@ -77,9 +77,12 @@ new #[Title('Building')] class extends Component {
                     <x-building-photo :building="$building" class="aspect-video w-full rounded-2xl" />
                 @endif
 
-                {{-- The native file input shows browser text ("Choose file") that is not translated, so it is hidden behind a labelled button. --}}
-                <label class="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 text-[15px] font-semibold text-fg transition-colors hover:bg-fg/5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus)">
-                    <x-icon name="photo" :size="18" />
+                {{--
+                    The native file input shows browser text ("Choose file") that is not translated, so it is hidden
+                    behind a labelled button: a small black button (yellow icon) like "Add" on the home screen.
+                --}}
+                <label class="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 justify-self-start rounded-xl bg-btn px-4 text-sm font-semibold whitespace-nowrap text-btn-fg transition-[background-color,transform] duration-150 select-none hover:bg-btn-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus) active:translate-y-px">
+                    <x-icon name="photo" :size="16" class="text-yellow" />
                     <span wire:loading.remove wire:target="photo">
                         {{ ($photo || $building?->photo_path) ? __('Change photo') : __('Choose photo') }}
                     </span>

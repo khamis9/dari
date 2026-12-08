@@ -18,13 +18,16 @@
 
         <flux:menu.separator />
 
-        <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
+        {{-- The design's line icons, not Flux's solid ones. --}}
+        <flux:menu.item :href="route('profile.edit')" wire:navigate>
+            <x-slot:icon><x-icon name="settings" :size="18" class="me-2.5 text-muted" /></x-slot:icon>
             {{ __('Settings') }}
         </flux:menu.item>
 
         <form method="POST" action="{{ route('logout') }}" class="w-full">
             @csrf
-            <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full cursor-pointer" data-test="logout-button">
+            <flux:menu.item as="button" type="submit" class="w-full cursor-pointer" data-test="logout-button">
+                <x-slot:icon><x-icon name="logout" :size="18" class="me-2.5 text-muted" /></x-slot:icon>
                 {{ __('Log out') }}
             </flux:menu.item>
         </form>

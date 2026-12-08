@@ -67,9 +67,9 @@ new #[Title('Announcement')] class extends Component {
         <x-page-header :title="$announcement ? __('Edit announcement') : __('Add announcement')" />
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
-            <flux:input wire:model="title" :label="__('Title')" required dir="auto" />
+            <flux:input wire:model="title" :label="__('Title')" required />
 
-            <flux:textarea wire:model="body" :label="__('Message')" rows="6" required dir="auto" />
+            <flux:textarea wire:model="body" :label="__('Message')" rows="6" required />
 
             <flux:input wire:model="announcement_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
 

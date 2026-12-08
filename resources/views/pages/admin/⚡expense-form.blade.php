@@ -120,14 +120,14 @@ new #[Title('Expense')] class extends Component {
             </div>
         @else
             <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
-                <flux:input wire:model="title" :label="__('Title')" :placeholder="__('e.g. Generator diesel')" required dir="auto" />
+                <flux:input wire:model="title" :label="__('Title')" :placeholder="__('e.g. Generator diesel')" required />
 
                 <div class="grid grid-cols-2 gap-3">
                     <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
                     <flux:input wire:model="expense_date" :label="__('Date')" type="date" required dir="ltr" class="min-w-0" />
                 </div>
 
-                <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" dir="auto" />
+                <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" />
 
                 <p class="flex gap-2 text-[13.5px] leading-relaxed text-muted">
                     <x-icon name="receipt" :size="16" class="mt-0.5" />

@@ -76,7 +76,7 @@ new #[Title('Owner')] class extends Component {
         <x-page-header :title="__('Edit owner')" />
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
-            <flux:input wire:model="name" :label="__('Name')" required dir="auto" />
+            <flux:input wire:model="name" :label="__('Name')" required />
             <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" />
             <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
                         :description="__('Optional. Leave empty to create one from the phone number.')" />
