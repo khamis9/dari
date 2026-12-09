@@ -39,6 +39,9 @@
         @case('buildings')
             <path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-5h6v5"/>
             @break
+        @case('home')
+            <path d="M3.5 11L12 3.5 20.5 11"/><path d="M5.5 9.5V20.5h13V9.5"/><path d="M10 20.5v-6h4v6"/>
+            @break
         @case('users')
             <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .6 3.2 2.4 3.5 5.2"/>
             @break

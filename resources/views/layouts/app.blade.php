@@ -2,7 +2,10 @@
     // Top-level screens show the app header (and, for the admin, the bottom tab bar). Detail screens
     // open on phones with their own top bar (back, title, action) instead, as in the approved mockups.
     $isTopLevel = request()->routeIs('admin.home', 'admin.owners.index', 'owner.home', 'profile.edit', 'security.edit', 'appearance.edit');
-    $hasTabBar = $isTopLevel && auth()->user()->isAdmin();
+    // Owners' tab bar also shows on the notifications page, which keeps its own top bar.
+    $hasTabBar = auth()->user()->isAdmin()
+        ? $isTopLevel
+        : request()->routeIs('owner.home', 'owner.notifications.index', 'profile.edit', 'security.edit', 'appearance.edit');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ \App\Support\Locales::dir() }}" class="dark">

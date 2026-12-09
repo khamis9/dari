@@ -77,7 +77,7 @@ A subtle translucent material for UI that floats over the page. Cards, lists, fo
 CSS utilities: `glass`, `glass-thick`, `glass-edge` (edge + highlight + shadow) in `resources/css/app.css`.
 
 - Header: sticky, `glass`, bottom hairline; content scrolls under it. On detail screens the phone top bar is the same.
-- Admin tab bar: fixed floating pill, `glass-thick glass-edge`, 12px from the sides and `max(12px, safe-area-inset-bottom)` from the bottom, radius 24; active tab keeps the yellow pill. Pages with it get `--tab-bar-space` of bottom padding (toasts sit above it).
+- Tab bar (admin: Buildings, Owners, Settings; owners: Home, Notifications with the yellow unread badge, Settings; top-level owner pages only, phones only): fixed floating pill, `glass-thick glass-edge`, 12px from the sides and `max(12px, safe-area-inset-bottom)` from the bottom, radius 24; active tab keeps the yellow pill. Pages with it get `--tab-bar-space` of bottom padding (toasts sit above it).
 - Building hero: back (44px circle) and Edit (44px pill, 14px / 700) are `glass glass-edge` buttons over the photo, 12px in from its corners, pinned while the page scrolls.
 - Contrast: `--glass` carries only ink text (≥ 5:1 over pure black or white content); muted text needs `--glass-thick` (≥ 4.5:1 worst case).
 - Fallbacks: without `backdrop-filter`, or with `prefers-reduced-transparency: reduce`, `--glass` becomes `bg` and `--glass-thick` becomes `surface` (solid).

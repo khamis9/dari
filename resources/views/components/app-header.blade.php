@@ -18,7 +18,8 @@
         <x-theme-toggle />
         <x-language-switch />
         @if ($user->isOwner())
-            <x-notification-bell />
+            {{-- On phones the bell lives in the bottom tab bar. --}}
+            <x-notification-bell class="max-lg:hidden" />
         @endif
         <x-user-menu />
     </div>

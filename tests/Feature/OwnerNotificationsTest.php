@@ -194,6 +194,23 @@ test('the owner header shows a bell with the unread count; the admin has none', 
         ->assertDontSee('data-test="notification-bell"', false);
 });
 
+test('owners get a bottom tab bar on top-level pages only, with the unread badge on Notifications', function () {
+    createAnnouncement($this->cedar, 'First');
+
+    foreach (['owner.home', 'owner.notifications.index', 'profile.edit'] as $route) {
+        $this->actingAs($this->en)->get(route($route))
+            ->assertOk()
+            ->assertSee('data-test="tab-bar"', false)
+            ->assertSee(route('owner.notifications.index'))
+            ->assertSee('1 unread notification');
+    }
+
+    $apartment = $this->en->apartments()->first();
+    $this->actingAs($this->en)->get(route('owner.apartments.show', $apartment))
+        ->assertOk()
+        ->assertDontSee('data-test="tab-bar"', false);
+});
+
 test('the bell has no badge when everything is read', function () {
     createAnnouncement($this->cedar);
     $this->en->unreadNotifications->markAsRead();

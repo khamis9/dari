@@ -120,6 +120,13 @@ test('many random expenses, edits, deletes and payments always add up exactly', 
         };
     }
 
+    // The random walk may have deleted every payment: make sure at least one exists.
+    if (Payment::count() === 0) {
+        Livewire::test('pages::admin.payment-form', ['apartment' => Apartment::all()->random()->fresh()])
+            ->set('amount', randomCents(1, 300_000))
+            ->call('save')->assertHasNoErrors();
+    }
+
     expect(Expense::count())->toBeGreaterThan(3)->and(Payment::count())->toBeGreaterThan(0);
 
     assertLedgerAddsUp();
