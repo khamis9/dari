@@ -245,7 +245,7 @@ test('deleting an announcement deletes its notifications', function () {
 
     Livewire::test('pages::admin.announcement-form', ['announcement' => $gone])->call('delete');
 
-    expect($owner->notifications()->get()->pluck('data.text')->all())->toBe(['Keep']);
+    expect($owner->notifications()->get()->pluck('data.params.title')->all())->toBe(['Keep']);
 });
 
 test('deleting a user deletes their notifications and push subscriptions', function () {

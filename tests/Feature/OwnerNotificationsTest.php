@@ -7,6 +7,8 @@ use App\Models\Expense;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
+use App\Notifications\OwnerNotification;
+use App\Support\Locales;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
@@ -58,7 +60,8 @@ function createExpense(Building $building, string $amount = '500', string $title
 
 function notificationTexts(User $user): array
 {
-    return $user->notifications()->get()->pluck('data.text')->all();
+    // What the owner's list shows, in their saved language.
+    return Locales::with($user->preferredLocale(), fn () => $user->notifications()->get()->map(fn ($n) => OwnerNotification::textFor($n))->all());
 }
 
 test('a new announcement notifies the owners of that building only', function () {
@@ -101,7 +104,7 @@ test('the announcement notification text is its title and opens it', function ()
 
     expect($notification->data)->toMatchArray([
         'kind' => 'announcement',
-        'text' => 'Elevator repair',
+        'params' => ['title' => 'Elevator repair'],
         'url' => route('owner.announcements.show', $announcement, false),
         'building' => 'Cedar Tower',
     ]);
@@ -226,7 +229,7 @@ test('the notifications page lists the owner\'s own notifications, newest first,
     $this->travelBack();
     createAnnouncement($this->olive, 'Olive only notice');
     createAnnouncement($this->cedar, 'Newer notice');
-    $this->en->notifications()->where('data->text', 'Older notice')->update(['read_at' => now()]);
+    $this->en->notifications()->where('data->params->title', 'Older notice')->update(['read_at' => now()]);
 
     $this->actingAs($this->en)->get(route('owner.notifications.index'))
         ->assertOk()

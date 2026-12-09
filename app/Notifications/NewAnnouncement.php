@@ -35,9 +35,14 @@ class NewAnnouncement extends OwnerNotification
         return 'announcement';
     }
 
-    public function text(): string
+    public function params(): array
     {
-        return $this->announcement->title;
+        return ['title' => $this->announcement->title];
+    }
+
+    public static function render(array $params): string
+    {
+        return (string) ($params['title'] ?? '');
     }
 
     protected function pushTitle(): string

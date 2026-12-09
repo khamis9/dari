@@ -7,12 +7,11 @@ use App\Models\Payment;
 use App\Models\User;
 
 /**
- * wa.me links with a prefilled message, in the owner's saved language (Arabic by default).
+ * wa.me links with a prefilled message, always in the owner's saved language (Arabic by default),
+ * whatever language the admin who sends it is using.
  */
 class WhatsApp
 {
-    public const DEFAULT_LOCALE = 'ar';
-
     public static function link(User $to, string $message): string
     {
         // rawurlencode: UTF-8 percent-encoding, spaces as %20 and new lines as %0A.
@@ -28,7 +27,7 @@ class WhatsApp
             return null;
         }
 
-        $locale = self::localeFor($owner);
+        $locale = $owner->preferredLocale();
 
         return self::link($owner, __('whatsapp.receipt', [
             'building' => $apartment->building->name,
@@ -48,7 +47,7 @@ class WhatsApp
             return null;
         }
 
-        $locale = self::localeFor($owner);
+        $locale = $owner->preferredLocale();
 
         return self::link($owner, __('whatsapp.reminder', [
             'building' => $apartment->building->name,
@@ -69,10 +68,5 @@ class WhatsApp
         };
 
         return __($key, ['amount' => Money::format(abs($cents))], $locale);
-    }
-
-    private static function localeFor(User $owner): string
-    {
-        return Locales::isSupported($owner->locale) ? $owner->locale : self::DEFAULT_LOCALE;
     }
 }

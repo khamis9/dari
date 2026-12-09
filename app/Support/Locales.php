@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Date;
+
 final class Locales
 {
     /**
@@ -32,6 +34,30 @@ final class Locales
     public static function isRtl(?string $locale = null): bool
     {
         return in_array($locale ?? app()->getLocale(), self::RTL, true);
+    }
+
+    /**
+     * Run a callback with another language active (texts and dates), then put the current one back.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function with(string $locale, callable $callback): mixed
+    {
+        $previous = app()->getLocale();
+        $previousDates = Date::getLocale();
+
+        app()->setLocale($locale);
+        Date::setLocale(self::dateLocale($locale));
+
+        try {
+            return $callback();
+        } finally {
+            app()->setLocale($previous);
+            Date::setLocale($previousDates);
+        }
     }
 
     /**

@@ -133,17 +133,17 @@ describe('sending', function () {
         $en = User::factory()->owner()->create(['locale' => 'en']);
         $ar = User::factory()->owner()->create(['locale' => 'ar']);
         $one = apartmentWithBalance($this->building, $this->expense, $en, 'A1', 10000, 2500);
-        apartmentWithBalance($this->building, $this->expense, $ar, 'B1', 5000);
-        apartmentWithBalance($this->building, $this->expense, $ar, 'B2', 12000);
+        $b1 = apartmentWithBalance($this->building, $this->expense, $ar, 'B1', 5000);
+        $b2 = apartmentWithBalance($this->building, $this->expense, $ar, 'B2', 12000);
 
         $this->artisan('notifications:monthly-reminder')->assertSuccessful();
 
         expect($en->notifications()->sole()->data)->toMatchArray([
             'kind' => 'balance',
-            'text' => 'Your balance is $75.00',
+            'params' => ['apartments' => [['id' => $one->id, 'number' => 'A1', 'cents' => 7500]]],
             'url' => route('owner.apartments.show', $one, false),
         ])->and($ar->notifications()->sole()->data)->toMatchArray([
-            'text' => "رصيدك المستحق \u{200E}\$170.00 (الشقة B1: \u{200E}\$50.00، الشقة B2: \u{200E}\$120.00)",
+            'params' => ['apartments' => [['id' => $b1->id, 'number' => 'B1', 'cents' => 5000], ['id' => $b2->id, 'number' => 'B2', 'cents' => 12000]]],
             'url' => route('owner.home', [], false),
         ]);
     });

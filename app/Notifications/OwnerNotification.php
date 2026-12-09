@@ -13,8 +13,12 @@ use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * A notification for an owner (the admin never receives any): saved for the bell and the
- * notifications page, and pushed to each device the owner turned notifications on for.
- * Queued; Laravel renders it in the owner's language (User::preferredLocale()).
+ * notifications page, and pushed to each device the owner turned notifications on for. Queued.
+ *
+ * The saved notification holds a kind and parameters, never finished text: the list renders it
+ * when it is shown, in the language the viewer has then (textFor), so switching language translates
+ * the whole list. The phone push is rendered when sent, always in the receiver's saved language
+ * (User::preferredLocale()), never the sender's or the app's.
  */
 abstract class OwnerNotification extends Notification implements ShouldQueue
 {
@@ -26,8 +30,20 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
     /** What it is about: announcement, expense or balance. Picks the icon and label in the list. */
     abstract public function kind(): string;
 
-    /** The notification's text, in the current (the owner's) language. */
-    abstract public function text(): string;
+    /**
+     * What the text needs (amounts in cents, titles, apartment numbers): scalars and arrays only,
+     * as it is saved as JSON.
+     *
+     * @return array<string, mixed>
+     */
+    abstract public function params(): array;
+
+    /**
+     * The text for these saved parameters, in the current language.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    abstract public static function render(array $params): string;
 
     /** Title of the phone notification, in the current language. */
     abstract protected function pushTitle(): string;
@@ -88,31 +104,55 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * Stored in the notifications table. The text is kept as sent, in the owner's language.
+     * The text of a saved notification, in the current language. Notifications saved before parameters
+     * were stored (and not converted) fall back to the text they were saved with.
+     */
+    public static function textFor(DatabaseNotification $notification): string
+    {
+        $class = $notification->type;
+        $params = $notification->data['params'] ?? null;
+
+        if (is_array($params) && is_subclass_of($class, self::class)) {
+            return $class::render($params);
+        }
+
+        return (string) ($notification->data['text'] ?? '');
+    }
+
+    /**
+     * Stored in the notifications table: the kind and parameters, rendered later by textFor().
      *
-     * @return array<string, string|int>
+     * @return array<string, mixed>
      */
     public function toArray(User $notifiable): array
     {
         return array_filter([
             'kind' => $this->kind(),
-            'text' => $this->text(),
+            'params' => $this->params(),
             'url' => $this->url(),
             'building' => $this->building(),
             ...$this->subject(),
-        ], fn (string|int|null $value): bool => $value !== null);
+        ], fn (mixed $value): bool => $value !== null);
     }
 
     public function toWebPush(User $notifiable): WebPushMessage
     {
+        // Rendered now, in the receiver's language: whatever language the request or the queue worker is in.
+        $locale = $notifiable->preferredLocale();
+
+        return Locales::with($locale, fn (): WebPushMessage => $this->pushMessage($locale));
+    }
+
+    private function pushMessage(string $locale): WebPushMessage
+    {
         return (new WebPushMessage)
             ->title($this->pushTitle())
-            ->body($this->text())
+            ->body(static::render($this->params()))
             // The brand mark; the badge (Android status bar) only uses the white mark's shape.
             ->icon('/brand/luc-mark.png')
             ->badge('/brand/luc-mark-white.png')
-            ->lang(app()->getLocale())
-            ->dir(Locales::dir())
+            ->lang($locale)
+            ->dir(Locales::dir($locale))
             ->tag((string) $this->id)
             // Tapping it marks it read, then opens the related page.
             ->data(['url' => route('owner.notifications.open', (string) $this->id, false)]);

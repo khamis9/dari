@@ -149,7 +149,7 @@ test('messages default to Arabic and are percent-encoded UTF-8', function () {
     // Only unreserved ASCII and %XX escapes: no raw Arabic, spaces or new lines in the URL.
     expect($query)->toMatch('/^[A-Za-z0-9\-_.~%]+$/')
         ->and($query)->toContain(rawurlencode('الرصيد المتبقي'), '%0A')
-        ->and(waText($url))->toContain('البناية: Cedar Tower', 'الشقة: 3B', 'الرصيد المتبقي: $150.00')
+        ->and(waText($url))->toContain('البناية: Cedar Tower', 'الشقة: 3B', "الرصيد المتبقي: \u{200E}\$150.00")
         ->and(mb_check_encoding(waText($url), 'UTF-8'))->toBeTrue();
 });
 

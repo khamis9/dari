@@ -19,18 +19,24 @@ class BalanceReminder extends OwnerNotification
         return 'balance';
     }
 
-    public function text(): string
+    public function params(): array
     {
-        $total = Money::format(array_sum(array_column($this->apartments, 'cents')));
+        return ['apartments' => $this->apartments];
+    }
 
-        if (count($this->apartments) === 1) {
+    public static function render(array $params): string
+    {
+        $apartments = $params['apartments'] ?? [];
+        $total = Money::format((int) array_sum(array_column($apartments, 'cents')));
+
+        if (count($apartments) === 1) {
             return __('notification-texts.balance', ['amount' => $total]);
         }
 
         $lines = array_map(fn (array $apartment): string => __('notification-texts.balance_apartment', [
             'apartment' => $apartment['number'],
-            'amount' => Money::format($apartment['cents']),
-        ]), $this->apartments);
+            'amount' => Money::format((int) $apartment['cents']),
+        ]), $apartments);
 
         return __('notification-texts.balance_apartments', [
             'amount' => $total,

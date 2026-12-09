@@ -78,7 +78,7 @@ new #[Title('Notifications')] class extends Component {
                                     'mt-1 text-[15px] leading-[1.5] wrap-anywhere',
                                     'font-bold text-fg' => $unread,
                                     'font-medium text-fg-2' => ! $unread,
-                                ])>{{ $notification->data['text'] ?? '' }}</p>
+                                ])>{{ \App\Notifications\OwnerNotification::textFor($notification) }}</p>
                                 @if (filled($notification->data['building'] ?? null))
                                     <p class="mt-1 truncate text-[12.5px] text-muted"><bdi>{{ $notification->data['building'] }}</bdi></p>
                                 @endif

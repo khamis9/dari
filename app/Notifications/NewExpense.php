@@ -41,12 +41,21 @@ class NewExpense extends OwnerNotification
         return 'expense';
     }
 
-    public function text(): string
+    public function params(): array
+    {
+        return [
+            'title' => $this->expense->title,
+            'cents' => $this->shareCents,
+            'apartment' => $this->apartment->number,
+        ];
+    }
+
+    public static function render(array $params): string
     {
         return __('notification-texts.new_expense', [
-            'title' => $this->expense->title,
-            'amount' => Money::format($this->shareCents),
-            'apartment' => $this->apartment->number,
+            'title' => $params['title'] ?? '',
+            'amount' => Money::format((int) ($params['cents'] ?? 0)),
+            'apartment' => $params['apartment'] ?? '',
         ]);
     }
 
