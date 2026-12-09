@@ -21,6 +21,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demo data (local only)
+    |--------------------------------------------------------------------------
+    |
+    | Read by `php artisan demo:seed`, which refuses to run in production: the password of every
+    | demo owner, and the real phone number of "Demo Owner" so WhatsApp buttons reach you.
+    |
+    */
+
+    'demo' => [
+        'owner_phone' => env('DEMO_OWNER_PHONE'),
+        'password' => env('DEMO_PASSWORD'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Monthly balance reminder
     |--------------------------------------------------------------------------
     |
