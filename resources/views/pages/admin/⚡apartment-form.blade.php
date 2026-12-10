@@ -183,12 +183,13 @@ new #[Title('Apartment')] class extends Component {
                     <flux:select wire:model="owner_id" :label="__('Owner')">
                         <flux:select.option value="">{{ __('Choose an owner') }}</flux:select.option>
                         @foreach ($this->owners as $owner)
-                            <flux:select.option value="{{ $owner->id }}">{{ $owner->name }} · {{ \App\Models\User::displayPhone($owner->phone) }}</flux:select.option>
+                            <flux:select.option value="{{ $owner->id }}">{{ $owner->name }} · &#x2066;{{ \App\Models\User::displayPhone($owner->phone) }}&#x2069;</flux:select.option>
                         @endforeach
                     </flux:select>
                 @else
                     <flux:input wire:model="owner_name" :label="__('Name')" required autocomplete="off" />
-                    <flux:input wire:model="owner_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off" />
+                    <flux:input wire:model="owner_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off"
+                                :description="__('Lebanese number, or international with + and country code')" />
                     <p class="text-[13.5px] leading-relaxed text-muted">{{ __('After saving, send the owner an invite on WhatsApp to create their own password.') }}</p>
                 @endif
             </flux:fieldset>

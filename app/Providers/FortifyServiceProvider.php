@@ -57,9 +57,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public static function throttleLogin(string $login): string
     {
-        $login = trim(User::toLatinDigits($login));
+        $login = User::cleanLogin($login);
 
-        return preg_match('/^[0-9\s+\-().]+$/', $login) === 1
+        return User::looksLikePhone($login)
             ? User::normalizePhone($login)
             : Str::transliterate(Str::lower($login));
     }

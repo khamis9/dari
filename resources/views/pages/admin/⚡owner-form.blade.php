@@ -24,7 +24,7 @@ new #[Title('Owner')] class extends Component {
 
         $this->owner = $owner;
         $this->name = $owner->name;
-        $this->phone = $owner->phone;
+        $this->phone = User::editablePhone($owner->phone);
         $this->username = $owner->username;
 
         $this->takeFlashedInvite();
@@ -65,7 +65,7 @@ new #[Title('Owner')] class extends Component {
             'username' => $this->username,
         ]);
 
-        $this->phone = $this->owner->phone;
+        $this->phone = User::editablePhone($this->owner->phone);
 
         Flux::toast(variant: 'success', text: __('Owner saved.'));
     }
@@ -79,7 +79,8 @@ new #[Title('Owner')] class extends Component {
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
             <flux:input wire:model="name" :label="__('Name')" required />
-            <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" />
+            <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr"
+                        :description="__('Lebanese number, or international with + and country code')" />
             <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
                         :description="__('Optional. Leave empty to create one from the phone number.')" />
 

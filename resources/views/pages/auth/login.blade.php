@@ -12,6 +12,7 @@
             <flux:input
                 name="login"
                 :label="__('Phone or username')"
+                :description="__('Lebanese number, or international with + and country code')"
                 :value="old('login')"
                 type="text"
                 required

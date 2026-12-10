@@ -4,6 +4,7 @@ use App\Enums\Role;
 use App\Livewire\Concerns\ManagesAccountAccess;
 use App\Models\User;
 use App\Support\AccountSetup;
+use App\Support\WhatsApp;
 use App\Validation\OwnerRules;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +32,7 @@ new #[Title('Admin')] class extends Component {
 
             $this->admin = $admin;
             $this->name = $admin->name;
-            $this->phone = $admin->phone;
+            $this->phone = User::editablePhone($admin->phone);
             $this->username = $admin->username;
 
             $this->takeFlashedInvite();
@@ -73,7 +74,7 @@ new #[Title('Admin')] class extends Component {
 
         if ($this->admin !== null) {
             $this->admin->update(['name' => trim($this->name), 'phone' => $this->phone, 'username' => $this->username]);
-            $this->phone = $this->admin->phone;
+            $this->phone = User::editablePhone($this->admin->phone);
 
             Flux::toast(variant: 'success', text: __('Admin saved.'));
 
@@ -88,6 +89,36 @@ new #[Title('Admin')] class extends Component {
         session()->flash('setup_link.'.$admin->id, AccountSetup::newLink($admin));
 
         $this->redirectRoute('admin.admins.edit', $admin, navigate: true);
+    }
+
+    /**
+     * Access comes back with a new setup link: they create a new password from it.
+     */
+    public function reactivate(): void
+    {
+        abort_unless($this->admin !== null, 404);
+        $this->authorize('manageAdmin', $this->admin);
+
+        $link = DB::transaction(function (): ?string {
+            $admin = User::whereKey($this->admin->id)->lockForUpdate()->firstOrFail();
+
+            // Already active (reactivated in another tab): leave their password alone.
+            if (! $admin->isDeactivated()) {
+                return null;
+            }
+
+            $admin->forceFill(['deactivated_at' => null])->save();
+
+            return AccountSetup::newLink($admin);
+        });
+
+        $this->admin->refresh();
+
+        if ($link !== null) {
+            $this->inviteUrl = WhatsApp::inviteUrl($this->admin, $link);
+
+            Flux::toast(variant: 'success', text: __('Admin reactivated. Send them the new setup link.'));
+        }
     }
 
     public function deactivate(): void
@@ -154,11 +185,17 @@ new #[Title('Admin')] class extends Component {
             <x-notice :heading="__('This admin is deactivated.')">
                 {{ __('They can no longer log in.') }}
             </x-notice>
+
+            <div class="flex flex-col gap-2">
+                <x-button icon="key" wire:click="reactivate" class="w-full" data-test="reactivate">{{ __('Reactivate admin') }}</x-button>
+                <p class="px-1 text-[13.5px] leading-relaxed text-muted">{{ __('Restores their access. You then send them a new setup link to create a new password.') }}</p>
+            </div>
         @endif
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
             <flux:input wire:model="name" :label="__('Name')" required autocomplete="off" />
-            <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off" />
+            <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off"
+                        :description="__('Lebanese number, or international with + and country code')" />
             <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
                         :description="__('Optional. Leave empty to create one from the phone number.')" />
 

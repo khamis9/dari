@@ -12,7 +12,7 @@
             <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-border text-sm font-bold text-fg" aria-hidden="true">{{ $user->initial() }}</span>
             <div class="min-w-0 leading-tight">
                 <div class="truncate text-sm font-semibold text-fg"><bdi>{{ $user->name }}</bdi></div>
-                <div class="truncate text-[13px] text-muted"><bdi dir="ltr">{{ $user->phone ?: $user->username }}</bdi></div>
+                <div class="truncate text-[13px] text-muted"><bdi dir="ltr">{{ $user->phone ? \App\Models\User::editablePhone($user->phone) : $user->username }}</bdi></div>
             </div>
         </div>
 

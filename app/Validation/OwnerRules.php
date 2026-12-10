@@ -22,7 +22,10 @@ final class OwnerRules
         return ['required', 'string', 'max:32', function (string $attribute, mixed $value, Closure $fail) use ($ignoreId): void {
             $phone = User::normalizePhone((string) $value);
 
-            if (strlen($phone) < 8 || strlen($phone) > 15) {
+            // A number typed as foreign must be long enough not to be mistaken for a Lebanese one.
+            $tooShortForeign = User::foreignDigits((string) $value) !== null && ! User::isForeignPhone($phone);
+
+            if ($tooShortForeign || strlen($phone) < 8 || strlen($phone) > 15) {
                 $fail(__('Enter a valid phone number.'));
 
                 return;

@@ -103,13 +103,22 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Normalize to Lebanese national format (03123456): digits only (Arabic-Indic
-     * digits converted), country code 961 / 00961 removed, leading 0 restored on any 7-digit number.
+     * The stored form of a phone, digits only (Arabic-Indic digits converted).
+     * A foreign number typed with + or 00 keeps its country code: "+965 5123 4567" -> 96551234567.
+     * Everything else is Lebanese national format (03123456): country code 961 / 00961 removed,
+     * leading 0 restored on any 7-digit number.
      */
     public static function normalizePhone(string $phone): string
     {
         // Convert Arabic/Persian digits first, before any other normalization.
-        $digits = preg_replace('/\D+/', '', self::toLatinDigits($phone)) ?? '';
+        $phone = self::toLatinDigits($phone);
+
+        $foreign = self::foreignDigits($phone);
+        if ($foreign !== null) {
+            return $foreign;
+        }
+
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
 
         // Strip the Lebanon country code: 00961... or 961...
         if (str_starts_with($digits, '00961')) {
@@ -127,19 +136,96 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * International format without "+", for wa.me links: 03123456 -> 9613123456.
+     * The digits (country code first) of a number typed with + or 00 and a country code other
+     * than Lebanon's; null for anything else.
      */
-    public static function toInternationalPhone(string $phone): string
+    public static function foreignDigits(string $phone): ?string
     {
-        return '961'.ltrim(self::normalizePhone($phone), '0');
+        // "(0)" is the trunk zero some write after the country code: +33 (0)6... is +33 6...
+        $compact = preg_replace('/[^\d+]+/', '', str_replace('(0)', '', self::toLatinDigits($phone))) ?? '';
+
+        return preg_match('/^(?:\+|00)(?!961)([1-9]\d*)$/', $compact, $m) === 1 ? $m[1] : null;
     }
 
     /**
-     * Grouped for reading: "03123456" -> "03 123 456". Other lengths are shown as stored.
+     * Whether a stored phone is a foreign one. Lebanese numbers are stored with a leading 0 or as
+     * 8 digits; foreign ones start with their country code and have at least 9 digits.
+     */
+    public static function isForeignPhone(string $stored): bool
+    {
+        return preg_match('/^(?!961)[1-9]\d{8,14}$/', $stored) === 1;
+    }
+
+    /**
+     * International format without "+", for wa.me links: 03123456 -> 9613123456.
+     * Foreign numbers are already in that format.
+     */
+    public static function toInternationalPhone(string $phone): string
+    {
+        $phone = self::normalizePhone($phone);
+
+        return self::isForeignPhone($phone) ? $phone : '961'.ltrim($phone, '0');
+    }
+
+    /**
+     * Grouped for reading: "03123456" -> "03 123 456", "96551234567" -> "+965 5123 4567".
+     * Other Lebanese lengths are shown as stored.
      */
     public static function displayPhone(string $phone): string
     {
-        return preg_match('/^(\d{2})(\d{3})(\d{3})$/', $phone, $m) === 1 ? "{$m[1]} {$m[2]} {$m[3]}" : $phone;
+        if (! self::isForeignPhone($phone)) {
+            return preg_match('/^(\d{2})(\d{3})(\d{3})$/', $phone, $m) === 1 ? "{$m[1]} {$m[2]} {$m[3]}" : $phone;
+        }
+
+        // Country codes are 1 digit (1, 7), 2 digits (listed) or else 3.
+        preg_match('/^([17]|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3})(\d+)$/', $phone, $m);
+        [, $code, $number] = $m;
+
+        $sizes = match (true) {
+            $code === '33' && strlen($number) === 9 => [1, 2, 2, 2, 2],
+            strlen($number) === 10 => [3, 3, 4],
+            strlen($number) === 9 => [2, 3, 4],
+            strlen($number) === 8 => [4, 4],
+            strlen($number) === 7 => [3, 4],
+            default => array_map(strlen(...), str_split($number, 4)),
+        };
+
+        $groups = ['+'.$code];
+        foreach ($sizes as $size) {
+            $groups[] = substr($number, 0, $size);
+            $number = substr($number, $size);
+        }
+
+        return implode(' ', $groups);
+    }
+
+    /**
+     * What a form shows when editing a stored phone: a foreign number needs its "+" so that
+     * saving reads it as foreign again; Lebanese numbers are shown as stored.
+     */
+    public static function editablePhone(string $stored): string
+    {
+        return self::isForeignPhone($stored) ? self::displayPhone($stored) : $stored;
+    }
+
+    /**
+     * Only digits and common phone punctuation: a login like this is a phone number, not a username.
+     * Pass it through cleanLogin() first.
+     */
+    public static function looksLikePhone(string $login): bool
+    {
+        return preg_match('/^[0-9\s+\-().]+$/u', $login) === 1;
+    }
+
+    /**
+     * Latin digits, trimmed, without the invisible direction marks that come along when a number
+     * is copied from WhatsApp or from Arabic text.
+     */
+    public static function cleanLogin(string $login): string
+    {
+        $login = self::toLatinDigits($login);
+
+        return trim(preg_replace('/\p{Cf}+/u', '', $login) ?? $login);
     }
 
     public function whatsappPhone(): string
@@ -168,11 +254,9 @@ class User extends Authenticatable implements HasLocalePreference
      */
     public static function findForLogin(string $login): ?self
     {
-        // Convert Arabic/Persian digits first, before any other normalization.
-        $login = trim(self::toLatinDigits($login));
+        $login = self::cleanLogin($login);
 
-        // Only digits and common phone punctuation: treat as a phone number.
-        if (preg_match('/^[0-9\s+\-().]+$/', $login) === 1) {
+        if (self::looksLikePhone($login)) {
             return static::where('phone', self::normalizePhone($login))->first();
         }
 
