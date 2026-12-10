@@ -12,9 +12,10 @@ return [
     | Temporary file uploads
     |--------------------------------------------------------------------------
     |
-    | The only upload is a building photo (admin). Files wait in storage/app/private/livewire-tmp,
-    | not in public storage, until the form checks them (Building::photoRules(): real JPEG, PNG or
-    | WebP, 5 MB). No preview of anything but those image types: an SVG can carry scripts.
+    | The only uploads are building and announcement photos (admin). Files wait in
+    | storage/app/private/livewire-tmp, not in public storage, until the form checks them
+    | (Building::photoRules(): real JPEG, PNG or WebP, 5 MB). No preview of anything but those image
+    | types: an SVG can carry scripts.
     |
     */
 

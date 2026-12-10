@@ -18,7 +18,8 @@ Apartment: building, number/label, floor, area in m2, owner.
 Expense: building, title, amount (USD), date, notes.
 Charge: an apartment's share of one expense.
 Payment: apartment, amount (USD), date, method (cash for now), notes.
-Announcement: building, title, body, date.
+Announcement: building (or one owner, for a personal announcement), title, body, date.
+Announcement photos: up to 6 per announcement (gallery, "before" and "after" sets). Private files: only those who may read the announcement see them. Deleting the announcement deletes them.
 Business rules
 Currency: USD only. Store money as integer cents.
 Each expense is split across the building's apartments by area: share = amount * apartment_area / total_building_area.

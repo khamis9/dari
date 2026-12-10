@@ -19,12 +19,12 @@ new #[Title('My apartments')] class extends Component {
             ->get();
     }
 
-    /** Latest announcements from the buildings where this owner has an apartment. */
+    /** Latest announcements for this owner: their buildings' and their personal ones. */
     #[Computed]
     public function announcements()
     {
         return Announcement::query()
-            ->whereIn('building_id', Auth::user()->apartments()->select('building_id'))
+            ->visibleTo(Auth::user())
             ->with('building:id,name')
             ->orderByDesc('announcement_date')->orderByDesc('id')
             ->limit(10)
@@ -104,7 +104,7 @@ new #[Title('My apartments')] class extends Component {
                     </div>
                     <p class="line-clamp-3 text-[14px] leading-[1.6] text-fg-2 wrap-anywhere" dir="auto">{{ $announcement->body }}</p>
                     <p class="mt-0.5 text-[12.5px] text-muted">
-                        {{ $announcement->announcement_date->translatedFormat('j F Y') }}@if ($severalBuildings) · <bdi>{{ $announcement->building->name }}</bdi>@endif
+                        {{ $announcement->announcement_date->translatedFormat('j F Y') }}@if ($announcement->isPersonal()) · {{ __('Just for you') }}@elseif ($severalBuildings) · <bdi>{{ $announcement->building->name }}</bdi>@endif
                     </p>
                 </a>
             @endforeach

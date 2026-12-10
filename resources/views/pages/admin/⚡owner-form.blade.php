@@ -1,10 +1,12 @@
 <?php
 
 use App\Livewire\Concerns\ManagesAccountAccess;
+use App\Models\Announcement;
 use App\Models\User;
 use App\Validation\OwnerRules;
 use Flux\Flux;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -28,6 +30,13 @@ new #[Title('Owner')] class extends Component {
         $this->username = $owner->username;
 
         $this->takeFlashedInvite();
+    }
+
+    /** Personal announcements: only this owner sees them. */
+    #[Computed]
+    public function announcements()
+    {
+        return Announcement::where('owner_id', $this->owner->id)->orderByDesc('announcement_date')->orderByDesc('id')->get();
     }
 
     protected function accountUser(): User
@@ -88,5 +97,14 @@ new #[Title('Owner')] class extends Component {
         </form>
 
         <x-account-access :user="$owner" :invite-url="$inviteUrl" :temporary-password="$temporaryPassword" />
+
+        <section class="flex flex-col gap-3" aria-labelledby="personal-announcements">
+            <div>
+                <h2 id="personal-announcements" class="text-[19px] font-bold ltr:tracking-[-0.3px] rtl:leading-[1.3]">{{ __('Personal announcements') }}</h2>
+                <p class="mt-1 text-[14px] text-muted">{{ __('Only this owner sees them.') }}</p>
+            </div>
+            <x-button icon="plus" :href="route('admin.owners.announcements.create', $owner)" class="w-full">{{ __('Add announcement') }}</x-button>
+            <x-announcement-list :announcements="$this->announcements" />
+        </section>
     </div>
 </div>

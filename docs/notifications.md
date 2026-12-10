@@ -8,6 +8,7 @@ and, when the owner turned them on for a device, also sent to that phone or comp
 | Event | Who | Text (owner's language) | Opens |
 |---|---|---|---|
 | Announcement created | Owners with an apartment in its building (once each) | The announcement title | The announcement |
+| Personal announcement created | That owner only | The announcement title | The announcement |
 | Expense created (not edited or deleted) | Each owner charged, once per charged apartment | `New expense: <title>, your share $x for apartment <label>` | The owner's share of the expense |
 | Last day of every month, 10:00 Beirut | Owners whose apartments owe (balance > 0); settled and credit apartments are skipped | `Your balance is $x`, listing the apartments when several owe | The apartment, or the owner home when several owe |
 
@@ -44,6 +45,10 @@ Subscriptions are stored per user and device (`push_subscriptions`); a device us
 whoever saves it last. A push answered with 404 or 410 deletes that subscription. Logging out turns the
 device's notifications off (the owner's own subscription for it is deleted, then the browser drops it), so a
 shared phone never keeps showing the previous owner's balance.
+
+An announcement with photos puts its first one in the phone notification (Android and desktop show it;
+iPhone does not). The picture is a signed link, valid 7 days, that works only while that owner may read
+the announcement.
 
 Deleting an announcement or an expense deletes its notifications (they store `announcement_id` /
 `expense_id`); deleting a user deletes theirs and their subscriptions.

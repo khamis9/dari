@@ -88,6 +88,9 @@ chmod 750 storage/app/private      # database backups live here
 
 ### 6. Nginx
 
+PHP must accept the uploads too (`public/.user.ini` sets this; PHP re-reads it every 5 minutes):
+`upload_max_filesize = 6M`, `post_max_size = 40M`.
+
 `/etc/nginx/sites-available/dari`:
 
 ```nginx
@@ -109,7 +112,7 @@ server {
     ssl_certificate     /etc/ssl/cloudflare/your-domain.pem;   # step 7
     ssl_certificate_key /etc/ssl/cloudflare/your-domain.key;
 
-    client_max_body_size 12M;   # building photos (the app allows 5 MB)
+    client_max_body_size 40M;   # photos: up to 6 of 5 MB are uploaded together
     charset utf-8;
 
     location / {
@@ -264,6 +267,11 @@ Same app, done through cPanel. Paths below use `/home/USER/dari`; replace `USER`
     rely on cPanel's own *Backup* (daily, download them) and tell your host.
 
 ---
+
+## Photos
+
+Building photos are in `storage/app/public`, announcement photos (private, served only to their readers) in
+`storage/app/private/announcements`. The database backup does not include them: copy both folders too.
 
 ## Daily database backup
 

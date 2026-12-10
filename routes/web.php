@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnouncementPhotoController;
 use App\Http\Controllers\Auth\CreatePasswordController;
 use App\Http\Controllers\Auth\SetupPasswordController;
 use App\Http\Controllers\LocaleController;
@@ -24,7 +25,13 @@ Route::middleware('throttle:20,1')->group(function () {
     Route::post('setup-password/{user}', [SetupPasswordController::class, 'store'])->name('password.setup.store');
 });
 
+// The photo of a phone notification: a signed link for one owner, as the session may have expired.
+Route::get('push-photos/{photo}/{user}', [AnnouncementPhotoController::class, 'push'])
+    ->middleware(['signed:relative', 'throttle:60,1'])->name('announcement-photos.push');
+
 Route::middleware('auth')->group(function () {
+    Route::get('announcement-photos/{photo}', [AnnouncementPhotoController::class, 'show'])->name('announcement-photos.show');
+
     // After logging in with a temporary password: required before anything else.
     Route::get('password/create', [CreatePasswordController::class, 'show'])->name('password.create');
     Route::post('password/create', [CreatePasswordController::class, 'store'])->name('password.create.store');
@@ -49,6 +56,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('announcements/{announcement}/edit', 'pages::admin.announcement-form')->name('admin.announcements.edit');
         Route::livewire('owners', 'pages::admin.owners')->name('admin.owners.index');
         Route::livewire('owners/{owner}/edit', 'pages::admin.owner-form')->name('admin.owners.edit');
+        Route::livewire('owners/{owner}/announcements/create', 'pages::admin.announcement-form')->name('admin.owners.announcements.create');
     });
 
     Route::middleware('role:owner')->prefix('my')->group(function () {

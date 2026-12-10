@@ -6,9 +6,11 @@ use App\Enums\Role;
 use App\Models\Announcement;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 
 /**
- * A new announcement, for every owner with an apartment in its building. The text is its title.
+ * A new announcement, for every owner with an apartment in its building, or for the one owner of a
+ * personal announcement. The text is its title; the phone notification shows its first photo.
  */
 class NewAnnouncement extends OwnerNotification
 {
@@ -18,7 +20,11 @@ class NewAnnouncement extends OwnerNotification
     {
         $owners = User::query()
             ->where('role', Role::Owner)
-            ->whereHas('apartments', fn ($query) => $query->where('building_id', $announcement->building_id))
+            ->when(
+                $announcement->isPersonal(),
+                fn ($query) => $query->whereKey($announcement->owner_id),
+                fn ($query) => $query->whereHas('apartments', fn ($q) => $q->where('building_id', $announcement->building_id)),
+            )
             ->get();
 
         Notification::send($owners, new self($announcement));
@@ -53,6 +59,13 @@ class NewAnnouncement extends OwnerNotification
     public function url(): string
     {
         return route('owner.announcements.show', $this->announcement, false);
+    }
+
+    protected function image(User $notifiable): ?string
+    {
+        $photo = $this->announcement->firstPhoto();
+
+        return $photo ? URL::temporarySignedRoute('announcement-photos.push', now()->addDays(7), ['photo' => $photo, 'user' => $notifiable], absolute: false) : null;
     }
 
     protected function subject(): array

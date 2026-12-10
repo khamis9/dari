@@ -29,6 +29,14 @@ class Building extends Model
     public const PHOTO_MAX_KB = 5120;
 
     /**
+     * Announcements are deleted one by one, so their photo files go too.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(fn (Building $building) => $building->announcements()->get()->each->delete());
+    }
+
+    /**
      * A building photo: a real JPEG, PNG or WebP image (type sniffed from the content, not the
      * file name; never SVG, which can carry scripts), at most 5 MB. The dimensions check makes
      * PHP actually read the image, so a renamed non-image fails.

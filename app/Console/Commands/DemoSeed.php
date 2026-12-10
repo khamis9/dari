@@ -142,6 +142,7 @@ class DemoSeed extends Command
         config(['queue.default' => 'sync']);
 
         Storage::disk('public')->deleteDirectory('buildings');
+        Storage::disk('local')->deleteDirectory('announcements');
 
         $today = Date::now(self::TZ)->startOfDay();
         $owners = [];

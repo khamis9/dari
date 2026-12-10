@@ -548,6 +548,15 @@ textarea[data-flux-control]:not([dir]) {
     }
 }
 
+/* Before / after slider: the "before" photo covers the start side, up to --p. */
+.compare-before {
+    clip-path: inset(0 calc(100% - var(--p)) 0 0);
+}
+
+[dir='rtl'] .compare-before {
+    clip-path: inset(0 0 0 calc(100% - var(--p)));
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

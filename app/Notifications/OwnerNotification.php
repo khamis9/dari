@@ -57,6 +57,12 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
         return null;
     }
 
+    /** A picture for the phone notification (platforms without pictures ignore it). */
+    protected function image(User $notifiable): ?string
+    {
+        return null;
+    }
+
     /**
      * Ids of the records it is about (stored with it), so deleting the record deletes it too.
      *
@@ -140,12 +146,12 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
         // Rendered now, in the receiver's language: whatever language the request or the queue worker is in.
         $locale = $notifiable->preferredLocale();
 
-        return Locales::with($locale, fn (): WebPushMessage => $this->pushMessage($locale));
+        return Locales::with($locale, fn (): WebPushMessage => $this->pushMessage($notifiable, $locale));
     }
 
-    private function pushMessage(string $locale): WebPushMessage
+    private function pushMessage(User $notifiable, string $locale): WebPushMessage
     {
-        return (new WebPushMessage)
+        $message = (new WebPushMessage)
             // "Dari · New expense": the app name first, in the receiver's language.
             ->title(__('notification-texts.push_title', ['app' => __(config('app.name')), 'title' => $this->pushTitle()]))
             ->body(static::render($this->params()))
@@ -157,5 +163,11 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
             ->tag((string) $this->id)
             // Tapping it marks it read, then opens the related page.
             ->data(['url' => route('owner.notifications.open', (string) $this->id, false)]);
+
+        if ($image = $this->image($notifiable)) {
+            $message->image($image);
+        }
+
+        return $message;
     }
 }

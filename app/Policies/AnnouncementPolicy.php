@@ -8,7 +8,7 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * The admin writes announcements. An owner reads those of the buildings where they own an
- * apartment; any other announcement is a 404 for them.
+ * apartment and their own personal ones; any other announcement is a 404 for them.
  */
 class AnnouncementPolicy
 {
@@ -18,7 +18,7 @@ class AnnouncementPolicy
             return Response::allow();
         }
 
-        return $user->isOwner() && $user->apartments()->where('building_id', $announcement->building_id)->exists()
+        return $user->isOwner() && Announcement::query()->visibleTo($user)->whereKey($announcement->id)->exists()
             ? Response::allow()
             : Response::denyAsNotFound();
     }

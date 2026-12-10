@@ -54,6 +54,8 @@ class User extends Authenticatable implements HasLocalePreference
     protected static function booted(): void
     {
         static::deleting(function (User $user): void {
+            // One by one, so their photo files are deleted too (the database cascade would leave them).
+            Announcement::where('owner_id', $user->id)->get()->each->delete();
             $user->notifications()->delete();
             $user->pushSubscriptions()->delete();
         });
