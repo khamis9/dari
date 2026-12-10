@@ -242,12 +242,11 @@ test('session cookies are HTTP-only and same-site; production also needs SESSION
     expect($env)->toContain('SESSION_SECURE_COOKIE=true')->toContain('APP_DEBUG=false')->toContain('APP_ENV=production');
 });
 
-test('a new password set by the admin logs the owner out of their other sessions', function () {
+test('a new setup link sent by the admin logs the owner out of their other sessions', function () {
     $this->actingAs($this->alice)->get(route('owner.home'))->assertOk();
 
     Livewire::actingAs($this->admin)->test('pages::admin.owner-form', ['owner' => $this->alice])
-        ->set('password', 'brand-new-pass')
-        ->call('setPassword')
+        ->call('sendSetupLink')
         ->assertHasNoErrors();
 
     auth()->forgetGuards();

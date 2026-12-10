@@ -7,4 +7,5 @@ return [
     'balance_due' => 'Remaining balance: :amount',
     'credit' => 'Credit: :amount',
     'paid_up' => 'Balance: :amount (fully paid)',
+    'invite' => "Hello :name,\nYour account on :app is ready. Open this link to create your password (valid for :days days, works once):\n:link\nThen log in with your phone number :phone and your password.\n:app",
 ];

@@ -5,6 +5,8 @@ use App\Models\Building;
 use App\Models\Charge;
 use App\Models\Expense;
 use App\Models\User;
+use App\Support\AccountSetup;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
@@ -202,14 +204,18 @@ test('owner passwords need only 8 characters; the admin keeps the strong rule', 
     $owner = User::factory()->owner()->create(['password' => Hash::make('old-password')]);
     $apt = apartment($this->building, '1A', 100);
 
-    $this->actingAs($this->admin);
-    Livewire::test('pages::admin.owner-form', ['owner' => $owner])
-        ->set('password', 'short12')->call('setPassword')->assertHasErrors(['password' => 'min']);
-    Livewire::test('pages::admin.owner-form', ['owner' => $owner])
-        ->set('password', 'abcdefgh')->call('setPassword')->assertHasNoErrors();
-    Livewire::test('pages::admin.apartment-form', ['apartment' => $apt])
-        ->set('ownerMode', 'new')->set('owner_name', 'Rami')->set('owner_phone', '70111222')
-        ->set('owner_password', 'abcdefgh')->call('save')->assertHasNoErrors();
+    // Creating the password from a setup link: 8 characters are enough for an owner.
+    $link = AccountSetup::newLink($owner);
+    // (APP_ENV=production turns CSRF checks back on in tests.)
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    $this->from($link)->post($link, ['password' => 'short12'])->assertSessionHasErrors('password');
+    $this->post($link, ['password' => 'abcdefgh'])->assertRedirect('/my');
+    auth()->logout();
+
+    // An admin's setup link needs the strong rule in production.
+    $other = User::factory()->admin()->create();
+    $adminLink = AccountSetup::newLink($other);
+    $this->from($adminLink)->post($adminLink, ['password' => 'abcdefgh'])->assertSessionHasErrors('password');
 
     $this->actingAs($owner->fresh());
     Livewire::test('pages::settings.security')

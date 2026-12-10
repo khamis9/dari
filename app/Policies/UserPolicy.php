@@ -24,4 +24,16 @@ class UserPolicy
 
         return $model->isOwner() ? Response::allow() : Response::denyAsNotFound();
     }
+
+    /**
+     * Admin accounts (Settings > Admins): any admin manages every admin, never through an owner id.
+     */
+    public function manageAdmin(User $user, User $model): Response
+    {
+        if (! $user->isAdmin()) {
+            return Response::deny();
+        }
+
+        return $model->isAdmin() ? Response::allow() : Response::denyAsNotFound();
+    }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\ManagesAccountAccess;
 use App\Models\User;
 use App\Validation\OwnerRules;
 use Flux\Flux;
@@ -8,12 +9,13 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Owner')] class extends Component {
+    use ManagesAccountAccess;
+
     public User $owner;
 
     public string $name = '';
     public string $phone = '';
     public string $username = '';
-    public string $password = '';
 
     public function mount(User $owner): void
     {
@@ -24,6 +26,18 @@ new #[Title('Owner')] class extends Component {
         $this->name = $owner->name;
         $this->phone = $owner->phone;
         $this->username = $owner->username;
+
+        $this->takeFlashedInvite();
+    }
+
+    protected function accountUser(): User
+    {
+        return $this->owner;
+    }
+
+    protected function authorizeAccountAccess(): void
+    {
+        $this->authorize('update', $this->owner);
     }
 
     public function save(): void
@@ -55,22 +69,6 @@ new #[Title('Owner')] class extends Component {
 
         Flux::toast(variant: 'success', text: __('Owner saved.'));
     }
-
-    /**
-     * Forgotten passwords: the manager sets a new one and tells the owner. The owner's other
-     * sessions (and "remember me" logins) end on their next request: AuthenticateSession.
-     */
-    public function setPassword(): void
-    {
-        $this->authorize('update', $this->owner);
-
-        $this->validate(['password' => OwnerRules::password()]);
-
-        $this->owner->update(['password' => $this->password]);
-        $this->reset('password');
-
-        Flux::toast(variant: 'success', text: __('New password set. Tell the owner.'));
-    }
 }; ?>
 
 <div class="leading-[normal]">
@@ -88,15 +86,6 @@ new #[Title('Owner')] class extends Component {
             <x-button type="submit" class="w-full">{{ __('Save') }}</x-button>
         </form>
 
-        <form wire:submit="setPassword" class="flex flex-col gap-4 rounded-[22px] bg-surface p-5 shadow-hairline">
-            <div>
-                <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Set new password') }}</h2>
-                <p class="mt-1 text-[14px] leading-relaxed text-muted">{{ __('If the owner forgot their password, set a new one here and give it to them.') }}</p>
-            </div>
-
-            <flux:input wire:model="password" :label="__('New password')" type="password" viewable required autocomplete="new-password" />
-
-            <x-button type="submit" class="w-full">{{ __('Set new password') }}</x-button>
-        </form>
+        <x-account-access :user="$owner" :invite-url="$inviteUrl" :temporary-password="$temporaryPassword" />
     </div>
 </div>

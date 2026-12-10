@@ -80,4 +80,11 @@ it('seeds consistent demo data through the real services', function () {
     expect($balances->filter(fn ($b) => $b < 0)->count())->toBe(1)
         ->and($balances->filter(fn ($b) => $b === 0)->count())->toBeGreaterThan(3)
         ->and($balances->filter(fn ($b) => $b > 0)->count())->toBeGreaterThan(8);
+
+    // Demo accounts are active with DEMO_PASSWORD / ADMIN_PASSWORD: no setup link, no forced change.
+    expect(User::where('password_set_at', null)->count())->toBe(0);
+    $this->post(route('login.store'), ['login' => 'georges.haddad', 'password' => 'demo-pass'])->assertRedirect('/my');
+    $this->get('/my')->assertOk();
+    auth()->logout();
+    $this->post(route('login.store'), ['login' => 'boss', 'password' => 'secret-pass'])->assertRedirect('/admin');
 });

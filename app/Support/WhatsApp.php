@@ -59,6 +59,22 @@ class WhatsApp
     }
 
     /**
+     * Invitation with the one-time link where the user creates their own password.
+     */
+    public static function inviteUrl(User $to, string $setupLink): string
+    {
+        $locale = $to->preferredLocale();
+
+        return self::link($to, __('whatsapp.invite', [
+            'name' => $to->firstName(),
+            'link' => $setupLink,
+            'days' => AccountSetup::LINK_DAYS,
+            'phone' => User::displayPhone($to->phone),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
+    /**
      * "Remaining balance: $X", "Credit: $X" or "Balance: $0.00".
      */
     public static function balanceLine(int $cents, string $locale): string

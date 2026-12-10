@@ -22,14 +22,17 @@ test('admin creates an apartment with a new owner', function () {
         ->set('ownerMode', 'new')
         ->set('owner_name', 'Rami Haddad')
         ->set('owner_phone', '+961 3 123 456')
-        ->set('owner_password', 'secret-pass')
         ->call('save')
         ->assertHasNoErrors()
-        ->assertRedirect(route('admin.buildings.show', $this->building));
+        ->assertRedirect(route('admin.owners.edit', User::firstWhere('phone', '03123456')));
 
+    // No password asked: the owner is invited and gets a setup link on their page.
     $owner = User::firstWhere('phone', '03123456');
     expect($owner->role)->toBe(Role::Owner)
-        ->and($owner->username)->toBe('owner03123456');
+        ->and($owner->username)->toBe('owner03123456')
+        ->and($owner->accountStatus())->toBe('invited')
+        ->and($owner->setup_token)->not->toBeNull()
+        ->and(session('setup_link.'.$owner->id))->toContain('/setup-password/'.$owner->id);
 
     $apt = $owner->apartments()->sole();
     expect($apt->number)->toBe('3B')
@@ -69,7 +72,6 @@ test('apartment validation: area must be > 0, label unique per building, new own
         ->set('ownerMode', 'new')
         ->set('owner_name', 'X')
         ->set('owner_phone', '03 123 456')
-        ->set('owner_password', 'secret-pass')
         ->call('save')
         ->assertHasErrors(['number', 'area', 'owner_phone']);
 });
@@ -121,23 +123,6 @@ test('admin edits an owner; an empty username is generated from the phone', func
         ->set('username', '12345')
         ->call('save')
         ->assertHasErrors(['username']);
-});
-
-test('admin resets an owner password and the owner can log in with it', function () {
-    $owner = User::factory()->owner()->create(['phone' => '03123456']);
-
-    $this->actingAs($this->admin);
-    Livewire::test('pages::admin.owner-form', ['owner' => $owner])
-        ->set('password', 'brand-new-pass')
-        ->call('setPassword')
-        ->assertHasNoErrors()
-        ->assertSet('password', '');
-
-    auth()->logout();
-
-    $this->post(route('login.store'), ['login' => '03 123 456', 'password' => 'brand-new-pass'])
-        ->assertRedirect('/my');
-    $this->assertAuthenticatedAs($owner);
 });
 
 test('owners get 403 on apartment and owner admin pages', function () {

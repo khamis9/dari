@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Support\Locales;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,11 +28,15 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property string|null $locale
  * @property string $password
  * @property string|null $remember_token
+ * @property string|null $setup_token
+ * @property bool $must_change_password
+ * @property CarbonImmutable|null $password_set_at
+ * @property CarbonImmutable|null $deactivated_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'username', 'phone', 'email', 'locale', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'setup_token'])]
 class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
@@ -65,6 +70,9 @@ class User extends Authenticatable implements HasLocalePreference
             'role' => Role::class,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
+            'password_set_at' => 'datetime',
+            'deactivated_at' => 'datetime',
         ];
     }
 
@@ -195,6 +203,23 @@ class User extends Authenticatable implements HasLocalePreference
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;
+    }
+
+    public function isDeactivated(): bool
+    {
+        return $this->deactivated_at !== null;
+    }
+
+    /**
+     * invited (has not created a password yet), active, or deactivated.
+     */
+    public function accountStatus(): string
+    {
+        return match (true) {
+            $this->isDeactivated() => 'deactivated',
+            $this->password_set_at === null => 'invited',
+            default => 'active',
+        };
     }
 
     public function isOwner(): bool

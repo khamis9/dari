@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\CreatePasswordController;
+use App\Http\Controllers\Auth\SetupPasswordController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\OpenNotificationController;
@@ -16,7 +18,17 @@ Route::get('manifest.webmanifest', ManifestController::class)->name('manifest');
 // Language switch: works for guests (session) and logged-in users (saved on the user).
 Route::post('locale', LocaleController::class)->name('locale.update');
 
+// One-time setup link sent on WhatsApp (signed, single-use, 7 days): "Create your password".
+Route::middleware('throttle:20,1')->group(function () {
+    Route::get('setup-password/{user}', [SetupPasswordController::class, 'show'])->name('password.setup');
+    Route::post('setup-password/{user}', [SetupPasswordController::class, 'store'])->name('password.setup.store');
+});
+
 Route::middleware('auth')->group(function () {
+    // After logging in with a temporary password: required before anything else.
+    Route::get('password/create', [CreatePasswordController::class, 'show'])->name('password.create');
+    Route::post('password/create', [CreatePasswordController::class, 'store'])->name('password.create.store');
+
     // Kept because the starter kit links to it: send everyone to their own home.
     Route::get('dashboard', fn () => redirect()->to(Auth::user()->homePath()))->name('dashboard');
 

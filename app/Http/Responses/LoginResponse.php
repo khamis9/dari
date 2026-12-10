@@ -23,7 +23,10 @@ class LoginResponse implements LoginResponseContract
             return new JsonResponse(['two_factor' => false]);
         }
 
-        return redirect()->to($request->user()->homePath());
+        // Logged in with a temporary password: create your own first.
+        return $request->user()->must_change_password
+            ? redirect()->route('password.create')
+            : redirect()->to($request->user()->homePath());
     }
 
     /**

@@ -9,7 +9,7 @@
         'label' => __('Settings'),
         'icon' => 'settings',
         'href' => route('profile.edit'),
-        'active' => request()->routeIs('profile.edit', 'security.edit', 'appearance.edit'),
+        'active' => request()->routeIs('profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*'),
     ];
 
     if (auth()->user()->isOwner()) {

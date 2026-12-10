@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -19,7 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
 
-        $middleware->web(append: [SetLocale::class]);
+        // Deactivated accounts are logged out; a temporary password must be replaced before anything else.
+        $middleware->web(append: [SetLocale::class, EnsureAccountIsUsable::class]);
 
         // A password change (by the user, or by the admin for an owner) ends that user's other sessions
         // and "remember me" logins.

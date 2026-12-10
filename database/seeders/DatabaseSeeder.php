@@ -47,6 +47,7 @@ class DatabaseSeeder extends Seeder
 
         if (! $admin->exists) {
             $admin->password = $config['password'];
+            $admin->password_set_at = now();
         }
 
         $admin->save();

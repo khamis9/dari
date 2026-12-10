@@ -47,7 +47,8 @@ class FortifyServiceProvider extends ServiceProvider
             // whether a phone number or username has an account.
             $valid = Hash::check((string) $request->input('password'), $user !== null ? $user->password : self::dummyHash());
 
-            return $user && $valid ? $user : null;
+            // A deactivated admin cannot log in (same answer as a wrong password).
+            return $user && $valid && ! $user->isDeactivated() ? $user : null;
         });
     }
 

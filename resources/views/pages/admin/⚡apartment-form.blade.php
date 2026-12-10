@@ -5,8 +5,10 @@ use App\Enums\Role;
 use App\Models\Apartment;
 use App\Models\Building;
 use App\Models\User;
+use App\Support\AccountSetup;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -25,7 +27,6 @@ new #[Title('Apartment')] class extends Component {
     public string $owner_id = '';
     public string $owner_name = '';
     public string $owner_phone = '';
-    public string $owner_password = '';
 
     public bool $deleteBlocked = false;
 
@@ -74,7 +75,6 @@ new #[Title('Apartment')] class extends Component {
         if ($this->ownerMode === 'new') {
             $rules['owner_name'] = ['required', 'string', 'max:255'];
             $rules['owner_phone'] = OwnerRules::phone();
-            $rules['owner_password'] = OwnerRules::password();
         } else {
             $rules['owner_id'] = ['required', Rule::exists('users', 'id')->where('role', Role::Owner->value)];
         }
@@ -86,20 +86,22 @@ new #[Title('Apartment')] class extends Component {
             'owner_id' => __('Owner'),
             'owner_name' => __('Name'),
             'owner_phone' => __('Phone'),
-            'owner_password' => __('Password'),
         ]);
 
-        $apartment = DB::transaction(function () {
+        $newOwner = null;
+
+        $apartment = DB::transaction(function () use (&$newOwner) {
             if ($this->ownerMode === 'new') {
-                $owner = new User([
+                // No password: the owner creates their own from the setup link sent on WhatsApp.
+                $newOwner = new User([
                     'name' => trim($this->owner_name),
                     'phone' => $this->owner_phone,
                     'username' => User::uniqueUsernameFromPhone($this->owner_phone),
-                    'password' => $this->owner_password,
+                    'password' => Str::random(64),
                 ]);
-                $owner->role = Role::Owner;
-                $owner->save();
-                $ownerId = $owner->id;
+                $newOwner->role = Role::Owner;
+                $newOwner->save();
+                $ownerId = $newOwner->id;
             } else {
                 $ownerId = (int) $this->owner_id;
             }
@@ -114,6 +116,15 @@ new #[Title('Apartment')] class extends Component {
 
             return $apartment;
         });
+
+        // A new owner: their page, with "Send invite on WhatsApp" ready.
+        if ($newOwner !== null) {
+            session()->flash('setup_link.'.$newOwner->id, AccountSetup::newLink($newOwner));
+
+            $this->redirectRoute('admin.owners.edit', $newOwner, navigate: true);
+
+            return;
+        }
 
         $this->apartment
             ? $this->redirectRoute('admin.apartments.show', $apartment, navigate: true)
@@ -178,8 +189,7 @@ new #[Title('Apartment')] class extends Component {
                 @else
                     <flux:input wire:model="owner_name" :label="__('Name')" required autocomplete="off" />
                     <flux:input wire:model="owner_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off" />
-                    <flux:input wire:model="owner_password" :label="__('Password')" type="password" viewable required autocomplete="new-password"
-                                :description="__('The owner logs in with this phone number and password.')" />
+                    <p class="text-[13.5px] leading-relaxed text-muted">{{ __('After saving, send the owner an invite on WhatsApp to create their own password.') }}</p>
                 @endif
             </flux:fieldset>
 

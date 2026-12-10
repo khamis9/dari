@@ -81,6 +81,12 @@
         @case('close')
             <path d="M6 6l12 12M18 6L6 18"/>
             @break
+        @case('key')
+            <circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3M16.5 6.5l3 3M14 9l2 2"/>
+            @break
+        @case('ban')
+            <circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>
+            @break
         @case('logout')
             <path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14"/><path d="M16 8l4 4-4 4M20 12H10"/>
             @break

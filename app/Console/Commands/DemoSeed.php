@@ -167,7 +167,8 @@ class DemoSeed extends Command
                                 'locale' => $isDemo ? 'en' : null,
                                 'password' => $password,
                             ]);
-                            $owner->forceFill(['role' => Role::Owner])->save();
+                            // Active accounts with DEMO_PASSWORD: no setup link needed on the demo.
+                            $owner->forceFill(['role' => Role::Owner, 'password_set_at' => now()])->save();
                             $owners[$ownerName] = $owner;
                             $demoOwner = $isDemo ? $owner : $demoOwner;
                         }

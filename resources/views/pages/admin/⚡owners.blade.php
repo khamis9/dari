@@ -34,7 +34,10 @@ new #[Title('Owners')] class extends Component {
                     <a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate class="pressable flex items-center gap-3 py-3">
                         <span class="flex size-[46px] shrink-0 items-center justify-center rounded-full bg-border text-[16px] font-bold" aria-hidden="true">{{ $owner->initial() }}</span>
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-[15px] font-semibold"><bdi>{{ $owner->name }}</bdi></p>
+                            <div class="flex items-center gap-2">
+                                <p class="min-w-0 truncate text-[15px] font-semibold"><bdi>{{ $owner->name }}</bdi></p>
+                                <x-account-status :user="$owner" />
+                            </div>
                             <p class="mt-0.5 text-[13px] text-muted"><bdi dir="ltr">{{ \App\Models\User::displayPhone($owner->phone) }}</bdi></p>
                             @if ($owner->apartments->isEmpty())
                                 <p class="mt-1 text-[12.5px] text-muted">{{ __('No apartments') }}</p>
