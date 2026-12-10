@@ -32,19 +32,19 @@ new #[Title('Buildings')] class extends Component {
 
     {{-- Summary card: black, the logo as a watermark cut off by the top end corner. --}}
     <section class="relative isolate overflow-hidden rounded-[22px] bg-ink p-5 text-on-ink ring-1 ring-ink-edge" aria-labelledby="summary-outstanding" data-test="summary">
-        <img src="/brand/luc-mark-on-dark.png" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[22px] -top-[26px] -z-10 h-auto w-32 opacity-45 select-none">
+        <img src="/brand/dari/dari-mark-white.svg" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[22px] -top-[16px] -z-10 h-auto w-32 opacity-45 select-none">
         <p id="summary-outstanding" class="text-[13px] font-medium text-on-ink-muted">{{ __('Outstanding across buildings') }}</p>
         <p class="mt-1.5 font-latin text-[36px] font-extrabold tracking-[-1px]">
             <x-amount :cents="$summary->outstandingCents" cents-class="text-[22px] text-on-ink-muted" />
         </p>
-        <div class="mt-4 grid grid-cols-2 gap-3 border-t border-yellow/30 pt-3.5">
+        <div class="mt-4 grid grid-cols-2 gap-3 border-t border-gold/30 pt-3.5">
             <div>
                 <p class="text-[12px] text-on-ink-muted">{{ __('Collected in :month', ['month' => $summary->month->translatedFormat('F')]) }}</p>
-                <p class="mt-0.5 font-latin text-[17px] font-bold text-yellow"><bdi dir="ltr">{{ \App\Support\Money::format($summary->collectedThisMonthCents) }}</bdi></p>
+                <p class="mt-0.5 font-latin text-[17px] font-bold text-gold"><bdi dir="ltr">{{ \App\Support\Money::format($summary->collectedThisMonthCents) }}</bdi></p>
             </div>
             <div>
                 <p class="text-[12px] text-on-ink-muted">{{ __('Apartments owing') }}</p>
-                <p class="mt-0.5 text-[17px] font-bold text-yellow">{{ __(':owing of :total', ['owing' => $summary->apartmentsOwing, 'total' => $summary->apartmentsTotal]) }}</p>
+                <p class="mt-0.5 text-[17px] font-bold text-gold">{{ __(':owing of :total', ['owing' => $summary->apartmentsOwing, 'total' => $summary->apartmentsTotal]) }}</p>
             </div>
         </div>
     </section>

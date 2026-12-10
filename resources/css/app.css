@@ -36,14 +36,14 @@
     --color-on-ink: #ffffff;
     --color-on-ink-muted: #b8b8b8;
 
-    /* Black buttons: text white, icon yellow. */
+    /* Black buttons: text white, icon gold. */
     --color-btn: var(--btn);
     --color-btn-hover: var(--btn-hover);
     --color-btn-fg: var(--btn-fg);
 
-    --color-yellow: #fbd007;
-    --color-yellow-tint: var(--yellow-tint);
-    --color-yellow-text: var(--yellow-text);
+    --color-gold: #c39a35;
+    --color-gold-tint: var(--gold-tint);
+    --color-gold-text: var(--gold-text);
 
     /* Balance status: always with an icon, never colour alone. */
     --color-owes: var(--owes);
@@ -100,8 +100,8 @@
     --btn-hover: #2b2b2b;
     --btn-fg: #ffffff;
 
-    --yellow-tint: #fff4c2;
-    --yellow-text: #6b5600;
+    --gold-tint: #f7efdb;
+    --gold-text: #6b5416;
 
     --owes: #b42318;
     --owes-tint: #fef3f2;
@@ -152,15 +152,15 @@
     --btn-hover: #343434;
     --btn-fg: #f2f2f2;
 
-    --yellow-tint: #2b2509;
-    --yellow-text: #fbd007;
+    --gold-tint: #2a2312;
+    --gold-text: #c39a35;
 
     --owes: #f97066;
     --owes-tint: #3a1512;
     --ok: #47cd89;
     --ok-tint: #0b2e1f;
 
-    --focus: #fbd007;
+    --focus: #c39a35;
 
     /* Flux resets its accent to white in dark mode: keep it on the black-button colours. */
     --color-accent: var(--btn);
@@ -230,7 +230,7 @@ html:lang(ar) {
     }
 
     ::selection {
-        background-color: color-mix(in oklab, var(--color-yellow) 45%, transparent);
+        background-color: color-mix(in oklab, var(--color-gold) 45%, transparent);
         color: #111111;
     }
 
@@ -311,7 +311,7 @@ html:lang(ar) {
     color: var(--fg);
 }
 
-/* Inputs: 48px, rounded 12px, border on the surface, ink focus ring (yellow in dark). */
+/* Inputs: 48px, rounded 12px, border on the surface, ink focus ring (gold in dark). */
 input[data-flux-control],
 textarea[data-flux-control],
 select[data-flux-control],
@@ -393,8 +393,8 @@ textarea[data-flux-control]:not([dir]) {
 }
 
 /*
- * Toasts ("Owner saved."): a thick-glass pill, ink text, the success check ink in light and yellow in dark
- * (never yellow on white), radius 16. Flux draws them its own way: everything is restated here.
+ * Toasts ("Owner saved."): a thick-glass pill, ink text, the success check ink in light and gold in dark
+ * (never gold on white), radius 16. Flux draws them its own way: everything is restated here.
  */
 [data-flux-toast-dialog] > div {
     background-color: var(--glass-thick);
@@ -418,7 +418,7 @@ textarea[data-flux-control]:not([dir]) {
 }
 
 .dark [data-flux-toast-dialog] > div svg {
-    color: var(--color-yellow);
+    color: var(--color-gold);
 }
 
 [data-flux-toast-dialog] ui-close button {
@@ -494,7 +494,7 @@ textarea[data-flux-control]:not([dir]) {
     --color-segment: var(--segment);
 }
 
-/* Segmented control: the design's track, the selected option a black pill with yellow text. */
+/* Segmented control: the design's track, the selected option a black pill with gold text. */
 [data-flux-radio-group-segmented] {
     background-color: var(--segment);
     border-radius: 14px;
@@ -511,13 +511,13 @@ textarea[data-flux-control]:not([dir]) {
 
 [data-flux-radio-segmented][data-checked] {
     background-color: var(--ink);
-    color: var(--color-yellow);
+    color: var(--color-gold);
     font-weight: 700;
     box-shadow: none;
 }
 
 [data-flux-radio-segmented][data-checked] svg {
-    color: var(--color-yellow);
+    color: var(--color-gold);
 }
 
 [data-flux-badge] {

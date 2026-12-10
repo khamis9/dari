@@ -13,7 +13,7 @@
          x-show="state !== 'hidden'" x-cloak data-test="push-prompt"
          {{ $attributes->class('flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 leading-[normal] shadow-hairline') }}>
         <div class="flex items-start gap-3">
-            <span class="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-yellow-tint text-yellow-text" aria-hidden="true">
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-gold-tint text-gold-text" aria-hidden="true">
                 <x-icon name="bell" />
             </span>
             <div class="min-w-0">

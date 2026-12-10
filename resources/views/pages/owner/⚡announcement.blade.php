@@ -21,7 +21,7 @@ new #[Title('Announcement')] class extends Component {
 
     <article class="flex flex-col gap-[18px] pt-1">
         <header class="flex items-center gap-3.5">
-            <span class="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-yellow-tint text-yellow-text" aria-hidden="true">
+            <span class="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-gold-tint text-gold-text" aria-hidden="true">
                 <x-icon name="megaphone" :size="26" :stroke="1.8" />
             </span>
             <div class="min-w-0">

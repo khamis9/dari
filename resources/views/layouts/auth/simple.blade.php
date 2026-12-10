@@ -11,10 +11,10 @@
             </div>
 
             <div class="flex w-full max-w-sm flex-col items-center gap-7">
-                {{-- The client's full logo (English and Arabic name) above the form, not a link: dark text in light mode, white text in dark mode, same box. --}}
-                <div class="h-[156px] w-56">
-                    <img src="/brand/luc-logo-full.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="822" height="569" class="size-full object-contain dark:hidden">
-                    <img src="/brand/luc-logo-full-on-dark.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="823" height="576" class="hidden size-full object-contain dark:block">
+                {{-- The full Dari logo (English and Arabic name, "by Lebanese United Company") above the form, not a link: dark text in light mode, white text in dark mode, same box. --}}
+                <div class="h-[97px] w-[280px]">
+                    <img src="/brand/dari/dari-logo-full.svg" alt="{{ __(':app property management, by Lebanese United Company', ['app' => __(config('app.name'))]) }}" width="1260" height="436" class="size-full object-contain dark:hidden">
+                    <img src="/brand/dari/dari-logo-full-on-dark.svg" alt="{{ __(':app property management, by Lebanese United Company', ['app' => __(config('app.name'))]) }}" width="1260" height="436" class="hidden size-full object-contain dark:block">
                 </div>
 
                 <div class="flex w-full flex-col gap-6 rounded-[22px] bg-surface px-5 py-6 shadow-raised">

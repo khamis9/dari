@@ -88,10 +88,10 @@ new #[Title('Building')] class extends Component {
 
                 {{--
                     The native file input shows browser text ("Choose file") that is not translated, so it is hidden
-                    behind a labelled button: a small black button (yellow icon) like "Add" on the home screen.
+                    behind a labelled button: a small black button (gold icon) like "Add" on the home screen.
                 --}}
                 <label class="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 justify-self-start rounded-xl bg-btn px-4 text-sm font-semibold whitespace-nowrap text-btn-fg transition-[background-color,transform] duration-150 select-none hover:bg-btn-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus) active:translate-y-px">
-                    <x-icon name="photo" :size="16" class="text-yellow" />
+                    <x-icon name="photo" :size="16" class="text-gold" />
                     <span wire:loading.remove wire:target="photo">
                         {{ ($photo || $building?->photo_path) ? __('Change photo') : __('Choose photo') }}
                     </span>

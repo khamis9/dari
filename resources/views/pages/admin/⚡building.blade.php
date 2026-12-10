@@ -121,7 +121,7 @@ new #[Title('Building')] class extends Component {
             <div class="absolute inset-x-[18px] bottom-4 text-[#FFFFFF]">
                 <h1 class="text-[26px] leading-[1.15] font-extrabold wrap-anywhere ltr:tracking-[-0.6px] rtl:font-bold rtl:leading-[1.3]" dir="auto">{{ $building->name }}</h1>
                 @if ($building->address)
-                    <p class="mt-1 flex items-center gap-[5px] text-[13.5px] text-[#FFF4C2]">
+                    <p class="mt-1 flex items-center gap-[5px] text-[13.5px] text-[#F7EFDB]">
                         <x-icon name="pin" :size="14" />
                         <span class="min-w-0 truncate"><bdi>{{ $building->address }}</bdi></span>
                     </p>
@@ -154,13 +154,13 @@ new #[Title('Building')] class extends Component {
         <section class="grid grid-cols-2 gap-2.5">
             {{-- Expenses are split by area: there is nothing to split until the building has apartments. --}}
             @if ($this->apartments->isNotEmpty())
-                <x-button variant="yellow" icon="receipt" class="h-[50px]!" :href="route('admin.expenses.create', $building)">{{ __('Add expense') }}</x-button>
+                <x-button variant="gold" icon="receipt" class="h-[50px]!" :href="route('admin.expenses.create', $building)">{{ __('Add expense') }}</x-button>
             @endif
             <x-button icon="plus" :href="route('admin.apartments.create', $building)" aria-label="{{ __('Add apartment') }}"
                       :class="$this->apartments->isEmpty() ? 'col-span-2 h-[50px]!' : 'h-[50px]!'">{{ __('Apartment (add button)') }}</x-button>
         </section>
 
-        {{-- Segmented tabs: the active one a black pill with yellow text. --}}
+        {{-- Segmented tabs: the active one a black pill with gold text. --}}
         <div role="tablist" aria-label="{{ __('Sections') }}" class="grid grid-cols-4 gap-0.5 rounded-[14px] bg-segment p-1"
              x-on:keydown.arrow-right.prevent="move(1)" x-on:keydown.arrow-left.prevent="move(-1)">
             @foreach ($tabs as $key => $label)
@@ -168,7 +168,7 @@ new #[Title('Building')] class extends Component {
                         aria-selected="{{ $tab === $key ? 'true' : 'false' }}" tabindex="{{ $tab === $key ? '0' : '-1' }}"
                         x-bind:aria-selected="tab === '{{ $key }}'" x-bind:tabindex="tab === '{{ $key }}' ? 0 : -1"
                         x-on:click="select('{{ $key }}')"
-                        class="h-10 truncate rounded-[11px] px-1 text-[13px] font-semibold text-muted transition-colors aria-selected:bg-ink aria-selected:font-bold aria-selected:text-yellow">
+                        class="h-10 truncate rounded-[11px] px-1 text-[13px] font-semibold text-muted transition-colors aria-selected:bg-ink aria-selected:font-bold aria-selected:text-gold">
                     {{ $label }}
                 </button>
             @endforeach

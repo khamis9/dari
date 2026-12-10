@@ -26,6 +26,7 @@ use NotificationChannels\WebPush\WebPushChannel;
 const LRM = "\u{200E}";
 
 beforeEach(function () {
+    config(['app.name' => 'Dari']);
     config(['webpush.vapid.public_key' => 'test-public-key', 'webpush.vapid.private_key' => 'test-private-key']);
 
     // The admin works in English; the owner reads Arabic.
@@ -77,7 +78,7 @@ test('an expense added by an English admin reaches the Arabic owner in Arabic: s
 
     // Pushed in Arabic, tagged Arabic and right-to-left.
     expect($this->pushed)->toHaveCount(1)
-        ->and($this->pushed[0])->toMatchArray(['title' => 'مصروف جديد', 'body' => $expected, 'lang' => 'ar', 'dir' => 'rtl']);
+        ->and($this->pushed[0])->toMatchArray(['title' => 'داري · مصروف جديد', 'body' => $expected, 'lang' => 'ar', 'dir' => 'rtl']);
 
     // Listed in Arabic for the Arabic owner.
     $this->actingAs($this->owner)->get(route('owner.notifications.index'))->assertSee($expected);
@@ -90,7 +91,7 @@ test('an announcement added by an English admin pushes the Arabic title to the A
         ->set('title', 'قطع المياه')->set('body', 'x')
         ->call('save')->assertHasNoErrors();
 
-    expect($this->pushed[0])->toMatchArray(['title' => 'إعلان جديد', 'body' => 'قطع المياه', 'lang' => 'ar', 'dir' => 'rtl'])
+    expect($this->pushed[0])->toMatchArray(['title' => 'داري · إعلان جديد', 'body' => 'قطع المياه', 'lang' => 'ar', 'dir' => 'rtl'])
         ->and($this->owner->notifications()->sole()->data['params'])->toBe(['title' => 'قطع المياه']);
 });
 
@@ -102,7 +103,7 @@ test('the monthly reminder is Arabic for an Arabic owner even when run in Englis
     $this->artisan('notifications:monthly-reminder')->assertSuccessful();
 
     expect(app()->getLocale())->toBe('en')
-        ->and($this->pushed[0])->toMatchArray(['title' => 'تذكير شهري', 'body' => 'رصيدك المستحق '.LRM.'$100.00', 'lang' => 'ar', 'dir' => 'rtl'])
+        ->and($this->pushed[0])->toMatchArray(['title' => 'داري · تذكير شهري', 'body' => 'رصيدك المستحق '.LRM.'$100.00', 'lang' => 'ar', 'dir' => 'rtl'])
         ->and(listText($this->owner, 'ar'))->toBe('رصيدك المستحق '.LRM.'$100.00');
 });
 
@@ -111,7 +112,7 @@ test('an owner with no saved language gets Arabic notifications', function () {
 
     NewAnnouncement::sendFor(Announcement::create(['building_id' => $this->building->id, 'title' => 'x', 'body' => 'x', 'announcement_date' => '2026-12-09']));
 
-    expect($this->pushed[0])->toMatchArray(['title' => 'إعلان جديد', 'lang' => 'ar']);
+    expect($this->pushed[0])->toMatchArray(['title' => 'داري · إعلان جديد', 'lang' => 'ar']);
 });
 
 test('switching language translates the whole notifications list, old notifications included', function () {

@@ -18,7 +18,7 @@
             <a href="{{ $href }}" wire:navigate @if ($key === $current) aria-current="page" @endif
                @class([
                    'flex h-10 min-w-0 flex-1 items-center justify-center rounded-[11px] px-2 text-[14px] transition-colors',
-                   'bg-ink font-bold text-yellow' => $key === $current,
+                   'bg-ink font-bold text-gold' => $key === $current,
                    'font-semibold text-muted hover:text-fg' => $key !== $current,
                ])><span class="truncate">{{ $label }}</span></a>
         @endforeach

@@ -131,7 +131,7 @@ new #[Title('Payment')] class extends Component {
             <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" />
 
             <div class="flex items-center gap-2 pt-1">
-                <x-button type="submit" variant="yellow" class="flex-1">{{ __('Save') }}</x-button>
+                <x-button type="submit" variant="gold" class="flex-1">{{ __('Save') }}</x-button>
                 <x-button variant="link" :href="route('admin.apartments.show', $apartment)">{{ __('Cancel') }}</x-button>
             </div>
         </form>

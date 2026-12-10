@@ -1,4 +1,4 @@
-# Deploying Darna
+# Deploying Dari
 
 Two ways to put the app online: **(A)** a VPS with Nginx, PHP and MySQL, or **(B)** shared hosting with
 cPanel. Both end behind **Cloudflare** with SSL set to **Full (strict)**. Do the steps in order.
@@ -35,18 +35,18 @@ sudo apt install -y nginx mysql-server unzip git \
 sudo mysql
 ```
 ```sql
-CREATE DATABASE darna CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'darna'@'localhost' IDENTIFIED BY 'a-long-random-password';
-GRANT ALL PRIVILEGES ON darna.* TO 'darna'@'localhost';
+CREATE DATABASE dari CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'dari'@'localhost' IDENTIFIED BY 'a-long-random-password';
+GRANT ALL PRIVILEGES ON dari.* TO 'dari'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
 ### 3. Code
 
 ```bash
-sudo mkdir -p /var/www/darna && sudo chown $USER:www-data /var/www/darna
-git clone <repository-url> /var/www/darna
-cd /var/www/darna
+sudo mkdir -p /var/www/dari && sudo chown $USER:www-data /var/www/dari
+git clone <repository-url> /var/www/dari
+cd /var/www/dari
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build          # or build on your computer and upload public/build
 cp .env.example .env
@@ -77,7 +77,7 @@ php artisan optimize            # caches config, routes, views and events
 The web server (`www-data`) writes only to `storage/` and `bootstrap/cache/`; `.env` is readable by it and nobody else.
 
 ```bash
-cd /var/www/darna
+cd /var/www/dari
 sudo chown -R $USER:www-data .
 find . -type d -exec chmod 755 {} \;
 find . -type f -exec chmod 644 {} \;
@@ -88,7 +88,7 @@ chmod 750 storage/app/private      # database backups live here
 
 ### 6. Nginx
 
-`/etc/nginx/sites-available/darna`:
+`/etc/nginx/sites-available/dari`:
 
 ```nginx
 server {
@@ -103,7 +103,7 @@ server {
     listen [::]:443 ssl;
     http2 on;
     server_name your-domain;
-    root /var/www/darna/public;
+    root /var/www/dari/public;
     index index.php;
 
     ssl_certificate     /etc/ssl/cloudflare/your-domain.pem;   # step 7
@@ -134,7 +134,7 @@ server {
 ```
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/darna /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/dari /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
@@ -164,7 +164,7 @@ Everything scheduled (Web Push queue, monthly balance reminder, daily backup) ru
 `crontab -e` as the user that owns the files:
 
 ```
-* * * * * cd /var/www/darna && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /var/www/dari && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Check it: `php artisan schedule:list` shows `backup:database` (03:00), `notifications:monthly-reminder`
@@ -214,13 +214,13 @@ Without keys the app still works; notifications stay in the app only. More in `d
 
 ## B. Shared hosting with cPanel
 
-Same app, done through cPanel. Paths below use `/home/USER/darna`; replace `USER`.
+Same app, done through cPanel. Paths below use `/home/USER/dari`; replace `USER`.
 
 1. **PHP version**: cPanel → *MultiPHP Manager* (or *Select PHP Version*): set the domain to **PHP 8.4**.
    In *Select PHP Version → Extensions* make sure pdo_mysql, mbstring, curl, openssl, fileinfo, xml (dom), and gmp
    or bcmath are ticked.
 2. **Database**: *MySQL Databases*: create a database and a user, add the user with **All Privileges**.
-   Note the full names (cPanel prefixes them: `USER_darna`).
+   Note the full names (cPanel prefixes them: `USER_dari`).
 3. **Build on your computer** (shared hosts rarely have Node, often not Composer either), with PHP 8.4:
    ```bash
    composer install --no-dev --optimize-autoloader
@@ -228,16 +228,16 @@ Same app, done through cPanel. Paths below use `/home/USER/darna`; replace `USER
    ```
    Zip the project **including** `vendor/` and `public/build/`, **without** `node_modules/`, `.env`, `.git/`
    and `database/database.sqlite`.
-4. **Upload**: *File Manager*: upload the zip to `/home/USER/` and extract it to `/home/USER/darna`.
+4. **Upload**: *File Manager*: upload the zip to `/home/USER/` and extract it to `/home/USER/dari`.
    The app must be **outside** `public_html`; only its `public/` folder is served.
-5. **Point the domain at `public/`**: *Domains* → your domain → *Manage* → Document Root `darna/public`.
+5. **Point the domain at `public/`**: *Domains* → your domain → *Manage* → Document Root `dari/public`.
    If the main domain's root cannot be changed: rename `public_html` to `public_html_old`, then in *Terminal*:
-   `ln -s /home/USER/darna/public /home/USER/public_html`.
+   `ln -s /home/USER/dari/public /home/USER/public_html`.
 6. **`.env`**: in File Manager copy `.env.example` to `.env` and edit it as in A.4 (DB names with the cPanel prefix,
    `DB_HOST=localhost`). Set its permissions to `600`.
 7. **Commands**: cPanel → *Terminal* (or SSH):
    ```bash
-   cd ~/darna
+   cd ~/dari
    php artisan key:generate
    php artisan migrate --force
    php artisan storage:link
@@ -246,12 +246,12 @@ Same app, done through cPanel. Paths below use `/home/USER/darna`; replace `USER
    php artisan optimize
    ```
    If `php` is not PHP 8.4 there, use the full path, e.g. `/opt/cpanel/ea-php84/root/usr/bin/php`.
-   If `storage:link` fails (symlinks disabled): `ln -s ~/darna/storage/app/public ~/darna/public/storage`.
+   If `storage:link` fails (symlinks disabled): `ln -s ~/dari/storage/app/public ~/dari/public/storage`.
 8. **Permissions**: on cPanel PHP runs as your own user: folders `755`, files `644`, `.env` `600`,
    `storage/app/private` `700`. Nothing needs 777.
 9. **Cron**: *Cron Jobs* → *Add New Cron Job*, Common Settings *Once Per Minute*, command:
    ```
-   cd /home/USER/darna && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+   cd /home/USER/dari && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
    ```
    (use the PHP 8.4 path from step 7 if `/usr/local/bin/php` is another version).
 10. **SSL and Cloudflare**: first let cPanel issue a certificate (*SSL/TLS Status* → *Run AutoSSL*) while the DNS
@@ -274,19 +274,19 @@ Backups older than `BACKUP_KEEP_DAYS` (14) are deleted. They are never served ov
 **Keep copies off the server**: a backup on the same disk does not survive losing the server. At least weekly,
 download the newest file (SFTP, or cPanel File Manager), or pull them from another machine:
 ```bash
-rsync -a user@server:/var/www/darna/storage/app/private/backups/ ~/darna-backups/
+rsync -a user@server:/var/www/dari/storage/app/private/backups/ ~/dari-backups/
 ```
 
 **Restore** (into an empty database, or after `php artisan down`):
 ```bash
-gunzip < backup-2026-12-08-030000.sql.gz | mysql -u darna -p darna
+gunzip < backup-2026-12-08-030000.sql.gz | mysql -u dari -p dari
 php artisan optimize:clear && php artisan up
 ```
 
 ## Updating the app later
 
 ```bash
-cd /var/www/darna                      # ~/darna on cPanel
+cd /var/www/dari                      # ~/dari on cPanel
 php artisan down --retry=60            # visitors see the "Back soon" page
 php artisan backup:database            # a fresh backup before migrating
 git pull                               # cPanel: upload and extract the new zip over the old files (keep .env and storage/)

@@ -6,7 +6,7 @@
 
 <header {{ $attributes->class('glass sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--glass-edge)] px-5 pt-[max(14px,env(safe-area-inset-top))] pb-3.5 leading-[normal] lg:px-8') }}>
     <a href="{{ $user->homePath() }}" wire:navigate class="flex min-w-0 items-center gap-2.5 rounded-xl">
-        <x-app-logo class="h-[38px] w-[34px]" />
+        <x-app-logo class="h-[31px] w-11" />
         <span class="truncate text-base font-bold ltr:tracking-[-0.2px]">{{ __(config('app.name')) }}</span>
     </a>
 

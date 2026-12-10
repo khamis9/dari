@@ -3,13 +3,13 @@
 use App\Models\User;
 
 test('manifest is served with name, start url, theme color and icons', function () {
-    config(['app.name' => 'Darna']);
+    config(['app.name' => 'Dari']);
 
     $response = $this->get('/manifest.webmanifest')
         ->assertOk()
         ->assertHeader('Content-Type', 'application/manifest+json')
         ->assertJson([
-            'name' => 'Darna',
+            'name' => 'Dari',
             'start_url' => '/',
             'display' => 'standalone',
             'theme_color' => '#111111',
@@ -22,11 +22,11 @@ test('manifest is served with name, start url, theme color and icons', function 
 });
 
 test('manifest name is Arabic in Arabic', function () {
-    config(['app.name' => 'Darna']);
+    config(['app.name' => 'Dari']);
 
     $this->withSession(['locale' => 'ar'])
         ->get('/manifest.webmanifest')
-        ->assertJson(['name' => 'دارنا', 'dir' => 'rtl', 'lang' => 'ar']);
+        ->assertJson(['name' => 'داري', 'dir' => 'rtl', 'lang' => 'ar']);
 });
 
 test('pages link the manifest, icons and iOS meta tags', function () {

@@ -145,7 +145,7 @@ new #[Title('Apartment')] class extends Component {
                 </x-status-chip>
             </div>
 
-            <x-button variant="yellow" size="lg" icon="cash" :href="route('admin.payments.create', $apartment)">{{ __('Record cash payment') }}</x-button>
+            <x-button variant="gold" size="lg" icon="cash" :href="route('admin.payments.create', $apartment)">{{ __('Record cash payment') }}</x-button>
 
             @if ($this->reminderUrl)
                 <x-button icon="whatsapp" class="h-12!" :href="$this->reminderUrl" target="_blank" rel="noopener">{{ __('Send WhatsApp reminder') }}</x-button>

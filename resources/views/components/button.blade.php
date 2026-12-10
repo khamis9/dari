@@ -1,7 +1,7 @@
 {{--
-    Buttons are only yellow or black (docs/design/DESIGN.md):
-    - yellow: the main money actions (Add expense, Record cash payment); ink text and icon.
-    - black: everything else; white text, yellow icon.
+    Buttons are only gold or black (docs/design/DESIGN.md):
+    - gold: the main money actions (Add expense, Record cash payment); ink text and icon.
+    - black: everything else; white text, gold icon.
     - link: ink text without a background, for Edit, Cancel and back.
     Renders a link when it has an href (wire:navigate unless it opens a new tab), else a button.
 --}}
@@ -24,7 +24,7 @@
             default => 'h-12 gap-2 rounded-[14px] px-5 text-[15px] font-bold',
         },
         match ($variant) {
-            'yellow' => 'bg-yellow text-[#111111] hover:brightness-[0.96]',
+            'gold' => 'bg-gold text-[#111111] hover:brightness-[0.96]',
             'link' => 'px-3.5 text-fg hover:bg-fg/5',
             default => 'bg-btn text-btn-fg hover:bg-btn-hover',
         },
@@ -37,9 +37,9 @@
     };
 
     $iconClass ??= match ($variant) {
-        'yellow' => 'text-[#111111]',
+        'gold' => 'text-[#111111]',
         'link' => null,
-        default => 'text-yellow',
+        default => 'text-gold',
     };
 
     $navigate = $href !== null && ! $attributes->has('target');

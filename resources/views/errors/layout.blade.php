@@ -20,13 +20,13 @@
     <body class="min-h-dvh bg-bg font-sans text-fg antialiased">
         <main class="flex min-h-dvh flex-col items-center justify-center px-5 py-16 leading-[normal]">
             <div class="flex w-full max-w-sm flex-col items-center gap-7">
-                <div class="h-[156px] w-56">
-                    <img src="/brand/luc-logo-full.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="822" height="569" class="size-full object-contain dark:hidden">
-                    <img src="/brand/luc-logo-full-on-dark.png" alt="{{ __('Lebanese United S.A.R.L') }}" width="823" height="576" class="hidden size-full object-contain dark:block">
+                <div class="h-[97px] w-[280px]">
+                    <img src="/brand/dari/dari-logo-full.svg" alt="{{ __(':app property management, by Lebanese United Company', ['app' => __(config('app.name'))]) }}" width="1260" height="436" class="size-full object-contain dark:hidden">
+                    <img src="/brand/dari/dari-logo-full-on-dark.svg" alt="{{ __(':app property management, by Lebanese United Company', ['app' => __(config('app.name'))]) }}" width="1260" height="436" class="hidden size-full object-contain dark:block">
                 </div>
 
                 <section class="flex w-full flex-col items-center gap-4 rounded-[22px] bg-surface px-5 py-7 text-center shadow-raised" data-test="error-page">
-                    <span class="flex size-[60px] items-center justify-center rounded-[18px] bg-yellow-tint text-yellow-text" aria-hidden="true">
+                    <span class="flex size-[60px] items-center justify-center rounded-[18px] bg-gold-tint text-gold-text" aria-hidden="true">
                         <x-icon name="alert" :size="26" :stroke="1.8" />
                     </span>
 
@@ -38,7 +38,7 @@
 
                     <a href="{{ url('/') }}"
                        class="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-btn px-5 text-[15px] font-bold text-btn-fg transition-[background-color,transform] duration-150 select-none hover:bg-btn-hover active:translate-y-px">
-                        <x-icon name="back" :size="18" class="text-yellow" />
+                        <x-icon name="back" :size="18" class="text-gold" />
                         {{ __('Go to home') }}
                     </a>
                 </section>

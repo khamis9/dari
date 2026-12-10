@@ -8,29 +8,29 @@ The four approved screens are in `docs/design/screens/` (HTML mockups, 390px wid
 
 They are the source of truth. Match them closely: spacing, sizes, radii, shadows, weights, colors.
 Ignore the mockup-only parts: `<x-dc>`, `<sc-for>`, `<sc-if>`, `{{ }}` holes, `support.js`, the `<script type="text/x-dc">` block. Sample names and amounts are placeholders.
-Image urls in the mockups: `/_blob/87ecabfcadc27609070011694c29d519` = `public/brand/luc-mark.png`, `/_blob/828103cbd0415a93d0ae869c178bf88f` = `public/brand/luc-mark-on-dark.png`.
+Image urls in the mockups: `/_blob/87ecabfcadc27609070011694c29d519` = `public/brand/dari/dari-mark.svg`, `/_blob/828103cbd0415a93d0ae869c178bf88f` = `public/brand/dari/dari-mark-white.svg`. The mockups predate the Dari brand: they show the old gold and logo; colors and logos follow this file.
 
 ## Brand
-- Client: Lebanese United S.A.R.L (اللبنانية المتحدة ش.م.ل). Logo files in `public/brand/`.
-- App name: placeholder "Darna" / "دارنا", NOT final. Read it from config (APP_NAME) and one lang key, never hardcode.
+- App: Dari (داري), property management by Lebanese United Company (الشركة اللبنانية المتحدة). Logo files in `public/brand/dari/` (SVG, with PNG copies for places that can't use SVG).
+- App name: read it from config (APP_NAME=Dari) and its lang key (`"Dari": "داري"` in `lang/ar.json`), never hardcode. Page titles, manifest name, WhatsApp messages (signed with the name on the last line) and push titles (`Dari · New expense`) all use it.
 - Logos swap with the theme (light ↔ dark) and keep the same size in both:
 
   | Where | Light | Dark | Size |
   |---|---|---|---|
-  | Header, before the app name (a link to the user's home) | `luc-mark.svg` | `luc-mark-white.svg` | 34x38 (the SVG canvas is square: crop to the mark) |
-  | Login screen, above the form: full logo with English + Arabic name. A plain image: not a link, no tile behind it | `luc-logo-full.png` | `luc-logo-full-on-dark.png` | 224x156 |
+  | Header, before the app name (a link to the user's home) | `dari-mark.svg` | `dari-mark-white.svg` | 44x31 (the SVG is cropped to the mark, 420x297) |
+  | Login and error screens, above the card: full logo (English + Arabic name, "by Lebanese United Company"). A plain image: not a link, no tile behind it | `dari-logo-full.svg` | `dari-logo-full-on-dark.svg` | 280x97 |
 
-- App icons (favicon.ico 16/32/48, icons/favicon-32.png, apple-touch-icon.png 180, manifest icons 192/512/maskable 512) are rendered from `luc-mark.svg`: transparent favicons (mark ~94% of the height), the others on white (mark 66% apple, 70% manifest, 56% maskable).
-- Dark cards: `luc-mark-on-dark.png` as a watermark in both themes, absolutely positioned, partly cut off by the card edge, behind content (card `isolation:isolate`, image `z-index:-1`). Admin summary card: top end corner, 128px, opacity 0.45. Owner card: bottom end corner (bottom left in Arabic, as in `OwnerHome.dc.html`), 120px, opacity 0.28. No circles or other decoration.
+- App icons are rendered from `dari-icon-light-1024.png` (mark on white): favicon.ico 16/32/48 and icons/favicon-32.png cropped close to the mark; apple-touch-icon.png 180 and manifest icons 192/512 the whole icon; maskable 512 the whole icon at 84% on white, so the mark stays in the safe circle. Push notifications: icon `icons/icon-192.png`, badge `dari-mark-white.png`.
+- Dark cards: `dari-mark-white.svg` as a watermark in both themes, absolutely positioned, partly cut off by the card edge, behind content (card `isolation:isolate`, image `z-index:-1`). Admin summary card: top end corner, 128px, opacity 0.45. Owner card: bottom end corner (bottom left in Arabic, as in `OwnerHome.dc.html`), 120px, opacity 0.28. No circles or other decoration.
 
 ## Colors (light)
 | Token | Hex | Use |
 |---|---|---|
 | ink | #111111 | text, dark cards, black buttons |
 | ink-2 | #2B2B2B | hover on black |
-| yellow | #FBD007 | logo yellow: key CTAs bg, icons on black, figures on dark cards, active tab pill |
-| yellow-tint | #FFF4C2 | light yellow backgrounds |
-| yellow-text | #6B5600 | text on yellow-tint |
+| gold | #C39A35 | logo gold: key CTAs bg, icons on black, figures on dark cards, active tab pill, badges |
+| gold-tint | #F7EFDB | light gold backgrounds |
+| gold-text | #6B5416 | gold text and icons on light backgrounds (6.3:1 on gold-tint, 7.2:1 on white) |
 | bg | #F5F5F2 | page background |
 | surface | #FFFFFF | cards |
 | line | #EEEDE9 | dividers inside cards |
@@ -43,9 +43,9 @@ Image urls in the mockups: `/_blob/87ecabfcadc27609070011694c29d519` = `public/b
 | ok | #067647 on #ECFDF3 | settled / credit: green text + check icon |
 
 Rules:
-- Buttons are ONLY yellow (`bg yellow, text ink, icon ink`) or black (`bg ink, text white, icon yellow`). Yellow is for the main money actions: Add expense, Record cash payment. Everything else black. Text links (Edit, back) are ink text, no background.
+- Buttons are ONLY gold (`bg gold, text ink, icon ink`) or black (`bg ink, text white, icon gold`). Gold is for the main money actions: Add expense, Record cash payment. Everything else black. Text links (Edit, back) are ink text, no background.
 - Red/green is only for balance status tags and amounts, always with an icon, never color alone.
-- Never yellow text on white (fails contrast).
+- Never gold text on white or on light backgrounds (2.6:1, fails contrast): use gold-text. Gold is fine as a background under ink text (7.2:1) and as text or icons on ink (7.2:1), black (8:1) and the dark-mode black button (5.5:1).
 
 ## Dark mode
 | Token | Hex |
@@ -56,8 +56,11 @@ Rules:
 | text | #F2F2F2 |
 | muted | #A3A3A3 |
 | dark cards (summary/owner) | #000000 with a 1px #2A2A2A border |
-| black buttons | bg #2A2A2A, text #F2F2F2, icon yellow |
-| yellow | unchanged |
+| black buttons | bg #2A2A2A, text #F2F2F2, icon gold |
+| gold | unchanged (#C39A35) |
+| gold-tint | #2A2312 |
+| gold-text | #C39A35 (gold itself: 5.9:1 on the dark gold-tint, 6.6:1 on surface) |
+| focus ring | gold |
 | owes | #F97066 on #3A1512 |
 | ok | #47CD89 on #0B2E1F |
 Keep AA contrast.
@@ -77,7 +80,7 @@ A subtle translucent material for UI that floats over the page. Cards, lists, fo
 CSS utilities: `glass`, `glass-thick`, `glass-edge` (edge + highlight + shadow) in `resources/css/app.css`.
 
 - Header: sticky, `glass`, bottom hairline; content scrolls under it. On detail screens the phone top bar is the same.
-- Tab bar (admin: Buildings, Owners, Settings; owners: Home, Notifications with the yellow unread badge, Settings; top-level owner pages only, phones only): fixed floating pill, `glass-thick glass-edge`, 12px from the sides and `max(12px, safe-area-inset-bottom)` from the bottom, radius 24; active tab keeps the yellow pill. Pages with it get `--tab-bar-space` of bottom padding (toasts sit above it).
+- Tab bar (admin: Buildings, Owners, Settings; owners: Home, Notifications with the gold unread badge, Settings; top-level owner pages only, phones only): fixed floating pill, `glass-thick glass-edge`, 12px from the sides and `max(12px, safe-area-inset-bottom)` from the bottom, radius 24; active tab keeps the gold pill. Pages with it get `--tab-bar-space` of bottom padding (toasts sit above it).
 - Building hero: back (44px circle) and Edit (44px pill, 14px / 700) are `glass glass-edge` buttons over the photo, 12px in from its corners, pinned while the page scrolls.
 - Contrast: `--glass` carries only ink text (≥ 5:1 over pure black or white content); muted text needs `--glass-thick` (≥ 4.5:1 worst case).
 - Fallbacks: without `backdrop-filter`, or with `prefers-reduced-transparency: reduce`, `--glass` becomes `bg` and `--glass-thick` becomes `surface` (solid).
@@ -95,29 +98,29 @@ CSS utilities: `glass`, `glass-thick`, `glass-edge` (edge + highlight + shadow) 
 
 ## Components (see mockups)
 - Header: logo + name on start side; theme toggle (Light / Dark / Auto), language switch (ع / EN), avatar on end side.
-- Bottom tab bar (admin): Buildings, Owners, Settings; active tab = icon inside a yellow pill + bold label.
+- Bottom tab bar (admin): Buildings, Owners, Settings; active tab = icon inside a gold pill + bold label.
 - Admin home: greeting, black summary card (total outstanding across buildings, collected this month, apartments owing x of y), "Your buildings" header + black Add button, 2-column building cards (square photo, name, address · apartment count, status chip).
-- Building page: back + Edit, photo hero with dark gradient and name on it, 3 stat tiles (Apartments, Total area, Due in red tile), two buttons (Add expense yellow, Apartment black), segmented tabs (Apartments / Expenses / Payments / Announcements; active = black pill with yellow text), list card with unit tile, owner, floor · area, amount + status.
-- Apartment page: back to building + Edit, unit tile + owner + floor · area · phone, balance card (big amount + status chip, yellow Record cash payment, black WhatsApp reminder shown only when owing), History list (charge = receipt icon on yellow-tint, payment = down arrow on green tint, amounts +$ / −$).
-- Owner home: greeting, black apartment card(s) with watermark logo, amount due + chip, Announcements list cards with "New" chip (yellow-tint).
+- Building page: back + Edit, photo hero with dark gradient and name on it, 3 stat tiles (Apartments, Total area, Due in red tile), two buttons (Add expense gold, Apartment black), segmented tabs (Apartments / Expenses / Payments / Announcements; active = black pill with gold text), list card with unit tile, owner, floor · area, amount + status.
+- Apartment page: back to building + Edit, unit tile + owner + floor · area · phone, balance card (big amount + status chip, gold Record cash payment, black WhatsApp reminder shown only when owing), History list (charge = receipt icon on gold-tint, payment = down arrow on green tint, amounts +$ / −$).
+- Owner home: greeting, black apartment card(s) with watermark logo, amount due + chip, Announcements list cards with "New" chip (gold-tint).
 
 ## Screens beyond the mockups
 The other screens reuse the parts above, so the app reads as one product:
 - Icons: only the mockups' line icons (24px grid, stroke 2, round caps), also in menus and empty states.
 - Detail screens and forms: on phones a top bar replaces the header: back (with the parent's name, or icon only), an optional centred muted title, the action ("Edit") on the end side. Title beside a 60px tile (radius 18): 22px / 800; standalone title: 26px / 800.
-- Forms: one white card (radius 22, hairline shadow, padding 20). Save: yellow on the money forms (expense, payment), black elsewhere, next to a Cancel text link. Inputs 48px, radius 12. Free-text fields follow the page direction with `unicode-bidi: plaintext`; phone, amount and date fields are `dir="ltr"`. The photo picker is a small black button.
+- Forms: one white card (radius 22, hairline shadow, padding 20). Save: gold on the money forms (expense, payment), black elsewhere, next to a Cancel text link. Inputs 48px, radius 12. Free-text fields follow the page direction with `unicode-bidi: plaintext`; phone, amount and date fields are `dir="ltr"`. The photo picker is a small black button.
 - Validation errors: right under the input, 13.5px / 600 in the owes red with a warning icon; the input border turns red.
-- Delete: a "Delete …" text link with a trash icon under the form, then a modal (radius 22, padding 20): Cancel text link and a black Delete button with a yellow trash icon; its close button looks like the header's icon buttons.
-- Notices ("This apartment cannot be deleted."): yellow-tint card, radius 20, alert icon.
+- Delete: a "Delete …" text link with a trash icon under the form, then a modal (radius 22, padding 20): Cancel text link and a black Delete button with a gold trash icon; its close button looks like the header's icon buttons.
+- Notices ("This apartment cannot be deleted."): gold-tint card, radius 20, alert icon.
 - "Payment saved": a list card with the payment icon of History (down arrow on green tint) and the black "Send receipt on WhatsApp" button.
-- Toasts: a thick-glass pill (see Glass), ink text, check ink in light / yellow in dark, radius 16. On phones it spans the page (20px margins) and sits above the tab bar.
+- Toasts: a thick-glass pill (see Glass), ink text, check ink in light / gold in dark, radius 16. On phones it spans the page (20px margins) and sits above the tab bar.
 - Empty states: a list card (radius 20, hairline shadow) with the line icon in a 44px tile (radius 13, segment colour) and one muted line.
 - Dark mode: a segmented track inside a card is #262626 (the page's #1F1F1F would vanish on #1A1A1A).
-- "New" chip (`<x-new-chip>`): yellow-tint pill, 11.5px / 700, yellow-text, on announcements dated in the last 7 days (Beirut time), end of the title row, on owner home and the admin Notices list.
+- "New" chip (`<x-new-chip>`): gold-tint pill, 11.5px / 700, gold-text, on announcements dated in the last 7 days (Beirut time), end of the title row, on owner home and the admin Notices list.
 - "Full balance" (payment form, new payments only, only when the apartment owes): a small black button under the amount, `Full balance · $170.97`, fills the amount.
 - Notifications (owners only; setup and delivery in `docs/notifications.md`):
-  - Bell: a header icon button (44px, like theme and language) before the avatar, linking to the notifications page. Unread count on a badge at its top end corner: yellow bg, ink text, 11px / 700, 18px tall, "9+" above 9. No badge when all are read.
-  - Notifications page: top bar with back and "Mark all as read" (link button, check icon) on the end side; standalone title. Newest first, one list card (radius 18) per notification: 44px icon tile (megaphone / receipt / clock), a muted meta line `Type · 7 December · 08:30`, the text 15px, the building muted below. Unread: card shadow, 1px yellow ring, yellow-tint tile, bold ink text, yellow dot on the end side. Read: surface at 60%, segment tile, regular text-2. Tapping one marks it read and opens its announcement, expense share or apartment.
-  - "Turn on notifications" card (owner home, under the apartment cards): list card (radius 20) with a bell in a yellow-tint tile, title 15px / 700, black full-width button with a yellow bell. On iPhone Safari (not installed) the button is replaced by "Add to Home Screen" instructions with the share icon. Hidden once subscribed or if notifications were blocked.
+  - Bell: a header icon button (44px, like theme and language) before the avatar, linking to the notifications page. Unread count on a badge at its top end corner: gold bg, ink text, 11px / 700, 18px tall, "9+" above 9. No badge when all are read.
+  - Notifications page: top bar with back and "Mark all as read" (link button, check icon) on the end side; standalone title. Newest first, one list card (radius 18) per notification: 44px icon tile (megaphone / receipt / clock), a muted meta line `Type · 7 December · 08:30`, the text 15px, the building muted below. Unread: card shadow, 1px gold ring, gold-tint tile, bold ink text, gold dot on the end side. Read: surface at 60%, segment tile, regular text-2. Tapping one marks it read and opens its announcement, expense share or apartment.
+  - "Turn on notifications" card (owner home, under the apartment cards): list card (radius 20) with a bell in a gold-tint tile, title 15px / 700, black full-width button with a gold bell. On iPhone Safari (not installed) the button is replaced by "Add to Home Screen" instructions with the share icon. Hidden once subscribed or if notifications were blocked.
   - Arabic notification texts put an invisible LRM before each amount so `$95.00` keeps its order inside Arabic.
 - Owner expense detail: a "How your share was calculated" row under the building total: `140 m² of 1,240 m² (11.3%)`, from the area snapshot stored on the charge and the building total stored on the expense.

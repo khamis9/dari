@@ -30,7 +30,7 @@ class Announcement extends Model
     }
 
     /**
-     * Announced in the last 7 days (the manager's days, Beirut time): gets the yellow "New" chip.
+     * Announced in the last 7 days (the manager's days, Beirut time): gets the gold "New" chip.
      */
     public function isNew(): bool
     {

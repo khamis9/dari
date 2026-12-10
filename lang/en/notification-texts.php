@@ -10,4 +10,5 @@ return [
     'balance_apartments' => 'Your balance is :amount (:apartments)',
     'balance_apartment' => 'apartment :apartment: :amount',
     'list_separator' => ', ',
+    'push_title' => ':app · :title',
 ];

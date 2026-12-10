@@ -14,6 +14,7 @@ use NotificationChannels\WebPush\PushSubscription;
 use NotificationChannels\WebPush\WebPushChannel;
 
 beforeEach(function () {
+    config(['app.name' => 'Dari']);
     config(['webpush.vapid.public_key' => 'test-public-key', 'webpush.vapid.private_key' => 'test-private-key']);
 
     $this->owner = User::factory()->owner()->create(['locale' => 'en']);
@@ -111,9 +112,10 @@ test('a notification is pushed to each of the owner\'s devices, in their languag
 
     expect(array_column($sent->getArrayCopy(), 'endpoint'))->toBe(['https://push.example.com/phone', 'https://push.example.com/tablet'])
         ->and($sent[0]['payload'])->toMatchArray([
-            'title' => 'New announcement',
+            'title' => 'Dari · New announcement',
             'body' => 'Elevator repair',
-            'icon' => '/brand/luc-mark.png',
+            'icon' => '/icons/icon-192.png',
+            'badge' => '/brand/dari/dari-mark-white.png',
             'lang' => 'en',
             'dir' => 'ltr',
             'data' => ['url' => route('owner.notifications.open', $notification->id, false)],
@@ -127,7 +129,7 @@ test('push texts follow the owner\'s language', function () {
 
     NewAnnouncement::sendFor(Announcement::create(['building_id' => $this->building->id, 'title' => 'تصليح المصعد', 'body' => 'x', 'announcement_date' => '2026-12-08']));
 
-    expect($sent[0]['payload'])->toMatchArray(['title' => 'إعلان جديد', 'body' => 'تصليح المصعد', 'lang' => 'ar', 'dir' => 'rtl']);
+    expect($sent[0]['payload'])->toMatchArray(['title' => 'داري · إعلان جديد', 'body' => 'تصليح المصعد', 'lang' => 'ar', 'dir' => 'rtl']);
 });
 
 test('expired subscriptions (404 or 410) are removed, working ones kept', function () {

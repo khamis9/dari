@@ -146,11 +146,12 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
     private function pushMessage(string $locale): WebPushMessage
     {
         return (new WebPushMessage)
-            ->title($this->pushTitle())
+            // "Dari · New expense": the app name first, in the receiver's language.
+            ->title(__('notification-texts.push_title', ['app' => __(config('app.name')), 'title' => $this->pushTitle()]))
             ->body(static::render($this->params()))
-            // The brand mark; the badge (Android status bar) only uses the white mark's shape.
-            ->icon('/brand/luc-mark.png')
-            ->badge('/brand/luc-mark-white.png')
+            // The app icon; the badge (Android status bar) only uses the white mark's shape.
+            ->icon('/icons/icon-192.png')
+            ->badge('/brand/dari/dari-mark-white.png')
             ->lang($locale)
             ->dir(Locales::dir($locale))
             ->tag((string) $this->id)

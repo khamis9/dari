@@ -11,4 +11,5 @@ return [
     'balance_apartments' => "رصيدك المستحق \u{200E}:amount (:apartments)",
     'balance_apartment' => "الشقة :apartment: \u{200E}:amount",
     'list_separator' => '، ',
+    'push_title' => ':app · :title',
 ];

@@ -150,7 +150,7 @@ new #[Title('Expense')] class extends Component {
                 </p>
 
                 <div class="flex items-center gap-2 pt-1">
-                    <x-button type="submit" variant="yellow" class="flex-1">{{ __('Save') }}</x-button>
+                    <x-button type="submit" variant="gold" class="flex-1">{{ __('Save') }}</x-button>
                     <x-button variant="link" :href="$expense ? route('admin.expenses.show', $expense) : route('admin.buildings.show', $building)">{{ __('Cancel') }}</x-button>
                 </div>
             </form>

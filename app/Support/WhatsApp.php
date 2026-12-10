@@ -36,6 +36,7 @@ class WhatsApp
             // Month names as written in Lebanon, like the rest of the app ("كانون الأول", not "ديسمبر").
             'date' => $payment->payment_date->settings(['locale' => Locales::dateLocale($locale)])->translatedFormat('j F Y'),
             'balance' => self::balanceLine($apartment->balanceCents(), $locale),
+            'app' => __(config('app.name'), [], $locale),
         ], $locale));
     }
 
@@ -53,6 +54,7 @@ class WhatsApp
             'building' => $apartment->building->name,
             'apartment' => $apartment->number,
             'balance' => self::balanceLine($apartment->balanceCents(), $locale),
+            'app' => __(config('app.name'), [], $locale),
         ], $locale));
     }
 

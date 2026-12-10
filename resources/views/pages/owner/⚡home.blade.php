@@ -48,11 +48,11 @@ new #[Title('My apartments')] class extends Component {
                 {{-- One black card per apartment: the logo as a watermark cut off by the bottom end corner. --}}
                 <a href="{{ route('owner.apartments.show', $apt) }}" wire:navigate wire:key="apartment-{{ $apt->id }}"
                    class="pressable relative isolate flex flex-col gap-3.5 overflow-hidden rounded-[22px] bg-ink p-5 text-on-ink ring-1 ring-ink-edge">
-                    <img src="/brand/luc-mark-on-dark.png" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[30px] -bottom-[46px] -z-10 h-auto w-[120px] opacity-[.28] select-none">
+                    <img src="/brand/dari/dari-mark-white.svg" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[30px] -bottom-[29px] -z-10 h-auto w-[120px] opacity-[.28] select-none">
 
                     <div class="flex items-center justify-between gap-2.5">
                         <div class="flex min-w-0 items-center gap-2.5">
-                            <span class="flex h-11 max-w-24 min-w-11 shrink-0 items-center justify-center rounded-[13px] bg-yellow/16 px-1 font-latin text-[15px] font-extrabold text-yellow">
+                            <span class="flex h-11 max-w-24 min-w-11 shrink-0 items-center justify-center rounded-[13px] bg-gold/16 px-1 font-latin text-[15px] font-extrabold text-gold">
                                 <span class="sr-only">{{ __('Apartment') }}</span>
                                 <bdi class="truncate">{{ $apt->number }}</bdi>
                             </span>
@@ -66,7 +66,7 @@ new #[Title('My apartments')] class extends Component {
                         <x-icon name="forward" :size="20" class="text-on-ink-muted" />
                     </div>
 
-                    <div class="flex items-end justify-between gap-2.5 border-t border-yellow/30 pt-3.5">
+                    <div class="flex items-end justify-between gap-2.5 border-t border-gold/30 pt-3.5">
                         <div class="min-w-0">
                             <p class="text-[13px] text-on-ink-muted">{{ $balance > 0 ? __('Amount due') : __('Balance') }}</p>
                             <p class="mt-0.5 font-latin text-[36px] font-extrabold tracking-[-1px]" data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">

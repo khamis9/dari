@@ -1,6 +1,6 @@
 {{--
     The admin's three sections. "bar": a floating glass tab bar on phones, inset 12px from the
-    sides and bottom (above the home indicator), the active tab an icon in a yellow pill with a bold label. "inline": the same links in the header on desktop.
+    sides and bottom (above the home indicator), the active tab an icon in a gold pill with a bold label. "inline": the same links in the header on desktop.
 --}}
 @props(['variant' => 'bar'])
 
@@ -64,15 +64,15 @@
                 ])>
                 <span @class([
                     'relative flex h-[30px] items-center justify-center',
-                    'w-[52px] rounded-full bg-yellow text-[#111111]' => $item['active'],
+                    'w-[52px] rounded-full bg-gold text-[#111111]' => $item['active'],
                 ])>
                     <x-icon :name="$item['icon']" />
                     @if (($item['badge'] ?? 0) > 0)
                         <span data-test="unread-count" aria-hidden="true"
                               @class([
                                   'absolute -end-1 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 font-latin text-[11px] leading-none font-bold tabular',
-                                  'bg-[#111111] text-yellow' => $item['active'],
-                                  'bg-yellow text-[#111111] ring-2 ring-surface' => ! $item['active'],
+                                  'bg-[#111111] text-gold' => $item['active'],
+                                  'bg-gold text-[#111111] ring-2 ring-surface' => ! $item['active'],
                               ])>{{ $item['badge'] > 9 ? '9+' : $item['badge'] }}</span>
                     @endif
                 </span>
@@ -86,7 +86,7 @@
             <a href="{{ $item['href'] }}" wire:navigate @if ($item['active']) aria-current="page" @endif
                 @class([
                     'flex h-11 items-center gap-2 rounded-full px-4 text-sm transition-colors',
-                    'bg-yellow font-bold text-[#111111]' => $item['active'],
+                    'bg-gold font-bold text-[#111111]' => $item['active'],
                     'font-semibold text-muted hover:bg-fg/5 hover:text-fg' => ! $item['active'],
                 ])>
                 <x-icon :name="$item['icon']" :size="18" />

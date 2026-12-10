@@ -57,12 +57,12 @@ new #[Title('Notifications')] class extends Component {
                         <a href="{{ route('owner.notifications.open', $notification->id) }}" data-unread="{{ $unread ? 'true' : 'false' }}"
                            @class([
                                'pressable flex items-start gap-3 rounded-[18px] p-4',
-                               'bg-surface shadow-card ring-1 ring-yellow' => $unread,
+                               'bg-surface shadow-card ring-1 ring-gold' => $unread,
                                'bg-surface/60 shadow-hairline' => ! $unread,
                            ])>
                             <span @class([
                                 'flex size-11 shrink-0 items-center justify-center rounded-[13px]',
-                                'bg-yellow-tint text-yellow-text' => $unread,
+                                'bg-gold-tint text-gold-text' => $unread,
                                 'bg-segment text-muted' => ! $unread,
                             ]) aria-hidden="true">
                                 <x-icon :name="$icon" />
@@ -85,7 +85,7 @@ new #[Title('Notifications')] class extends Component {
                             </div>
 
                             @if ($unread)
-                                <span class="mt-1.5 size-2.5 shrink-0 rounded-full bg-yellow ring-2 ring-yellow/30" aria-hidden="true"></span>
+                                <span class="mt-1.5 size-2.5 shrink-0 rounded-full bg-gold ring-2 ring-gold/30" aria-hidden="true"></span>
                                 <span class="sr-only">{{ __('Unread') }}</span>
                             @endif
                         </a>

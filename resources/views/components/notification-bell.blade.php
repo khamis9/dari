@@ -1,4 +1,4 @@
-{{-- Owner header: a bell to the notifications page, with the unread count on a yellow badge (ink text). --}}
+{{-- Owner header: a bell to the notifications page, with the unread count on a gold badge (ink text). --}}
 @php($unread = auth()->user()->unreadNotifications()->count())
 
 <a href="{{ route('owner.notifications.index') }}" wire:navigate data-test="notification-bell"
@@ -7,6 +7,6 @@
     <x-icon name="bell" :stroke="1.8" />
     @if ($unread > 0)
         <span data-test="unread-count" aria-hidden="true"
-              class="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-yellow px-1 font-latin text-[11px] leading-none font-bold text-[#111111] tabular">{{ $unread > 9 ? '9+' : $unread }}</span>
+              class="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-1 font-latin text-[11px] leading-none font-bold text-[#111111] tabular">{{ $unread > 9 ? '9+' : $unread }}</span>
     @endif
 </a>

@@ -90,7 +90,7 @@ test('composer requires PHP 8.4, the version the suite runs on', function () {
 
 test('error pages are branded and translated', function (int $code, string $english, string $arabic) {
     $html = view("errors.{$code}")->render();
-    expect($html)->toContain($english)->toContain('luc-logo-full.png')->toContain('Error '.$code);
+    expect($html)->toContain($english)->toContain('dari/dari-logo-full.svg')->toContain('Error '.$code);
 
     app()->setLocale('ar');
     expect(view("errors.{$code}")->render())->toContain($arabic)->toContain('dir="rtl"');

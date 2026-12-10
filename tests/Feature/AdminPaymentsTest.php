@@ -10,6 +10,7 @@ use App\Support\WhatsApp;
 use Livewire\Livewire;
 
 beforeEach(function () {
+    config(['app.name' => 'Dari']);
     $this->admin = User::factory()->admin()->create();
     $this->building = Building::factory()->create(['name' => 'Cedar Tower']);
     $this->owner = User::factory()->owner()->create(['phone' => '03123456', 'locale' => null]);
@@ -101,7 +102,7 @@ test('after saving, the apartment page shows the receipt link with the internati
 
     $url = WhatsApp::receiptUrl($payment);
     expect($url)->toStartWith('https://wa.me/9613123456?text=')
-        ->and(waText($url))->toContain('Cedar Tower', '3B', 'Amount received: $100.00', 'Remaining balance: $50.00');
+        ->and(waText($url))->toContain('Cedar Tower', '3B', 'Amount received: $100.00', 'Remaining balance: $50.00', "Thank you.\nDari");
 
     // save() flashes the payment id; the apartment page then shows the receipt button.
     expect(session('receipt_payment_id'))->toBe($payment->id);
@@ -149,7 +150,7 @@ test('messages default to Arabic and are percent-encoded UTF-8', function () {
     // Only unreserved ASCII and %XX escapes: no raw Arabic, spaces or new lines in the URL.
     expect($query)->toMatch('/^[A-Za-z0-9\-_.~%]+$/')
         ->and($query)->toContain(rawurlencode('الرصيد المتبقي'), '%0A')
-        ->and(waText($url))->toContain('البناية: Cedar Tower', 'الشقة: 3B', "الرصيد المتبقي: \u{200E}\$150.00")
+        ->and(waText($url))->toContain('البناية: Cedar Tower', 'الشقة: 3B', "الرصيد المتبقي: \u{200E}\$150.00", "شكرًا لك.\nداري")
         ->and(mb_check_encoding(waText($url), 'UTF-8'))->toBeTrue();
 });
 
