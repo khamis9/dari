@@ -50,22 +50,28 @@ new #[Title('Apartment')] class extends Component {
                 'created' => $p->created_at,
             ]);
 
-        return $charges->concat($payments)
+        return \App\Support\History::withBalanceAfter($charges->concat($payments)
             ->sortBy([['date', 'desc'], ['created', 'desc']])
-            ->values();
+            ->values());
     }
 }; ?>
 
 @php($balance = $this->balanceCents)
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('owner.home')" :title="__('Apartment')" />
+    <x-top-bar :back="route('owner.home')" :title="__('Apartment')"
+               :crumbs="[[__('Home'), route('owner.home')], [$apartment->building->name.' · '.__('Apartment').' '.$apartment->number, null]]" />
 
-    <div class="flex flex-col gap-[18px] pt-1">
-        <section class="flex items-center gap-3.5">
+    {{--
+        Desktop (from 1280px): details in a 380px column, the history beside them; 1024-1279px: the two cards side
+        by side above the history. On phones one column (the wrapper is display: contents).
+    --}}
+    <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col">
+        <section class="flex items-center gap-3.5 lg:rounded-[20px] lg:bg-surface lg:p-5 lg:shadow-hairline">
             <x-unit-tile variant="ink" :number="$apartment->number" />
             <div class="min-w-0">
-                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $apartment->building->name }}</bdi></h1>
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3] lg:text-[21px]"><bdi>{{ $apartment->building->name }}</bdi></h1>
                 <p class="mt-[3px] text-[13.5px] text-muted">
                     {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
                     @if ($apartment->floor !== null) · {{ __('Floor :floor', ['floor' => $apartment->floor]) }}@endif
@@ -86,8 +92,11 @@ new #[Title('Apartment')] class extends Component {
                 {{ $balance > 0 ? __('Due') : ($balance < 0 ? __('Credit') : __('Settled')) }}
             </x-status-chip>
         </section>
+        </div>
 
-        <section class="flex flex-col gap-2.5">
+        <x-history-table :rows="$this->history" class="max-lg:hidden" />
+
+        <section class="flex flex-col gap-2.5 lg:hidden">
             <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('History') }}</h2>
 
             @if ($this->history->isEmpty())

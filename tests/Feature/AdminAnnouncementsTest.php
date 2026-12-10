@@ -87,5 +87,6 @@ test('admin list shows the "New" chip on announcements from the last 7 days only
 
     $html = $this->get(route('admin.buildings.show', $this->building))->assertOk()->getContent();
 
-    expect(substr_count($html, '>New</span>'))->toBe(1);
+    // Once in the phone list and once in the desktop table, for the fresh one only.
+    expect(substr_count($html, '>New</span>'))->toBe(2);
 });

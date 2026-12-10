@@ -93,7 +93,7 @@ new #[Title('Announcement')] class extends Component {
                     break;
                 }
 
-                $check = Validator::make(['photo' => $file], ['photo' => AnnouncementPhoto::rules()], [], ['photo' => __('Photo')]);
+                $check = Validator::make(['photo' => $file], ['photo' => AnnouncementPhoto::rules()], Building::photoMessages(), ['photo' => __('Photo')]);
 
                 if ($check->fails()) {
                     $this->addError("picked.{$kind}", $check->errors()->first('photo'));
@@ -142,7 +142,9 @@ new #[Title('Announcement')] class extends Component {
             $names["uploads.{$kind}.*"] = __('Photo');
         }
 
-        $validated = Arr::only($this->validate($rules, [], $names), ['title', 'body', 'announcement_date']);
+        $messages = array_merge(...array_map(fn (string $kind) => Building::photoMessages("uploads.{$kind}.*"), AnnouncementPhoto::KINDS));
+
+        $validated = Arr::only($this->validate($rules, $messages, $names), ['title', 'body', 'announcement_date']);
 
         if ($this->photoCount() > Announcement::MAX_PHOTOS) {
             $this->addError('picked.gallery', __('At most :max photos per announcement.', ['max' => Announcement::MAX_PHOTOS]));
@@ -213,7 +215,13 @@ new #[Title('Announcement')] class extends Component {
 @php($full = $this->photoCount() >= \App\Models\Announcement::MAX_PHOTOS)
 
 <div class="leading-[normal]">
-    <x-top-bar :back="$this->backUrl()" :label="$owner ? $owner->name : $building->name" />
+    <x-top-bar :back="$this->backUrl()" :label="$owner ? $owner->name : $building->name"
+               :crumbs="[
+                   ...($owner
+                       ? [[__('Owners'), route('admin.owners.index')], [$owner->name, $this->backUrl()]]
+                       : [[__('Buildings'), route('admin.home')], [$building->name, $this->backUrl()]]),
+                   [$announcement ? __('Edit announcement') : __('Add announcement'), null],
+               ]" />
 
     <div class="flex flex-col gap-5 pt-1">
         <x-page-header :title="$announcement ? __('Edit announcement') : __('Add announcement')"

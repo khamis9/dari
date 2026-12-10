@@ -24,7 +24,8 @@ new #[Title('Announcement')] class extends Component {
 @endphp
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('owner.home')" :title="__('Announcement')" />
+    <x-top-bar :back="route('owner.home')" :title="__('Announcement')"
+               :crumbs="[[__('Home'), route('owner.home')], [$announcement->title, null]]" />
 
     <article class="flex flex-col gap-[18px] pt-1">
         <header class="flex items-center gap-3.5">

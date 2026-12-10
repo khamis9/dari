@@ -4,7 +4,7 @@
 --}}
 @props(['name', 'size' => 20, 'stroke' => 2])
 
-<svg {{ $attributes->class(['shrink-0', 'rtl:-scale-x-100' => in_array($name, ['back', 'forward', 'logout'], true)]) }} width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ $stroke }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<svg {{ $attributes->class(['shrink-0', 'rtl:-scale-x-100' => in_array($name, ['back', 'forward', 'logout', 'sidebar'], true)]) }} width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ $stroke }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     @switch($name)
         @case('back')
             <path d="M15 18l-6-6 6-6"/>
@@ -89,6 +89,21 @@
             @break
         @case('logout')
             <path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14"/><path d="M16 8l4 4-4 4M20 12H10"/>
+            @break
+        @case('search')
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+            @break
+        @case('sort-up')
+            <path d="M8 14l4-4 4 4"/>
+            @break
+        @case('sort-down')
+            <path d="M8 10l4 4 4-4"/>
+            @break
+        @case('sort')
+            <path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>
+            @break
+        @case('sidebar')
+            <rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>
             @break
     @endswitch
 </svg>

@@ -55,6 +55,26 @@ class Building extends Model
         ];
     }
 
+    /**
+     * Plain messages for photoRules() on $field (a wildcard like "uploads.gallery.*" works too):
+     * the limit in MB, not "5120 kilobytes", and no field names.
+     *
+     * @return array<string, string>
+     */
+    public static function photoMessages(string $field = 'photo'): array
+    {
+        $type = __('Choose a JPEG, PNG or WebP photo.');
+
+        return [
+            "{$field}.max" => __('This photo is too large: :mb MB at most.', ['mb' => self::PHOTO_MAX_KB / 1024]),
+            "{$field}.mimes" => $type,
+            "{$field}.mimetypes" => $type,
+            "{$field}.file" => __('This photo could not be uploaded. Try again, or choose a smaller photo.'),
+            "{$field}.uploaded" => __('This photo could not be uploaded. Try again, or choose a smaller photo.'),
+            "{$field}.dimensions" => __('This photo could not be read. Choose another one.'),
+        ];
+    }
+
     public function photoUrl(): ?string
     {
         return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null;

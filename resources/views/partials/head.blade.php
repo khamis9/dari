@@ -21,5 +21,8 @@
 
 @fonts
 
+{{-- Desktop sidebar collapsed to icons on this computer (resources/js/tables.js): set before the first paint. --}}
+<script>try { if (localStorage.getItem('dari.sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}</script>
+
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance

@@ -182,7 +182,7 @@ test('owner notifications are queued', function () {
     Queue::assertPushed(SendQueuedNotifications::class, 2);
 });
 
-test('the owner header shows a bell with the unread count; the admin has none', function () {
+test('owners see the unread count on Notifications (sidebar and tab bar); the admin has none', function () {
     createAnnouncement($this->cedar, 'First');
     createAnnouncement($this->cedar, 'Second');
 
@@ -194,7 +194,8 @@ test('the owner header shows a bell with the unread count; the admin has none', 
 
     $this->actingAs($this->admin)->get(route('admin.home'))
         ->assertOk()
-        ->assertDontSee('data-test="notification-bell"', false);
+        ->assertDontSee('data-test="unread-count"', false)
+        ->assertDontSee(route('owner.notifications.index'));
 });
 
 test('owners get a bottom tab bar on top-level pages only, with the unread badge on Notifications', function () {
@@ -214,12 +215,12 @@ test('owners get a bottom tab bar on top-level pages only, with the unread badge
         ->assertDontSee('data-test="tab-bar"', false);
 });
 
-test('the bell has no badge when everything is read', function () {
+test('Notifications has no badge when everything is read', function () {
     createAnnouncement($this->cedar);
     $this->en->unreadNotifications->markAsRead();
 
     $this->actingAs($this->en)->get(route('owner.home'))
-        ->assertSee('data-test="notification-bell"', false)
+        ->assertSee(route('owner.notifications.index'))
         ->assertDontSee('data-test="unread-count"', false);
 });
 

@@ -86,10 +86,11 @@ new #[Title('Apartment')] class extends Component {
                 'created' => $p->created_at,
             ]);
 
-        return $charges->concat($payments)
+        return \App\Support\History::withBalanceAfter($charges->concat($payments)
             ->sortBy([['date', 'desc'], ['created', 'desc']])
-            ->values();
+            ->values());
     }
+
 }; ?>
 @php
     $balance = $this->balanceCents;
@@ -97,14 +98,20 @@ new #[Title('Apartment')] class extends Component {
 @endphp
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('admin.buildings.show', $apartment->building)" :label="$apartment->building->name">
+    <x-top-bar :back="route('admin.buildings.show', $apartment->building)" :label="$apartment->building->name"
+               :crumbs="[[__('Buildings'), route('admin.home')], [$apartment->building->name, route('admin.buildings.show', $apartment->building)], [__('Apartment').' '.$apartment->number, null]]">
         <x-button variant="link" size="sm" :href="route('admin.apartments.edit', $apartment)">{{ __('Edit') }}</x-button>
     </x-top-bar>
 
-    <div class="flex flex-col gap-[18px] pt-1">
+    {{--
+        Desktop (from 1280px): details and actions in a 380px column, the history beside them; 1024-1279px: the two
+        cards side by side above the history. On phones one column (the wrapper is display: contents).
+    --}}
+    <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col">
         {{-- Just after recording a payment: a card with the payment's icon (as in History) and the receipt button. --}}
         @if ($this->receiptUrl)
-            <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline" role="status">
+            <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline lg:col-span-2" role="status">
                 <p class="flex items-center gap-3 text-[15px] font-bold">
                     <x-history-icon payment />
                     <span>{!! __('Payment saved: :amount.', ['amount' => '<bdi dir="ltr" class="font-latin">'.e(Money::format($this->receiptPayment->amount_cents)).'</bdi>']) !!}</span>
@@ -113,10 +120,10 @@ new #[Title('Apartment')] class extends Component {
             </section>
         @endif
 
-        <section class="flex items-center gap-3.5">
+        <section class="flex items-center gap-3.5 lg:rounded-[20px] lg:bg-surface lg:p-5 lg:shadow-hairline">
             <x-unit-tile variant="ink" :number="$apartment->number" />
             <div class="min-w-0">
-                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]">
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3] lg:text-[21px]">
                     @if ($owner)
                         <bdi>{{ $owner->name }}</bdi>
                     @else
@@ -150,9 +157,15 @@ new #[Title('Apartment')] class extends Component {
             @if ($this->reminderUrl)
                 <x-button icon="whatsapp" class="h-12!" :href="$this->reminderUrl" target="_blank" rel="noopener">{{ __('Send WhatsApp reminder') }}</x-button>
             @endif
-        </section>
 
-        <section class="flex flex-col gap-2.5">
+            {{-- Desktop: Edit is here (on phones it is in the top bar). --}}
+            <x-button variant="link" size="sm" :href="route('admin.apartments.edit', $apartment)" class="-my-1 max-lg:hidden">{{ __('Edit apartment') }}</x-button>
+        </section>
+        </div>
+
+        <x-history-table :rows="$this->history" class="max-lg:hidden" />
+
+        <section class="flex flex-col gap-2.5 lg:hidden">
             <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('History') }}</h2>
 
             @if ($this->history->isEmpty())

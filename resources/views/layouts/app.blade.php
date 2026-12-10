@@ -6,6 +6,12 @@
     $hasTabBar = auth()->user()->isAdmin()
         ? $isTopLevel
         : request()->routeIs('owner.home', 'owner.notifications.index', 'profile.edit', 'security.edit', 'appearance.edit');
+    // Desktop (lg and up): lists, dashboards and two-column pages use the full content width (1280px);
+    // forms, settings and single items to read stay a comfortable centred column.
+    $isWide = request()->routeIs(
+        'admin.home', 'admin.buildings.show', 'admin.apartments.show', 'admin.expenses.show', 'admin.owners.index', 'admin.owners.edit',
+        'owner.home', 'owner.apartments.show', 'owner.notifications.index',
+    );
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ \App\Support\Locales::dir() }}" class="dark">
@@ -13,16 +19,20 @@
         @include('partials.head')
     </head>
     <body class="min-h-dvh bg-bg font-sans text-fg antialiased">
-        <div class="flex min-h-dvh flex-col">
-            <x-app-header @class(['max-lg:hidden' => ! $isTopLevel]) />
+        {{-- Desktop: the sidebar on the start side; phones keep the header and the bottom tab bar. --}}
+        <x-sidebar class="max-lg:hidden" />
+
+        <div class="flex min-h-dvh flex-col lg:ps-(--sidebar-w)">
+            <x-app-header @class(['max-lg:hidden' => ! $isTopLevel, 'lg:hidden']) />
 
             <main @class([
-                'mx-auto w-full max-w-3xl flex-1 px-5 pb-8 lg:px-8',
+                'mx-auto w-full max-w-3xl flex-1 px-5 pb-8 lg:px-9 lg:pt-7 lg:pb-12',
+                'lg:max-w-[calc(1280px+72px)]' => $isWide,
+                'lg:max-w-[calc(720px+72px)]' => ! $isWide,
                 // Clear the floating tab bar so the last card can scroll above it.
                 'max-lg:pb-[var(--tab-bar-space)]' => $hasTabBar,
                 'max-lg:pb-[max(32px,env(safe-area-inset-bottom))]' => ! $hasTabBar,
-                'pt-2' => $isTopLevel,
-                'lg:pt-2' => ! $isTopLevel,
+                'max-lg:pt-2' => $isTopLevel,
             ])>
                 {{ $slot }}
             </main>

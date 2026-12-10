@@ -98,11 +98,19 @@ return [
     ],
     'string' => 'يجب أن يكون :attribute نصًا.',
     'unique' => ':attribute مستخدم من قبل.',
-    'uploaded' => 'فشل رفع :attribute.',
+    'uploaded' => 'تعذّر رفع :attribute. حاول مرة أخرى أو اختر صورة أصغر.',
     'uppercase' => 'يجب أن يكون :attribute بأحرف كبيرة.',
     'url' => 'يجب أن يكون :attribute رابطًا صالحًا.',
 
-    'custom' => [],
+    // Livewire checks every upload as "files.*" before the form sees it (config/livewire.php).
+    'custom' => [
+        'files.*' => [
+            'required' => 'اختر صورة.',
+            'file' => 'تعذّر رفع هذه الصورة. حاول مرة أخرى أو اختر صورة أصغر.',
+            'uploaded' => 'تعذّر رفع هذه الصورة. حاول مرة أخرى أو اختر صورة أصغر.',
+            'max' => 'هذه الصورة كبيرة جدًا. اختر صورة أصغر.',
+        ],
+    ],
 
     'attributes' => [
         'name' => 'الاسم',
@@ -114,6 +122,14 @@ return [
         'password_confirmation' => 'تأكيد كلمة المرور',
         'login' => 'الهاتف أو اسم المستخدم',
         'locale' => 'اللغة',
+        'photo' => 'الصورة',
+        'files.*' => 'الصورة',
+        // An upload that fails before it reaches the app (Livewire names the field).
+        'picked' => [
+            'gallery' => 'الصور',
+            'before' => 'صور «قبل»',
+            'after' => 'صور «بعد»',
+        ],
     ],
 
 ];

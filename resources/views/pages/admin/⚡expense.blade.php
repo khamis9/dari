@@ -29,12 +29,18 @@ new #[Title('Expense')] class extends Component {
 }; ?>
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('admin.buildings.show', ['building' => $expense->building_id, 'tab' => 'expenses'])" :label="$expense->building->name">
+    <x-top-bar :back="route('admin.buildings.show', ['building' => $expense->building_id, 'tab' => 'expenses'])" :label="$expense->building->name"
+               :crumbs="[[__('Buildings'), route('admin.home')], [$expense->building->name, route('admin.buildings.show', ['building' => $expense->building_id, 'tab' => 'expenses'])], [$expense->title, null]]">
         <x-button variant="link" size="sm" :href="route('admin.expenses.edit', $expense)">{{ __('Edit') }}</x-button>
     </x-top-bar>
 
-    <div class="flex flex-col gap-[18px] pt-1">
-        <section class="flex items-center gap-3.5">
+    {{-- Desktop: the title with Edit, then the total beside the share of each apartment. --}}
+    <x-page-header :title="$expense->title" :description="$expense->expense_date->translatedFormat('j F Y')" class="mb-5 max-lg:hidden">
+        <x-button variant="link" size="sm" :href="route('admin.expenses.edit', $expense)">{{ __('Edit') }}</x-button>
+    </x-page-header>
+
+    <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <section class="flex items-center gap-3.5 lg:hidden">
             <span class="flex size-[60px] shrink-0 items-center justify-center rounded-[18px] bg-gold-tint text-gold-text" aria-hidden="true">
                 <x-icon name="receipt" :size="26" :stroke="1.8" />
             </span>
@@ -66,7 +72,32 @@ new #[Title('Expense')] class extends Component {
         <section class="flex flex-col gap-2.5">
             <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Share per apartment') }}</h2>
 
-            <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
+            <x-data-table sort="unit" :search="__('Search apartment or owner')" :label="__('Share per apartment')" class="max-lg:hidden">
+                <x-slot:head>
+                    <x-th key="unit">{{ __('Unit') }}</x-th>
+                    <x-th key="owner">{{ __('Owner') }}</x-th>
+                    <x-th key="floor">{{ __('Floor') }}</x-th>
+                    @unless ($expense->isManual())
+                        <x-th key="area">{{ __('Area') }}</x-th>
+                    @endunless
+                    <x-th key="share" end>{{ __('Share (of an expense)') }}</x-th>
+                </x-slot:head>
+                @foreach ($this->charges as $charge)
+                    <x-tr wire:key="charge-row-{{ $charge->id }}"
+                          :search="implode(' ', [$charge->apartment->number, $charge->apartment->owner?->name])"
+                          :sort="['unit' => $charge->apartment->number, 'owner' => $charge->apartment->owner?->name, 'floor' => $charge->apartment->floor, 'area' => $charge->area !== null ? (float) $charge->area : null, 'share' => $charge->amount_cents]">
+                        <td><x-unit-tile variant="sm" :number="$charge->apartment->number" /></td>
+                        <td class="font-semibold"><bdi>{{ $charge->apartment->owner?->name ?? __('No owner') }}</bdi></td>
+                        <td class="text-fg-2">{{ $charge->apartment->floor ?? '—' }}</td>
+                        @unless ($expense->isManual())
+                            <td class="text-fg-2">@if ($charge->area !== null)<bdi dir="ltr" class="font-latin">{{ \App\Models\Apartment::displayArea($charge->area) }} m²</bdi>@endif</td>
+                        @endunless
+                        <td class="text-end font-latin font-bold"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></td>
+                    </x-tr>
+                @endforeach
+            </x-data-table>
+
+            <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline lg:hidden">
                 @foreach ($this->charges as $charge)
                     <li wire:key="charge-{{ $charge->id }}" class="flex items-center gap-3 py-3">
                         <x-unit-tile :number="$charge->apartment->number" />

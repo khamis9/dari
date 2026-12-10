@@ -1,6 +1,7 @@
 # Design system (approved by the client)
 
-The four approved screens are in `docs/design/screens/` (HTML mockups, 390px wide phone):
+The approved phone screens are in `docs/design/screens/` (HTML mockups, 390px wide); the approved desktop screens
+(1440px) in `docs/design/screens/desktop/` (see "Desktop and tablet" below). Phone screens:
 - `Main.dc.html`: admin home
 - `Building.dc.html`: admin building page
 - `Apartment.dc.html`: admin apartment page
@@ -119,7 +120,7 @@ The other screens reuse the parts above, so the app reads as one product:
 - "New" chip (`<x-new-chip>`): gold-tint pill, 11.5px / 700, gold-text, on announcements dated in the last 7 days (Beirut time), end of the title row, on owner home and the admin Notices list.
 - "Full balance" (payment form, new payments only, only when the apartment owes): a small black button under the amount, `Full balance · $170.97`, fills the amount.
 - Notifications (owners only; setup and delivery in `docs/notifications.md`):
-  - Bell: a header icon button (44px, like theme and language) before the avatar, linking to the notifications page. Unread count on a badge at its top end corner: gold bg, ink text, 11px / 700, 18px tall, "9+" above 9. No badge when all are read.
+  - Unread count: a badge on the Notifications item of the tab bar (phones) and of the sidebar (desktop): gold bg, ink text, 11px / 700, 18px tall, "9+" above 9. No badge when all are read.
   - Notifications page: top bar with back and "Mark all as read" (link button, check icon) on the end side; standalone title. Newest first, one list card (radius 18) per notification: 44px icon tile (megaphone / receipt / clock), a muted meta line `Type · 7 December · 08:30`, the text 15px, the building muted below. Unread: card shadow, 1px gold ring, gold-tint tile, bold ink text, gold dot on the end side. Read: surface at 60%, segment tile, regular text-2. Tapping one marks it read and opens its announcement, expense share or apartment.
   - "Turn on notifications" card (owner home, under the apartment cards): list card (radius 20) with a bell in a gold-tint tile, title 15px / 700, black full-width button with a gold bell. On iPhone Safari (not installed) the button is replaced by "Add to Home Screen" instructions with the share icon. Hidden once subscribed or if notifications were blocked.
   - Arabic notification texts put an invisible LRM before each amount so `$95.00` keeps its order inside Arabic.
@@ -130,3 +131,21 @@ The other screens reuse the parts above, so the app reads as one product:
 - Personal announcements: a section on the admin's owner page (title, muted "Only this owner sees them.", black Add button, the same list as the building's Notices). Owners see "Just for you" where the building name would be.
 - Owner expense detail: a "How your share was calculated" row under the building total: `140 m² of 1,240 m² (11.3%)`, from the area snapshot stored on the charge and the building total stored on the expense.
 - Expense split: a two-option segmented control (By area / Manual) on "Add expense", styled like the building page's tabs. Manual lists the apartments with a checkbox each and an amount field on the picked ones, then the running total. Expense detail (admin and owner) has a "Split" row; a manual share shows no area calculation.
+
+## Desktop and tablet (lg: 1024px and up)
+Approved mockups: `docs/design/screens/desktop/` (`DesktopHome`, `DesktopBuilding`, `DesktopClients`, `DesktopApartment`; ignore `x-dc`, `sc-for`, `{{ }}`). Their extra sections (Rentals, Maintenance, Statistics), global search, "Latest payments" / "Recent announcements" panels, building contacts and client filters are not built yet.
+
+- **Phones stay as they are.** Below 1024px (phones, and tablets up to 1023px) the phone layout is used unchanged: header, bottom tab bar, top bars, list cards. Every desktop change is an `lg:` class, or a desktop block marked `max-lg:hidden` next to the phone block marked `lg:hidden`. Never change an unprefixed or `max-lg:` class for desktop.
+- **Sidebar** (`x-sidebar`, replaces the header and tab bar): fixed on the start side (left in English, right in Arabic), 248px, surface with a hairline on its end edge. Logo (40x28) + app name 20px / 800; the main sections (44px rows, radius 12, 14.5px; active: gold-tint bg, bold ink text, gold-text icon, 4px gold bar at the start); at the bottom, above a hairline: theme, language and collapse buttons, then the user (36px ink avatar with a gold initial, name 14px / 700, role 12px muted) opening the user menu. Collapsed to icons: 76px, labels become tooltips, remembered per computer (`localStorage`, class `sidebar-collapsed` on `<html>`, set before paint).
+- **Sections** come from `App\Support\MainNav`: one entry per section (label, icon, route, active routes), shared by the sidebar and the tab bar. A new section (Rentals, Services, Statistics) is one more line there.
+- **Content**: padding 28px 36px. Lists, dashboards and two-column pages are up to 1280px wide; forms, settings and single items to read a centred 720px column (the layout picks by route).
+- **Page header**: breadcrumbs above (13.5px muted, "/" between, the current page 600 ink; `x-breadcrumbs`, or `crumbs` on `x-top-bar`, which hides the phone top bar on desktop), the title 30px / 800 (-0.8px), a 14px muted line under it, the page's actions on the end side (Edit as a text link, then black, then gold).
+- **Admin home**: date + "Good afternoon, Name" on one line; four summary cards (outstanding: the black card with the watermark; collected this month; apartments owing in red "x of y"; buildings), 2 per row at 1024, 4 from 1280; buildings 3 per row (4 from 1280), photo 150px tall, then a dashed "Add building" tile.
+- **Building page**: the photo (2/3, 250px) beside the three figures as rows (1/3); notes under them; one card holding the section tabs (black pill with gold text), a search box for the open tab, and the tab's table.
+- **Apartment pages** (admin and owner): a 380px column (unit tile + name card, balance card with its actions and "Edit apartment") beside the History card (search, All / Charges / Payments, table with "Balance after").
+- **Two columns elsewhere**: expense detail (total card beside the share per apartment), owner page (details and account beside personal announcements).
+- **Two columns start at 1280px** on apartment, expense and owner pages. From 1024 to 1279 they stack (apartment: identity and balance cards side by side above the full-width History), so tables are never squeezed.
+- **Tables** (`x-data-table`, `x-th`, `x-tr`) for long lists on desktop; phones keep their list cards. Card radius 20, hairline shadow; header row `thead` colour (#FAFAF8 / dark #202020), 12.5px / 600 muted, 42px; rows 14px, 12px 18px padding, a hairline between, hover tint, the whole row opens its page (its main cell is also a real link). Sortable headers show an arrow (↑ / ↓; a faint ↕ on hover); search filters as you type (every word must match). Amounts end-aligned, Latin digits; unit numbers in a small gold-tint tile (32px, radius 9); status chips as on phones.
+- **Search boxes** (`x-search-input`): magnifier, 40px (tables) or 48px (the owners list, also on phones, 16px text), radius 12–14, border; focus ring ink (gold in dark). The owners search runs on the server (name, username, phone however typed, apartment number, building) and stays in the address (`?q=`).
+- **Forms**: the phone form card, centred at 720px; inputs keep Flux's desktop height (40px); Save and Cancel as on phones.
+- RTL mirrors everything through logical classes (`ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`); light and dark use the same tokens as phones.

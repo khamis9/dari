@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop apartment page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F5F2}
+a{color:#111111;text-decoration:none}a:hover{color:#2B2B2B}
+</style>
+</helmet>
+<div style="display:flex;min-height:900px;background:#F5F5F2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#111111">
+
+  <aside style="width:248px;flex-shrink:0;background:#FFFFFF;border-right:1px solid #EEEDE9;display:flex;flex-direction:column;padding:20px 14px">
+    <div style="display:flex;align-items:center;gap:10px;padding:4px 10px 22px">
+      <img src="/brand/dari/dari-mark.png" alt="" style="width:40px;height:28px;object-fit:contain">
+      <span style="font-size:20px;font-weight:800;letter-spacing:-0.3px">Dari</span>
+    </div>
+    <nav aria-label="Main" style="display:flex;flex-direction:column;gap:4px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+        <a href="#" style="height:44px;border-radius:12px;padding:0 12px;display:flex;align-items:center;gap:12px;font-size:14.5px;font-weight:{{n.weight}};background:{{n.bg}};color:{{n.color}}">
+          <span style="width:4px;height:20px;border-radius:2px;background:{{n.bar}}"></span>{{n.label}}
+        </a>
+      </sc-for>
+    </nav>
+    <div style="margin-top:auto;border-top:1px solid #EEEDE9;padding-top:14px;display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:50%;background:#111111;color:#C39A35;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">G</div>
+      <div style="flex:1"><p style="margin:0;font-size:14px;font-weight:700">Georges</p><p style="margin:0;font-size:12px;color:#5C5C5C">Admin</p></div>
+    </div>
+  </aside>
+
+  <main style="flex:1;min-width:0;padding:24px 36px 40px">
+    <div style="max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:20px">
+      <nav aria-label="Breadcrumb" style="font-size:13.5px;color:#5C5C5C;display:flex;gap:8px"><a href="DesktopHome.dc.html" style="color:#5C5C5C">Buildings</a><span>/</span><a href="DesktopBuilding.dc.html" style="color:#5C5C5C">Sahat Residence</a><span>/</span><span style="color:#111111;font-weight:600">Apartment 2A</span></nav>
+
+      <div style="display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <section style="background:#FFFFFF;border-radius:20px;padding:20px;display:flex;gap:14px;align-items:center;box-shadow:0 1px 2px rgba(17,17,17,.06)">
+            <div style="width:60px;height:60px;border-radius:16px;background:#111111;color:#C39A35;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0">2A</div>
+            <div style="min-width:0">
+              <h1 style="margin:0;font-size:21px;font-weight:800;letter-spacing:-0.4px">Georges Abi Nader</h1>
+              <p style="margin:3px 0 0;font-size:13.5px;color:#5C5C5C">Floor 2 · 140 m² · <span dir="ltr">03 123 456</span></p>
+            </div>
+          </section>
+          <section style="background:#FFFFFF;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 2px rgba(17,17,17,.06),0 10px 30px -18px rgba(17,17,17,.25)">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <p style="margin:0;font-size:13px;color:#5C5C5C">Balance</p>
+                <p style="margin:4px 0 0;font-size:38px;font-weight:800;letter-spacing:-1.2px;color:#B42318">$214<span style="font-size:22px">.50</span></p>
+              </div>
+              <span style="font-size:12.5px;font-weight:700;color:#B42318;background:#FEF3F2;padding:6px 10px;border-radius:999px">Due</span>
+            </div>
+            <a href="#" style="height:50px;border-radius:14px;background:#C39A35;color:#111111;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">Record cash payment</a>
+            <a href="#" style="height:46px;border-radius:14px;background:#111111;color:#FFFFFF;font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center">Send WhatsApp reminder</a>
+            <a href="#" style="height:40px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">Edit apartment</a>
+          </section>
+        </div>
+
+        <section style="background:#FFFFFF;border-radius:20px;box-shadow:0 1px 2px rgba(17,17,17,.06);overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #EEEDE9">
+            <h2 style="margin:0;font-size:18px;font-weight:700">History</h2>
+            <div style="display:flex;gap:4px;background:#EBEAE6;border-radius:10px;padding:3px">
+              <a href="#" style="height:32px;padding:0 12px;border-radius:8px;background:#111111;color:#C39A35;font-size:13px;font-weight:700;display:flex;align-items:center">All</a>
+              <a href="#" style="height:32px;padding:0 12px;border-radius:8px;color:#5C5C5C;font-size:13px;font-weight:600;display:flex;align-items:center">Charges</a>
+              <a href="#" style="height:32px;padding:0 12px;border-radius:8px;color:#5C5C5C;font-size:13px;font-weight:600;display:flex;align-items:center">Payments</a>
+            </div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:14px">
+            <thead><tr style="color:#5C5C5C;font-size:12.5px;text-align:left;background:#FAFAF8">
+              <th style="padding:10px 20px;font-weight:600">Date</th><th style="padding:10px 20px;font-weight:600">Description</th><th style="padding:10px 20px;font-weight:600">Type</th><th style="padding:10px 20px;font-weight:600;text-align:right">Amount</th><th style="padding:10px 20px;font-weight:600;text-align:right">Balance after</th>
+            </tr></thead>
+            <tbody>
+              <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+                <tr style="border-top:1px solid #EEEDE9">
+                  <td style="padding:12px 20px;color:#5C5C5C;white-space:nowrap">{{r.date}}</td>
+                  <td style="padding:12px 20px;font-weight:600">{{r.title}}</td>
+                  <td style="padding:12px 20px"><span style="font-size:12px;font-weight:600;color:{{r.tColor}};background:{{r.tTint}};padding:3px 9px;border-radius:999px">{{r.type}}</span></td>
+                  <td style="padding:12px 20px;text-align:right;font-weight:700;color:{{r.color}}">{{r.amount}}</td>
+                  <td style="padding:12px 20px;text-align:right;color:#3A3A3A">{{r.after}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const navItems = ['Buildings', 'Clients', 'Rentals', 'Maintenance', 'Statistics', 'Settings'];
+    const ch = ['Charge', '#6B5416', '#F7EFDB', '#111111'], pay = ['Payment', '#067647', '#ECFDF3', '#067647'];
+    const d = [
+      ['4 Dec 2026', 'Generator diesel', ch, '+$86.40', '$214.50'],
+      ['1 Dec 2026', 'Cash payment', pay, '−$150.00', '$128.10'],
+      ['28 Nov 2026', 'Elevator maintenance', ch, '+$56.45', '$278.10'],
+      ['25 Nov 2026', 'Concierge salary', ch, '+$71.65', '$221.65'],
+      ['3 Nov 2026', 'Cash payment', pay, '−$120.00', '$150.00'],
+      ['30 Oct 2026', 'Stairs cleaning', ch, '+$22.00', '$270.00']
+    ];
+    return {
+      nav: navItems.map((l, i) => ({ label: l, weight: i === 0 ? 700 : 500, bg: i === 0 ? '#F7EFDB' : 'transparent', color: i === 0 ? '#111111' : '#3A3A3A', bar: i === 0 ? '#C39A35' : 'transparent' })),
+      rows: d.map(x => ({ date: x[0], title: x[1], type: x[2][0], tColor: x[2][1], tTint: x[2][2], color: x[2][3], amount: x[3], after: x[4] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -26,7 +26,8 @@ new #[Title('Expense')] class extends Component {
 }; ?>
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('owner.apartments.show', $apartment)" :label="__('Apartment').' '.$apartment->number" />
+    <x-top-bar :back="route('owner.apartments.show', $apartment)" :label="__('Apartment').' '.$apartment->number"
+               :crumbs="[[__('Home'), route('owner.home')], [$apartment->building->name.' · '.__('Apartment').' '.$apartment->number, route('owner.apartments.show', $apartment)], [$expense->title, null]]" />
 
     <div class="flex flex-col gap-[18px] pt-1">
         <section class="flex items-center gap-3.5">

@@ -37,7 +37,7 @@ new #[Title('Building')] class extends Component {
             'address' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'photo' => Building::photoRules(),
-        ]);
+        ], Building::photoMessages());
 
         $building = $this->building ?? new Building;
         $building->fill([
@@ -67,7 +67,10 @@ new #[Title('Building')] class extends Component {
 
 <div class="leading-[normal]">
     <x-top-bar :back="$building ? route('admin.buildings.show', $building) : route('admin.home')"
-               :label="$building ? $building->name : __('Buildings')" />
+               :label="$building ? $building->name : __('Buildings')"
+               :crumbs="$building
+                   ? [[__('Buildings'), route('admin.home')], [$building->name, route('admin.buildings.show', $building)], [__('Edit building'), null]]
+                   : [[__('Buildings'), route('admin.home')], [__('Add building'), null]]" />
 
     <div class="flex flex-col gap-5 pt-1">
         <x-page-header :title="$building ? __('Edit building') : __('Add building')" />

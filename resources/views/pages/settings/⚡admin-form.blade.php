@@ -170,7 +170,8 @@ new #[Title('Admin')] class extends Component {
 }; ?>
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('admin.admins.index')" :label="__('Admins')" />
+    <x-top-bar :back="route('admin.admins.index')" :label="__('Admins')"
+               :crumbs="[[__('Settings'), route('profile.edit')], [__('Admins'), route('admin.admins.index')], [$admin ? __('Edit admin') : __('Add admin'), null]]" />
 
     <div class="flex flex-col gap-5 pt-1">
         <x-page-header :title="$admin ? __('Edit admin') : __('Add admin')" />

@@ -34,14 +34,16 @@ new #[Title('My apartments')] class extends Component {
 
 @php($severalBuildings = $this->apartments->pluck('building_id')->unique()->count() > 1)
 
-<div class="flex flex-col gap-[22px] leading-[normal]">
-    <x-greeting :name="auth()->user()->name" />
+<div class="flex flex-col gap-[22px] leading-[normal] lg:gap-6">
+    <x-greeting :name="auth()->user()->name" class="lg:hidden" />
+    <x-greeting :name="auth()->user()->name" desktop class="max-lg:hidden" />
 
-    <section class="flex flex-col gap-3.5" aria-labelledby="my-apartments">
+    {{-- Desktop: the apartment cards side by side. --}}
+    <section class="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:gap-4 xl:grid-cols-3" aria-labelledby="my-apartments">
         <h2 id="my-apartments" class="sr-only">{{ __('My apartments') }}</h2>
 
         @if ($this->apartments->isEmpty())
-            <x-empty-state icon="buildings">{{ __('No apartments are linked to your account yet.') }}</x-empty-state>
+            <x-empty-state icon="buildings" class="lg:col-span-full">{{ __('No apartments are linked to your account yet.') }}</x-empty-state>
         @else
             @foreach ($this->apartments as $apt)
                 @php($balance = $apt->balanceCents())
@@ -93,9 +95,36 @@ new #[Title('My apartments')] class extends Component {
         @if ($this->announcements->isEmpty())
             <x-empty-state icon="megaphone">{{ __('Nothing here yet.') }}</x-empty-state>
         @else
+            <x-data-table sort="date" dir="desc" :search="__('Search announcements')" :label="__('Announcements')" class="max-lg:hidden">
+                <x-slot:head>
+                    <x-th key="date">{{ __('Date') }}</x-th>
+                    <x-th key="title">{{ __('Title') }}</x-th>
+                    <x-th>{{ __('Message') }}</x-th>
+                    <x-th key="building">{{ __('Building') }}</x-th>
+                </x-slot:head>
+                @foreach ($this->announcements as $announcement)
+                    @php($where = $announcement->isPersonal() ? __('Just for you') : $announcement->building->name)
+                    <x-tr wire:key="announcement-row-{{ $announcement->id }}" :href="route('owner.announcements.show', $announcement)"
+                          :search="implode(' ', [$announcement->title, $announcement->body, $where, $announcement->announcement_date->translatedFormat('j F Y')])"
+                          :sort="['date' => $announcement->announcement_date->toDateString().'-'.str_pad((string) $announcement->id, 10, '0', STR_PAD_LEFT), 'title' => $announcement->title, 'building' => $where]">
+                        <td class="whitespace-nowrap text-muted">{{ $announcement->announcement_date->translatedFormat('j M Y') }}</td>
+                        <td class="font-semibold">
+                            <span class="flex items-center gap-2">
+                                <a href="{{ route('owner.announcements.show', $announcement) }}" wire:navigate class="min-w-0 rounded-md hover:underline"><bdi>{{ $announcement->title }}</bdi></a>
+                                @if ($announcement->isNew())
+                                    <x-new-chip />
+                                @endif
+                            </span>
+                        </td>
+                        <td class="max-w-[28rem] truncate text-fg-2" dir="auto">{{ $announcement->body }}</td>
+                        <td class="text-fg-2"><bdi>{{ $where }}</bdi></td>
+                    </x-tr>
+                @endforeach
+            </x-data-table>
+
             @foreach ($this->announcements as $announcement)
                 <a href="{{ route('owner.announcements.show', $announcement) }}" wire:navigate wire:key="announcement-{{ $announcement->id }}"
-                   class="pressable flex flex-col gap-1.5 rounded-[18px] bg-surface p-4 shadow-hairline">
+                   class="pressable flex flex-col gap-1.5 rounded-[18px] bg-surface p-4 shadow-hairline lg:hidden">
                     <div class="flex items-center justify-between gap-2.5">
                         <p class="min-w-0 text-[15.5px] font-bold wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></p>
                         @if ($announcement->isNew())

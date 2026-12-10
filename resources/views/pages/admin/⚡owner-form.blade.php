@@ -36,7 +36,7 @@ new #[Title('Owner')] class extends Component {
     #[Computed]
     public function announcements()
     {
-        return Announcement::where('owner_id', $this->owner->id)->orderByDesc('announcement_date')->orderByDesc('id')->get();
+        return Announcement::where('owner_id', $this->owner->id)->withCount('photos')->orderByDesc('announcement_date')->orderByDesc('id')->get();
     }
 
     protected function accountUser(): User
@@ -81,9 +81,12 @@ new #[Title('Owner')] class extends Component {
 }; ?>
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('admin.owners.index')" :label="__('Owners')" />
+    <x-top-bar :back="route('admin.owners.index')" :label="__('Owners')"
+               :crumbs="[[__('Owners'), route('admin.owners.index')], [$owner->name, null]]" />
 
-    <div class="flex flex-col gap-5 pt-1">
+    {{-- From 1280px: the owner's details and account beside their personal announcements. Below, one column. --}}
+    <div class="flex flex-col gap-5 pt-1 lg:pt-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:items-start xl:gap-6">
+        <div class="contents xl:flex xl:flex-col xl:gap-5">
         <x-page-header :title="__('Edit owner')" />
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
@@ -97,14 +100,18 @@ new #[Title('Owner')] class extends Component {
         </form>
 
         <x-account-access :user="$owner" :invite-url="$inviteUrl" :temporary-password="$temporaryPassword" />
+        </div>
 
-        <section class="flex flex-col gap-3" aria-labelledby="personal-announcements">
+        {{-- Desktop: the heading and Add level with the page title, the list level with the form. --}}
+        <section class="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4" aria-labelledby="personal-announcements">
             <div>
                 <h2 id="personal-announcements" class="text-[19px] font-bold ltr:tracking-[-0.3px] rtl:leading-[1.3]">{{ __('Personal announcements') }}</h2>
                 <p class="mt-1 text-[14px] text-muted">{{ __('Only this owner sees them.') }}</p>
             </div>
-            <x-button icon="plus" :href="route('admin.owners.announcements.create', $owner)" class="w-full">{{ __('Add announcement') }}</x-button>
-            <x-announcement-list :announcements="$this->announcements" />
+            <x-button icon="plus" :href="route('admin.owners.announcements.create', $owner)" class="w-full lg:w-auto">{{ __('Add announcement') }}</x-button>
+            <div class="lg:col-span-2 lg:mt-px">
+                <x-announcement-list :announcements="$this->announcements" />
+            </div>
         </section>
     </div>
 </div>

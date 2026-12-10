@@ -105,8 +105,10 @@ new #[Title('Payment')] class extends Component {
 }; ?>
 
 <div class="leading-[normal]">
+    @php($apartment->loadMissing('building:id,name'))
     <x-top-bar :back="route('admin.apartments.show', $apartment)"
-               :label="__('Apartment').' '.$apartment->number" />
+               :label="__('Apartment').' '.$apartment->number"
+               :crumbs="[[__('Buildings'), route('admin.home')], [$apartment->building->name, route('admin.buildings.show', $apartment->building)], [__('Apartment').' '.$apartment->number, route('admin.apartments.show', $apartment)], [$payment ? __('Edit payment') : __('Record payment'), null]]" />
 
     <div class="flex flex-col gap-5 pt-1">
         <x-page-header :title="$payment ? __('Edit payment') : __('Record payment')">

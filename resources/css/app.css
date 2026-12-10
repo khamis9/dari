@@ -8,6 +8,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Desktop sidebar collapsed to icons (class on <html>, set before paint: partials/head). */
+@custom-variant collapsed (&:where(.sidebar-collapsed *));
+
 /*
  * Design tokens from docs/design/DESIGN.md (approved design), light and dark.
  * Names are roles, not colours: in light mode "ink" (#111111) is the text, the dark cards
@@ -29,6 +32,8 @@
     --color-line: var(--line);
     --color-border: var(--border);
     --color-segment: var(--segment);
+    /* Desktop table header row. */
+    --color-thead: var(--thead);
 
     /* Dark cards (admin summary, owner apartment card), the apartment unit tile and the active tab. */
     --color-ink: var(--ink);
@@ -92,6 +97,7 @@
     --line: #eeede9;
     --border: #e7e6e1;
     --segment: #ebeae6;
+    --thead: #fafaf8;
 
     --ink: #111111;
     --ink-edge: transparent;
@@ -144,6 +150,7 @@
     --line: #2a2a2a;
     --border: #2a2a2a;
     --segment: #1f1f1f;
+    --thead: #202020;
 
     --ink: #000000;
     --ink-edge: #2a2a2a;
@@ -198,6 +205,12 @@
 /* Room the floating tab bar takes at the bottom of the screen: bar (68) + gap above content (20) + inset. */
 :root {
     --tab-bar-space: calc(88px + max(12px, env(safe-area-inset-bottom)));
+    /* Desktop sidebar: 248px, 76px collapsed to icons. */
+    --sidebar-w: 248px;
+}
+
+html.sidebar-collapsed {
+    --sidebar-w: 76px;
 }
 
 html:lang(ar) {
@@ -545,6 +558,19 @@ textarea[data-flux-control]:not([dir]) {
     textarea[data-flux-control],
     select[data-flux-control] {
         font-size: 1rem;
+    }
+}
+
+/* Desktop tables (x-data-table): header and cell padding, cells vertically centred. */
+@layer components {
+    .data-table th {
+        padding: 6px 18px;
+        height: 42px;
+    }
+
+    .data-table td {
+        padding: 12px 18px;
+        vertical-align: middle;
     }
 }
 

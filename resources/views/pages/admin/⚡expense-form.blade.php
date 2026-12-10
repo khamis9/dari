@@ -214,7 +214,10 @@ new #[Title('Expense')] class extends Component {
 
 <div class="leading-[normal]">
     <x-top-bar :back="$expense ? route('admin.expenses.show', $expense) : route('admin.buildings.show', $building)"
-               :label="$building->name" />
+               :label="$building->name"
+               :crumbs="$expense
+                   ? [[__('Buildings'), route('admin.home')], [$building->name, route('admin.buildings.show', $building)], [$expense->title, route('admin.expenses.show', $expense)], [__('Edit expense'), null]]
+                   : [[__('Buildings'), route('admin.home')], [$building->name, route('admin.buildings.show', $building)], [__('Add expense'), null]]" />
 
     <div class="flex flex-col gap-5 pt-1">
         <x-page-header :title="$expense ? __('Edit expense') : __('Add expense')" />

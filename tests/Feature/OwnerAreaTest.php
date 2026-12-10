@@ -155,7 +155,8 @@ test('announcements from the last 7 days (Beirut) get a "New" chip on home', fun
 
     $html = $this->get(route('owner.home'))->assertOk()->getContent();
 
-    expect(substr_count($html, '>New</span>'))->toBe(2);
+    // Two fresh ones, each in the desktop table and in the phone cards.
+    expect(substr_count($html, '>New</span>'))->toBe(4);
     $this->get(route('owner.home'))->assertSeeInOrder(['Fresh one', 'New', 'Week old', 'New', 'Stale one']);
 });
 

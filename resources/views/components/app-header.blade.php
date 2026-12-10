@@ -1,5 +1,6 @@
 {{--
-    App header: logo and app name on the start side; theme, language, (owners) notifications and avatar on the end side.
+    Phone header (below lg): logo and app name on the start side; theme, language and avatar on the end side.
+    Owners' notifications are in the bottom tab bar; from lg up the sidebar (x-sidebar) replaces this header.
     Sticky glass: the page scrolls under it (DESIGN.md "Glass").
 --}}
 @php($user = auth()->user())
@@ -10,17 +11,9 @@
         <span class="truncate text-base font-bold ltr:tracking-[-0.2px]">{{ __(config('app.name')) }}</span>
     </a>
 
-    @if ($user->isAdmin())
-        <x-admin-nav variant="inline" class="hidden lg:flex" />
-    @endif
-
     <div class="flex shrink-0 items-center gap-1.5">
         <x-theme-toggle />
         <x-language-switch />
-        @if ($user->isOwner())
-            {{-- On phones the bell lives in the bottom tab bar. --}}
-            <x-notification-bell class="max-lg:hidden" />
-        @endif
         <x-user-menu />
     </div>
 </header>

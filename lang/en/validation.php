@@ -163,7 +163,7 @@ return [
     'string' => 'The :attribute field must be a string.',
     'timezone' => 'The :attribute field must be a valid timezone.',
     'unique' => 'The :attribute has already been taken.',
-    'uploaded' => 'The :attribute failed to upload.',
+    'uploaded' => 'The :attribute could not be uploaded. Try again, or choose a smaller photo.',
     'uppercase' => 'The :attribute field must be uppercase.',
     'url' => 'The :attribute field must be a valid URL.',
     'ulid' => 'The :attribute field must be a valid ULID.',
@@ -180,9 +180,13 @@ return [
     |
     */
 
+    // Livewire checks every upload as "files.*" before the form sees it (config/livewire.php).
     'custom' => [
-        'attribute-name' => [
-            'rule-name' => 'custom-message',
+        'files.*' => [
+            'required' => 'Choose a photo.',
+            'file' => 'This photo could not be uploaded. Try again, or choose a smaller photo.',
+            'uploaded' => 'This photo could not be uploaded. Try again, or choose a smaller photo.',
+            'max' => 'This photo is too large. Choose a smaller photo.',
         ],
     ],
 
@@ -199,6 +203,14 @@ return [
 
     'attributes' => [
         'login' => 'phone or username',
+        'photo' => 'photo',
+        'files.*' => 'photo',
+        // An upload that fails before it reaches the app (Livewire names the field): "The photos could not be uploaded."
+        'picked' => [
+            'gallery' => 'photos',
+            'before' => '"before" photos',
+            'after' => '"after" photos',
+        ],
     ],
 
 ];

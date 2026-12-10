@@ -211,6 +211,7 @@ Without keys the app still works; notifications stay in the app only. More in `d
 
 - `https://your-domain/up` answers 200.
 - Log in as the admin, add a building with a photo (checks `storage:link` and permissions).
+- Photo uploads: go through [Photo uploads: check after every deploy](#photo-uploads-check-after-every-deploy).
 - `php artisan backup:database` once by hand: it prints the two files it wrote (database and uploads).
 
 ---
@@ -272,6 +273,46 @@ Same app, done through cPanel. Paths below use `/home/USER/dari`; replace `USER`
 
 Building photos are in `storage/app/public`, announcement photos (private, served only to their readers) in
 `storage/app/private/announcements`. The daily backup includes both.
+
+## Photo uploads: check after every deploy
+
+A photo goes up in two steps: the browser sends it to a temporary folder as soon as it is picked, then the
+form saves it. If the server refuses the first step, the admin sees "This photo could not be uploaded. Try
+again, or choose a smaller photo." under the photo button, whatever the photo. Check after the first deploy, after
+every PHP upgrade, and after moving host:
+
+1. **PHP's upload settings, as the web server runs PHP** (the command line can read another php.ini). VPS:
+   ```bash
+   php-fpm8.4 -i | grep -E 'file_uploads|upload_tmp_dir|upload_max_filesize|post_max_size|max_file_uploads'
+   ```
+   cPanel: *MultiPHP INI Editor* (or *Select PHP Version → Options*) for the domain. You need:
+
+   | Setting | Value |
+   |---|---|
+   | `file_uploads` | On |
+   | `upload_max_filesize` | 6M or more (a photo is at most 5 MB) |
+   | `post_max_size` | 40M or more (up to 6 photos are sent together) |
+   | `max_file_uploads` | 6 or more (default 20) |
+   | `upload_tmp_dir` | empty (the system's `/tmp`) or a folder that exists |
+
+   `public/.user.ini` sets the two sizes, but only where PHP runs as FPM or CGI and the host allows it; if the
+   values above stay lower, set them in the PHP-FPM pool or the host's PHP settings instead.
+2. **The temporary folder is writable by the PHP user** (`www-data` on the VPS, your own user on cPanel):
+   ```bash
+   sudo -u www-data php -r '$d = ini_get("upload_tmp_dir") ?: sys_get_temp_dir(); echo $d, is_writable($d) ? " writable" : " NOT WRITABLE", PHP_EOL;'
+   sudo -u www-data test -w storage/app/private && echo "storage/app/private writable"
+   ```
+   (cPanel: run the same `php -r` line in *Terminal*, without `sudo -u www-data`.) Uploads wait in
+   `storage/app/private/livewire-tmp` until the form is saved; building photos end in `storage/app/public`,
+   announcement photos in `storage/app/private/announcements`.
+3. **Nginx and Cloudflare let the request through**: `client_max_body_size 40M` (step A.6); Cloudflare's plans
+   accept at least 100 MB per request.
+4. **Try it**: as the admin, add a building photo, then an announcement with two photos and a "before" and
+   "after" photo. Open the announcement as one of the building's owners: the photos show.
+
+If it still fails, `storage/logs/laravel.log` and the PHP-FPM / Nginx error logs (`/var/log/nginx/error.log`,
+cPanel *Errors*) name the cause: "413 Request Entity Too Large" is Nginx's limit, "failed to open stream" or
+"Permission denied" a folder that is not writable, "POST Content-Length exceeds the limit" `post_max_size`.
 
 ## Daily backup
 

@@ -1,10 +1,40 @@
-{{-- The admin's list of announcements (building page, owner page): each opens its edit form. --}}
-@props(['announcements'])
+{{--
+    The admin's list of announcements (building page, owner page): each opens its edit form.
+    Phones: a list card. Desktop: a table with search and sorting; $query / $card as in x-data-table
+    (the building page filters it from its own search box, inside its card).
+--}}
+@props(['announcements', 'query' => null, 'card' => true])
 
 @if ($announcements->isEmpty())
-    <x-empty-state icon="megaphone">{{ __('Nothing here yet.') }}</x-empty-state>
+    <x-empty-state icon="megaphone" @class(['lg:rounded-none lg:shadow-none' => ! $card])>{{ __('Nothing here yet.') }}</x-empty-state>
 @else
-    <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
+    <x-data-table sort="date" dir="desc" :query="$query" :card="$card" :search="$query ? null : __('Search announcements')" :label="__('Announcements')" class="max-lg:hidden">
+        <x-slot:head>
+            <x-th key="date">{{ __('Date') }}</x-th>
+            <x-th key="title">{{ __('Title') }}</x-th>
+            <x-th>{{ __('Message') }}</x-th>
+            <x-th key="photos" end>{{ __('Photos') }}</x-th>
+        </x-slot:head>
+        @foreach ($announcements as $announcement)
+            <x-tr wire:key="announcement-row-{{ $announcement->id }}" :href="route('admin.announcements.edit', $announcement)"
+                  :search="implode(' ', [$announcement->title, $announcement->body, $announcement->announcement_date->translatedFormat('j M Y')])"
+                  :sort="['date' => $announcement->announcement_date->toDateString().'-'.str_pad((string) $announcement->id, 10, '0', STR_PAD_LEFT), 'title' => $announcement->title, 'photos' => $announcement->photos_count ?? null]">
+                <td class="whitespace-nowrap text-muted">{{ $announcement->announcement_date->translatedFormat('j M Y') }}</td>
+                <td class="font-semibold">
+                    <span class="flex items-center gap-2">
+                        <a href="{{ route('admin.announcements.edit', $announcement) }}" wire:navigate class="min-w-0 rounded-md hover:underline"><bdi>{{ $announcement->title }}</bdi></a>
+                        @if ($announcement->isNew())
+                            <x-new-chip />
+                        @endif
+                    </span>
+                </td>
+                <td class="max-w-[28rem] truncate text-fg-2" dir="auto">{{ $announcement->body }}</td>
+                <td class="text-end font-latin text-fg-2">{{ $announcement->photos_count ?? '' }}</td>
+            </x-tr>
+        @endforeach
+    </x-data-table>
+
+    <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline lg:hidden">
         @foreach ($announcements as $announcement)
             <li wire:key="announcement-{{ $announcement->id }}">
                 <a href="{{ route('admin.announcements.edit', $announcement) }}" wire:navigate class="pressable flex items-center gap-3 py-[13px]">

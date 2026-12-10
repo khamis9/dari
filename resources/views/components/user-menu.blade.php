@@ -1,11 +1,26 @@
-{{-- Header avatar (first letter of the name), opening a menu with Settings and Log out. --}}
+{{--
+    The user's menu (Settings, Log out). "header": the avatar (first letter of the name) in the phone header.
+    "sidebar": avatar, name and role at the bottom of the desktop sidebar (avatar only when it is collapsed).
+--}}
+@props(['variant' => 'header'])
 @php($user = auth()->user())
 
-<flux:dropdown position="bottom" align="end" {{ $attributes }}>
+<flux:dropdown :position="$variant === 'sidebar' ? 'top' : 'bottom'" :align="$variant === 'sidebar' ? 'start' : 'end'" {{ $attributes }}>
+    @if ($variant === 'sidebar')
+    <button type="button" aria-label="{{ $user->name }}" data-test="sidebar-user-button"
+        class="flex h-12 w-full min-w-0 items-center gap-2.5 rounded-xl px-1.5 text-start transition-colors hover:bg-fg/5 collapsed:justify-center collapsed:px-0">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-gold ring-1 ring-ink-edge rtl:text-[15px]" aria-hidden="true">{{ $user->initial() }}</span>
+        <span class="min-w-0 flex-1 collapsed:hidden">
+            <span class="block truncate text-[14px] font-bold"><bdi>{{ $user->name }}</bdi></span>
+            <span class="block truncate text-[12px] text-muted">{{ $user->isAdmin() ? __('Admin') : __('Owner') }}</span>
+        </span>
+    </button>
+    @else
     <button type="button" aria-label="{{ $user->name }}" data-test="user-menu-button"
         class="relative flex size-9 items-center justify-center rounded-full bg-border text-sm font-bold text-fg rtl:text-[15px] after:absolute after:-inset-1 after:content-['']">
         {{ $user->initial() }}
     </button>
+    @endif
 
     <flux:menu class="min-w-60">
         <div class="flex items-center gap-3 px-2 py-2">
