@@ -22,7 +22,9 @@ Announcement: building (or one owner, for a personal announcement), title, body,
 Announcement photos: up to 6 per announcement (gallery, "before" and "after" sets). Private files: only those who may read the announcement see them. Deleting the announcement deletes them.
 Business rules
 Currency: USD only. Store money as integer cents.
-Each expense is split across the building's apartments by area: share = amount * apartment_area / total_building_area.
+Each expense has a split mode, chosen when it is added and then fixed: "By area" or "Manual".
+By area: split across the building's apartments by area: share = amount * apartment_area / total_building_area.
+Manual: the admin picks apartments and types the exact amount for each; the total is their sum. Editing changes amounts only, for the apartments originally charged. Owners see their share without an area explanation.
 Rounding: round each share to the cent, then add the leftover cents to the largest apartment so shares always sum exactly to the expense.
 Apartment balance = sum(charges) - sum(payments). Owners pay in cash, any time, any amount.
 Editing an expense re-splits it ONLY over the apartments originally charged, using their saved area snapshots (charges.area, expenses.total_area). Apartments added later, or areas changed later, never affect an existing expense. Deleting an expense removes its charges.

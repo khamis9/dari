@@ -23,7 +23,7 @@ Schedule::command('notifications:monthly-reminder')
     ->lastDayOfMonth(config('building.monthly_reminder_at'))
     ->timezone('Asia/Beirut');
 
-// Every night, Beirut time: a gzipped database backup in storage/app/private/backups, 14 days kept.
+// Every night, Beirut time: the database and all uploaded files, in storage/app/private/backups, 14 days kept.
 Schedule::command('backup:database')
     ->dailyAt(config('building.backup.at'))
     ->timezone('Asia/Beirut')

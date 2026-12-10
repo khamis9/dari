@@ -48,11 +48,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Database backup
+    | Daily backup
     |--------------------------------------------------------------------------
     |
     | `php artisan backup:database` runs every day (routes/console.php): a gzipped
-    | dump in storage/app/private/backups, kept this many days. Copy them off the
+    | database dump and a zip of every uploaded file (everything under "files"),
+    | both in storage/app/private/backups, kept this many days. Copy them off the
     | server too (docs/DEPLOY.md). BACKUP_MYSQLDUMP: the mysqldump binary, when it
     | is not on the PATH.
     |
@@ -60,6 +61,7 @@ return [
 
     'backup' => [
         'path' => storage_path('app/private/backups'),
+        'files' => storage_path('app'),
         'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),
         'at' => env('BACKUP_AT', '03:00'),
         'mysqldump' => env('BACKUP_MYSQLDUMP', 'mysqldump'),

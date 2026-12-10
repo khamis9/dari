@@ -50,8 +50,14 @@ new #[Title('Expense')] class extends Component {
                 <p class="font-latin text-[16px] font-bold"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></p>
             </div>
 
-            {{-- How the share came about: the apartment's area against the building's total when the expense was split. --}}
-            @if ($charge->area !== null && (float) $expense->total_area > 0)
+            <div class="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+                <p class="text-[14px] text-muted">{{ __('Split') }}</p>
+                <p class="text-[15px] font-bold" data-test="split-mode">{{ $expense->split_mode->label() }}</p>
+            </div>
+
+            {{-- How the share came about: the apartment's area against the building's total when the expense was split.
+                 A manual share was typed in, so there is nothing to explain. --}}
+            @if (! $expense->isManual() && $charge->area !== null && (float) $expense->total_area > 0)
                 @php($percent = rtrim(rtrim(number_format($charge->areaPercent(), 1, '.', ''), '0'), '.'))
                 <div class="mt-4 border-t border-line pt-4">
                     <p class="text-[14px] text-muted">{{ __('How your share was calculated') }}</p>

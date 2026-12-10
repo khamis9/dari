@@ -257,5 +257,13 @@
     "Photo :number of :total": "الصورة :number من :total",
     "Photos": "الصور",
     "Remove photo": "إزالة الصورة",
-    "The owner will no longer see it. This cannot be undone.": "لن يراه المالك بعد الآن. لا يمكن التراجع عن ذلك."
+    "The owner will no longer see it. This cannot be undone.": "لن يراه المالك بعد الآن. لا يمكن التراجع عن ذلك.",
+    "By area": "حسب المساحة",
+    "Manual": "يدوي",
+    "Split": "طريقة التوزيع",
+    "Split manually. You can change the amounts of the apartments originally charged.": "توزيع يدوي. يمكنك تعديل مبالغ الشقق التي شملها المصروف عند إضافته.",
+    "Pick the apartments and type the exact amount for each. The total is their sum.": "اختر الشقق واكتب المبلغ المحدد لكل منها. المجموع هو حاصل جمعها.",
+    "Amount for apartment :number": "مبلغ الشقة :number",
+    "Choose at least one apartment.": "اختر شقة واحدة على الأقل.",
+    "Each apartment was charged the amount typed for it.": "حُمِّلت كل شقة المبلغ المكتوب لها."
 }

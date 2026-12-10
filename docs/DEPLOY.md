@@ -8,7 +8,7 @@ cPanel. Both end behind **Cloudflare** with SSL set to **Full (strict)**. Do the
 | | |
 |---|---|
 | PHP | **8.4 or newer** (the minimum; `composer.json` requires `^8.4`) |
-| PHP extensions | ctype, curl, dom, fileinfo, filter, hash, iconv, json, mbstring, openssl, pcre, pdo_mysql, session, tokenizer, xml. Optional, faster Web Push: gmp or bcmath |
+| PHP extensions | ctype, curl, dom, fileinfo, filter, hash, iconv, json, mbstring, openssl, pcre, pdo_mysql, session, tokenizer, xml, zip, zlib. Optional, faster Web Push: gmp or bcmath |
 | Database | MySQL 8.0+ or MariaDB 10.6+, utf8mb4 |
 | Tools | Composer 2, `mysqldump` (daily backup). Node 22 only where the front end is built (can be your own computer) |
 | Cron | one line, every minute (step 8) |
@@ -83,7 +83,7 @@ find . -type d -exec chmod 755 {} \;
 find . -type f -exec chmod 644 {} \;
 chmod -R ug+rwX storage bootstrap/cache
 chmod 640 .env
-chmod 750 storage/app/private      # database backups live here
+chmod 750 storage/app/private      # backups live here
 ```
 
 ### 6. Nginx
@@ -211,7 +211,7 @@ Without keys the app still works; notifications stay in the app only. More in `d
 
 - `https://your-domain/up` answers 200.
 - Log in as the admin, add a building with a photo (checks `storage:link` and permissions).
-- `php artisan backup:database` once by hand: it prints the file it wrote.
+- `php artisan backup:database` once by hand: it prints the two files it wrote (database and uploads).
 
 ---
 
@@ -271,16 +271,22 @@ Same app, done through cPanel. Paths below use `/home/USER/dari`; replace `USER`
 ## Photos
 
 Building photos are in `storage/app/public`, announcement photos (private, served only to their readers) in
-`storage/app/private/announcements`. The database backup does not include them: copy both folders too.
+`storage/app/private/announcements`. The daily backup includes both.
 
-## Daily database backup
+## Daily backup
 
-`php artisan backup:database` runs every night at `BACKUP_AT` (03:00 Beirut) from the cron line: a gzipped
-`mysqldump` (consistent snapshot, no table locks) in `storage/app/private/backups/backup-YYYY-MM-DD-HHMMSS.sql.gz`.
-Backups older than `BACKUP_KEEP_DAYS` (14) are deleted. They are never served over the web.
+`php artisan backup:database` runs every night at `BACKUP_AT` (03:00 Beirut) from the cron line and writes two
+files in `storage/app/private/backups/`:
+
+- `backup-YYYY-MM-DD-HHMMSS.sql.gz`: a gzipped `mysqldump` (consistent snapshot, no table locks).
+- `backup-YYYY-MM-DD-HHMMSS-files.zip`: every uploaded file under `storage/app` (building photos, announcement
+  photos), without the backups themselves.
+
+Backups older than `BACKUP_KEEP_DAYS` (14) are deleted. They are never served over the web. Each zip is a full
+copy, so keep free disk space for about 15 times the size of the photos.
 
 **Keep copies off the server**: a backup on the same disk does not survive losing the server. At least weekly,
-download the newest file (SFTP, or cPanel File Manager), or pull them from another machine:
+download the newest two files (SFTP, or cPanel File Manager), or pull them from another machine:
 ```bash
 rsync -a user@server:/var/www/dari/storage/app/private/backups/ ~/dari-backups/
 ```
@@ -288,6 +294,7 @@ rsync -a user@server:/var/www/dari/storage/app/private/backups/ ~/dari-backups/
 **Restore** (into an empty database, or after `php artisan down`):
 ```bash
 gunzip < backup-2026-12-08-030000.sql.gz | mysql -u dari -p dari
+unzip -o backup-2026-12-08-030000-files.zip -d storage/app     # the photos
 php artisan optimize:clear && php artisan up
 ```
 

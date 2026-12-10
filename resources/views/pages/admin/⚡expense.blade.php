@@ -49,7 +49,14 @@ new #[Title('Expense')] class extends Component {
             <p class="mt-1 font-latin text-[38px] font-extrabold tracking-[-1.2px]">
                 <x-amount :cents="$expense->amount_cents" cents-class="text-[22px]" />
             </p>
-            <p class="mt-1 text-[13px] text-muted">{{ __('The amount is split across the building’s apartments by area.') }}</p>
+
+            <div class="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+                <p class="text-[14px] text-muted">{{ __('Split') }}</p>
+                <p class="text-[15px] font-bold" data-test="split-mode">{{ $expense->split_mode->label() }}</p>
+            </div>
+            <p class="mt-1 text-[13px] leading-relaxed text-muted">
+                {{ $expense->isManual() ? __('Each apartment was charged the amount typed for it.') : __('The amount is split across the building’s apartments by area.') }}
+            </p>
 
             @if ($expense->notes)
                 <p class="mt-4 border-t border-line pt-4 text-[14px] leading-relaxed whitespace-pre-line text-fg-2 wrap-anywhere" dir="auto">{{ $expense->notes }}</p>
