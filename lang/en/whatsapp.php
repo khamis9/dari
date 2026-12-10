@@ -4,6 +4,8 @@
 return [
     'receipt' => "Payment receipt\nBuilding: :building\nApartment: :apartment\nAmount received: :amount\nDate: :date\n:balance\nThank you.\n:app",
     'reminder' => "Hello,\nBuilding: :building\nApartment: :apartment\n:balance\nWe kindly ask you to pay at your earliest convenience. Thank you.\n:app",
+    'reminder_several' => "Hello,\n\n:apartments\n\nWe kindly ask you to pay at your earliest convenience. Thank you.\n:app",
+    'reminder_line' => "Building: :building\nApartment: :apartment\n:balance",
     'balance_due' => 'Remaining balance: :amount',
     'credit' => 'Credit: :amount',
     'paid_up' => 'Balance: :amount (fully paid)',

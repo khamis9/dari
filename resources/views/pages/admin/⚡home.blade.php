@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Announcement;
 use App\Models\Building;
+use App\Models\Payment;
 use App\Support\AdminSummary;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -18,6 +20,28 @@ new #[Title('Buildings')] class extends Component {
         return Building::withCount('apartments')->orderBy('name')->get();
     }
 
+    /** Desktop: the five latest payments, across all buildings. */
+    #[Computed]
+    public function latestPayments()
+    {
+        return Payment::query()
+            ->with('apartment:id,number,building_id,owner_id', 'apartment.building:id,name', 'apartment.owner:id,name')
+            ->orderByDesc('payment_date')->orderByDesc('id')
+            ->limit(5)
+            ->get();
+    }
+
+    /** Desktop: the three latest announcements, to a building or to one owner. */
+    #[Computed]
+    public function recentAnnouncements()
+    {
+        return Announcement::query()
+            ->with('building:id,name', 'owner:id,name')
+            ->orderByDesc('announcement_date')->orderByDesc('id')
+            ->limit(3)
+            ->get();
+    }
+
     #[Computed]
     public function summary(): AdminSummary
     {
@@ -28,8 +52,12 @@ new #[Title('Buildings')] class extends Component {
 @php($summary = $this->summary)
 
 <div class="flex flex-col gap-[22px] leading-[normal] lg:gap-6">
-    <x-greeting class="lg:hidden" />
-    <x-greeting desktop class="max-lg:hidden" />
+    {{-- Greeting and global search: stacked on phones, side by side on desktop. --}}
+    <div class="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-5">
+        <x-greeting class="lg:hidden" />
+        <x-greeting desktop class="max-lg:hidden" />
+        <div class="lg:w-[360px]"><livewire:global-search /></div>
+    </div>
 
     {{-- Desktop: the summary figures in a row of cards, the first one black with the logo watermark. --}}
     <section class="grid grid-cols-2 gap-4 max-lg:hidden xl:grid-cols-4" aria-label="{{ __('Summary') }}" data-test="summary-desktop">
@@ -122,4 +150,60 @@ new #[Title('Buildings')] class extends Component {
             </div>
         @endif
     </section>
+
+    {{-- Desktop: what happened lately, side by side under the buildings. --}}
+    <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-4 max-lg:hidden">
+        <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="latest-payments" data-test="latest-payments">
+            <h2 id="latest-payments" class="mb-2.5 text-[17px] font-bold">{{ __('Latest payments') }}</h2>
+            @if ($this->latestPayments->isEmpty())
+                <p class="border-t border-line pt-3 text-[14px] text-muted">{{ __('Nothing here yet.') }}</p>
+            @else
+                <table class="w-full border-collapse text-[14px]">
+                    <thead>
+                        <tr class="text-[12.5px] text-muted">
+                            <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Date') }}</th>
+                            <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Owner') }}</th>
+                            <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Apartment') }}</th>
+                            <th scope="col" class="py-2 text-end font-semibold">{{ __('Amount') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($this->latestPayments as $payment)
+                            {{-- The whole row opens the apartment: the owner's link is stretched over it. --}}
+                            <tr wire:key="latest-payment-{{ $payment->id }}" class="relative border-t border-line transition-colors hover:bg-fg/[.03]">
+                                <td class="py-[11px] pe-3 whitespace-nowrap text-muted">{{ $payment->payment_date->translatedFormat('j M') }}</td>
+                                <td class="py-[11px] pe-3 font-semibold">
+                                    <a href="{{ route('admin.apartments.show', $payment->apartment_id) }}" wire:navigate class="rounded-md after:absolute after:inset-0"><bdi>{{ $payment->apartment->owner?->name ?? __('No owner') }}</bdi></a>
+                                </td>
+                                <td class="py-[11px] pe-3 text-fg-2"><bdi>{{ $payment->apartment->building->name }} <span class="font-latin whitespace-nowrap">{{ $payment->apartment->number }}</span></bdi></td>
+                                <td class="py-[11px] text-end font-latin font-bold whitespace-nowrap text-ok"><bdi dir="ltr">{{ \App\Support\Money::format($payment->amount_cents) }}</bdi></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
+
+        <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="recent-announcements" data-test="recent-announcements">
+            <h2 id="recent-announcements" class="mb-2.5 text-[17px] font-bold">{{ __('Recent announcements') }}</h2>
+            @if ($this->recentAnnouncements->isEmpty())
+                <p class="border-t border-line pt-3 text-[14px] text-muted">{{ __('Nothing here yet.') }}</p>
+            @else
+                <ul class="divide-y divide-line border-t border-line">
+                    @foreach ($this->recentAnnouncements as $announcement)
+                        <li wire:key="recent-announcement-{{ $announcement->id }}">
+                            <a href="{{ route('admin.announcements.edit', $announcement) }}" wire:navigate class="flex items-start justify-between gap-2.5 py-[11px] transition-colors hover:bg-fg/[.03]">
+                                <span class="min-w-0">
+                                    <span class="block text-[14px] font-semibold wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></span>
+                                    {{-- A personal announcement has no building: its owner's name instead. --}}
+                                    <span class="mt-0.5 block text-[12.5px] text-muted wrap-anywhere"><bdi>{{ $announcement->building?->name ?? __('Only for :name', ['name' => $announcement->owner?->name]) }}</bdi></span>
+                                </span>
+                                <span class="shrink-0 text-[12.5px] text-muted">{{ $announcement->announcement_date->translatedFormat('j M') }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    </div>
 </div>

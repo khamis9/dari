@@ -44,13 +44,17 @@ beforeEach(function () {
     $this->bobAnnouncement = Announcement::create(['building_id' => $this->otherBuilding->id, 'title' => 'Bob notice', 'body' => 'Water cut', 'announcement_date' => '2026-12-01']);
 });
 
-/** The Livewire snapshot of the (first) component on a rendered page. */
+/** The Livewire snapshot of the page's own component on a rendered page (not the global search above it). */
 function pageSnapshot(TestResponse $response): string
 {
-    preg_match('/wire:snapshot="([^"]+)"/', $response->getContent(), $m);
-    expect($m)->not->toBeEmpty();
+    preg_match_all('/wire:snapshot="([^"]+)"/', $response->getContent(), $m);
 
-    return html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
+    $snapshot = collect($m[1])
+        ->map(fn (string $raw): string => html_entity_decode($raw, ENT_QUOTES | ENT_HTML5))
+        ->first(fn (string $json): bool => json_decode($json, true)['memo']['name'] !== 'global-search');
+    expect($snapshot)->not->toBeNull();
+
+    return $snapshot;
 }
 
 /** Replay a Livewire action over HTTP, as a browser (or an attacker with the browser's tools) would send it. */

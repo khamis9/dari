@@ -4,6 +4,8 @@ use App\Enums\Role;
 use App\Models\Apartment;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Search;
+use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -13,9 +15,16 @@ use Livewire\Component;
 new #[Title('Owners')] class extends Component {
     public const SORTS = ['name', 'balance'];
 
+    /** Owing: a balance above zero. Settled: nothing owed (or in credit). Invited: has not created a password yet. */
+    public const FILTERS = ['all', 'owing', 'settled', 'invited'];
+
     /** What is typed in the search box: name, phone, username, apartment number or building. Kept in the address (?q=). */
     #[Url(as: 'q', except: '')]
     public string $search = '';
+
+    /** Which owners are listed, together with the search. Kept in the address (?filter=). */
+    #[Url(except: 'all')]
+    public string $filter = 'all';
 
     /** Desktop table order. */
     #[Url(except: 'name')]
@@ -32,6 +41,15 @@ new #[Title('Owners')] class extends Component {
             $this->sort = 'name';
         }
         $this->direction = $this->direction === 'desc' ? 'desc' : 'asc';
+
+        if (! in_array($this->filter, self::FILTERS, true)) {
+            $this->filter = 'all';
+        }
+    }
+
+    public function show(string $filter): void
+    {
+        $this->filter = in_array($filter, self::FILTERS, true) ? $filter : 'all';
     }
 
     public function sortBy(string $key): void
@@ -44,7 +62,7 @@ new #[Title('Owners')] class extends Component {
         $this->sort = $key;
     }
 
-    /** Owners matching the search, each with their apartments and total balance ($owner->balance_cents). */
+    /** Owners matching the search and the filter, each with their apartments and total balance ($owner->balance_cents). */
     #[Computed]
     public function owners()
     {
@@ -53,10 +71,17 @@ new #[Title('Owners')] class extends Component {
                 ->withSum('charges', 'amount_cents')
                 ->withSum('payments', 'amount_cents')
                 ->orderBy('number')])
-            ->tap(fn (Builder $query) => $this->applySearch($query))
+            ->tap(fn (Builder $query) => Search::owners($query, $this->search))
             ->orderBy('name')
             ->get()
             ->each(fn (User $owner) => $owner->balance_cents = $owner->apartments->sum(fn (Apartment $a) => $a->balanceCents()));
+
+        $owners = match ($this->filter) {
+            'owing' => $owners->filter(fn (User $owner) => $owner->balance_cents > 0)->values(),
+            'settled' => $owners->filter(fn (User $owner) => $owner->balance_cents <= 0)->values(),
+            'invited' => $owners->filter(fn (User $owner) => $owner->accountStatus() === 'invited')->values(),
+            default => $owners,
+        };
 
         if ($this->sort === 'balance') {
             $owners = $owners->sortBy([['balance_cents', $this->direction], ['name', 'asc']])->values();
@@ -83,51 +108,13 @@ new #[Title('Owners')] class extends Component {
             'owing' => $balances->filter(fn (int $cents) => $cents > 0)->count(),
         ];
     }
-
-    /**
-     * Every word must match the owner's name, username, an apartment number or its building's name.
-     * A number typed alone ("03 123 456", "+961 3 123 456") also matches the phone, however it is spaced.
-     */
-    private function applySearch(Builder $query): void
-    {
-        $search = trim(User::toLatinDigits($this->search));
-
-        if ($search === '') {
-            return;
-        }
-
-        $digits = preg_replace('/\D/', '', $search);
-        $isNumber = preg_match('/^[\d\s+()\-.\/]+$/', $search) === 1 && strlen($digits) >= 2;
-
-        if ($isNumber) {
-            $digits = preg_replace('/^00/', '', $digits);
-            // Lebanese numbers are stored without 961: "+961 3 123 456" finds 03123456.
-            $phones = array_filter([$digits, str_starts_with($digits, '961') ? substr($digits, 3) : null]);
-
-            $query->where(function (Builder $q) use ($phones, $search): void {
-                foreach ($phones as $phone) {
-                    $q->orWhere('phone', 'like', "%{$phone}%");
-                }
-                $q->orWhereHas('apartments', fn (Builder $a) => $a->where('number', 'like', '%'.str_replace('%', '', $search).'%'));
-            });
-
-            return;
-        }
-
-        foreach (preg_split('/\s+/u', str_replace('%', '', $search)) as $word) {
-            $like = "%{$word}%";
-
-            $query->where(fn (Builder $q) => $q->where('name', 'like', $like)
-                ->orWhere('username', 'like', $like)
-                ->orWhereHas('apartments', fn (Builder $a) => $a->where('number', 'like', $like)
-                    ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like))));
-        }
-    }
 }; ?>
 
 @php
     $owners = $this->owners;
     $searching = trim($search) !== '';
+    $filtered = $filter !== 'all';
+    $filters = ['all' => __('All'), 'owing' => __('Owing'), 'settled' => __('Settled (filter)'), 'invited' => __('Invited (filter)')];
 @endphp
 
 <div class="flex flex-col gap-5 leading-[normal]">
@@ -135,49 +122,67 @@ new #[Title('Owners')] class extends Component {
     <x-page-header :title="__('Owners')" class="max-lg:hidden"
                    :description="trans_choice(':count owner|:count owners', $this->totals['owners']).' · '.__(':count owing', ['count' => $this->totals['owing']])" />
 
-    {{-- Search as you type, on phones and desktop: by name, phone or apartment. --}}
-    @if ($searching || $owners->isNotEmpty())
-        <div role="search">
-            <x-search-input size="lg" wire:model.live.debounce.250ms="search" data-test="owner-search"
-                            :placeholder="__('Search by name, phone or apartment')" :hint="__('Name, phone or apartment')" />
+    {{-- Search as you type and the filters, on phones and desktop; both apply together. --}}
+    @if ($this->totals['owners'] > 0)
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div role="search" class="min-w-0 lg:flex-1">
+                <x-search-input size="lg" wire:model.live.debounce.250ms="search" data-test="owner-search"
+                                :placeholder="__('Search by name, phone or apartment')" :hint="__('Name, phone or apartment')" />
+            </div>
+            <div role="group" aria-label="{{ __('Show') }}" class="grid shrink-0 grid-cols-4 gap-0.5 rounded-[14px] bg-segment p-1 lg:flex lg:gap-1 lg:rounded-xl">
+                @foreach ($filters as $key => $label)
+                    <button type="button" wire:click="show('{{ $key }}')" data-test="filter-{{ $key }}" aria-pressed="{{ $filter === $key ? 'true' : 'false' }}"
+                            class="h-11 truncate rounded-[11px] px-1 text-[13px] font-semibold text-muted transition-colors hover:text-fg aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-gold lg:h-[38px] lg:rounded-[9px] lg:px-4 lg:text-[13.5px]">
+                        {{ $label }}
+                    </button>
+                @endforeach
+            </div>
         </div>
     @endif
 
     @if ($owners->isEmpty())
         @if ($searching)
             <x-empty-state icon="search" data-test="no-results">{{ __('No owners match “:search”.', ['search' => trim($search)]) }}</x-empty-state>
+        @elseif ($filtered && $this->totals['owners'] > 0)
+            <x-empty-state icon="users" data-test="no-results">{{ __('No owners in this list.') }}</x-empty-state>
         @else
             <x-empty-state icon="users">{{ __('No owners yet. Add one from an apartment.') }}</x-empty-state>
         @endif
     @else
-        @if ($searching)
+        @if ($searching || $filtered)
             <p class="-mt-2 text-[13px] text-muted lg:hidden" aria-live="polite">{{ trans_choice(':count result|:count results', $owners->count()) }}</p>
         @endif
 
         {{-- Desktop: a table, sorted on the server. --}}
-        <x-data-table query="''" :label="__('Owners')" class="max-lg:hidden">
-            @if ($searching)
+        <x-data-table query="''" :label="__('Owners')" class="max-lg:hidden max-xl:[&_td]:px-3! max-xl:[&_th]:px-3!">
+            @if ($searching || $filtered)
                 <x-slot:toolbar>
-                    <p class="text-[13px] text-muted" aria-live="polite">{{ trans_choice(':count result for “:search”|:count results for “:search”', $owners->count(), ['search' => trim($search)]) }}</p>
+                    <p class="text-[13px] text-muted" aria-live="polite">{{ $searching
+                        ? trans_choice(':count result for “:search”|:count results for “:search”', $owners->count(), ['search' => trim($search)])
+                        : trans_choice(':count result|:count results', $owners->count()) }}</p>
                 </x-slot:toolbar>
             @endif
             <x-slot:head>
                 <x-th key="name" server :sorted="$sort === 'name' ? $direction : null">{{ __('Owner') }}</x-th>
-                <x-th>{{ __('Phone') }}</x-th>
+                <x-th class="max-xl:hidden">{{ __('Phone') }}</x-th>
                 <x-th>{{ __('Apartments') }}</x-th>
                 <x-th key="balance" end server :sorted="$sort === 'balance' ? $direction : null">{{ __('Balance') }}</x-th>
                 <x-th>{{ __('Account') }}</x-th>
-                <x-th><span class="sr-only">{{ __('Open') }}</span></x-th>
+                <x-th><span class="sr-only">{{ __('Actions') }}</span></x-th>
             </x-slot:head>
             @foreach ($owners as $owner)
                 <x-tr wire:key="owner-row-{{ $owner->id }}" :href="route('admin.owners.edit', $owner)">
                     <td>
                         <span class="flex items-center gap-2.5">
                             <span class="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-gold-tint text-[13px] font-bold text-gold-text" aria-hidden="true">{{ $owner->initial() }}</span>
-                            <a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate class="min-w-0 rounded-md font-semibold hover:underline"><bdi>{{ $owner->name }}</bdi></a>
+                            <span class="min-w-0">
+                                <a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate class="rounded-md font-semibold whitespace-nowrap hover:underline"><bdi>{{ $owner->name }}</bdi></a>
+                                {{-- Below 1280px there is no room for a Phone column: the number goes under the name. --}}
+                                <bdi dir="ltr" class="block w-fit text-[12.5px] whitespace-nowrap text-muted xl:hidden">{{ User::displayPhone($owner->phone) }}</bdi>
+                            </span>
                         </span>
                     </td>
-                    <td class="whitespace-nowrap text-fg-2"><bdi dir="ltr">{{ User::displayPhone($owner->phone) }}</bdi></td>
+                    <td class="whitespace-nowrap text-fg-2 max-xl:hidden"><bdi dir="ltr">{{ User::displayPhone($owner->phone) }}</bdi></td>
                     <td class="text-fg-2">
                         @forelse ($owner->apartments as $apt)
                             <span class="whitespace-nowrap"><bdi>{{ $apt->building->name }}</bdi> <bdi class="font-latin font-semibold text-fg">{{ $apt->number }}</bdi></span>@if (! $loop->last)<span aria-hidden="true">, </span>@endif
@@ -190,7 +195,16 @@ new #[Title('Owners')] class extends Component {
                         <bdi dir="ltr">{{ $owner->balance_cents < 0 ? '−'.Money::format(-$owner->balance_cents) : Money::format($owner->balance_cents) }}</bdi>
                     </td>
                     <td><x-account-status :user="$owner" /></td>
-                    <td class="text-end"><a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate class="rounded-md text-[13.5px] font-semibold hover:underline">{{ __('Open') }}</a></td>
+                    @php($owes = $owner->balance_cents > 0)
+                    <td class="text-end text-[13.5px] font-semibold whitespace-nowrap">
+                        {{-- Owing: the reminder with what they owe; otherwise just the chat. --}}
+                        <a href="{{ $owes ? WhatsApp::ownerReminderUrl($owner) : WhatsApp::chatUrl($owner) }}" target="_blank" rel="noopener"
+                           data-test="whatsapp-{{ $owes ? 'reminder' : 'chat' }}"
+                           aria-label="{{ $owes ? __('Send WhatsApp reminder to :name', ['name' => $owner->name]) : __('Open WhatsApp chat with :name', ['name' => $owner->name]) }}"
+                           title="{{ $owes ? __('Send WhatsApp reminder') : __('Open WhatsApp chat') }}"
+                           class="me-4 rounded-md hover:underline">{{ __('WhatsApp (link)') }}</a>
+                        <a href="{{ route('admin.owners.edit', $owner) }}" wire:navigate class="rounded-md hover:underline">{{ __('Open') }}</a>
+                    </td>
                 </x-tr>
             @endforeach
         </x-data-table>

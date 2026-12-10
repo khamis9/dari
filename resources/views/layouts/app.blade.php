@@ -34,6 +34,14 @@
                 'max-lg:pb-[max(32px,env(safe-area-inset-bottom))]' => ! $hasTabBar,
                 'max-lg:pt-2' => $isTopLevel,
             ])>
+                {{-- Desktop admin: global search at the top end of every page. The home has it in its own header,
+                     and the owners list has its own search. --}}
+                @if (auth()->user()->isAdmin() && ! request()->routeIs('admin.home', 'admin.owners.index'))
+                    <div class="mb-4 flex justify-end max-lg:hidden">
+                        <div class="w-[360px]"><livewire:global-search /></div>
+                    </div>
+                @endif
+
                 {{ $slot }}
             </main>
 

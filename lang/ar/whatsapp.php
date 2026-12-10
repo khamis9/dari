@@ -5,6 +5,8 @@
 return [
     'receipt' => "إيصال دفع\nالبناية: :building\nالشقة: :apartment\nالمبلغ المستلم: \u{200E}:amount\nالتاريخ: :date\n:balance\nشكرًا لك.\n:app",
     'reminder' => "مرحبًا،\nالبناية: :building\nالشقة: :apartment\n:balance\nنرجو منك التكرّم بتسديد المبلغ في أقرب وقت ممكن. شكرًا لك.\n:app",
+    'reminder_several' => "مرحبًا،\n\n:apartments\n\nنرجو منك التكرّم بتسديد المبلغ في أقرب وقت ممكن. شكرًا لك.\n:app",
+    'reminder_line' => "البناية: :building\nالشقة: :apartment\n:balance",
     'balance_due' => "الرصيد المتبقي: \u{200E}:amount",
     'credit' => "رصيد دائن لك: \u{200E}:amount",
     'paid_up' => "الرصيد: \u{200E}:amount (مسدَّد بالكامل)",

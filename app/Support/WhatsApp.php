@@ -58,6 +58,36 @@ class WhatsApp
         ], $locale));
     }
 
+    /** The chat with this user, with nothing written yet. */
+    public static function chatUrl(User $to): string
+    {
+        return 'https://wa.me/'.$to->whatsappPhone();
+    }
+
+    /**
+     * A reminder to an owner who owes: the usual one when a single apartment owes, one message listing
+     * each of them when several do. Null when none does. Needs $owner->apartments with their building.
+     */
+    public static function ownerReminderUrl(User $owner): ?string
+    {
+        $owing = $owner->apartments->filter(fn (Apartment $a): bool => $a->balanceCents() > 0)->values();
+
+        if ($owing->count() < 2) {
+            return $owing->isEmpty() ? null : self::reminderUrl($owing->first()->setRelation('owner', $owner));
+        }
+
+        $locale = $owner->preferredLocale();
+
+        return self::link($owner, __('whatsapp.reminder_several', [
+            'apartments' => $owing->map(fn (Apartment $a): string => __('whatsapp.reminder_line', [
+                'building' => $a->building->name,
+                'apartment' => $a->number,
+                'balance' => self::balanceLine($a->balanceCents(), $locale),
+            ], $locale))->implode("\n\n"),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
     /**
      * Invitation with the one-time link where the user creates their own password.
      */
