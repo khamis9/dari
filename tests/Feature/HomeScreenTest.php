@@ -45,6 +45,6 @@ test('pages link the manifest, icons and iOS meta tags', function () {
 test('start url sends guests to login and users to their own home', function () {
     $this->get('/')->assertRedirect(route('login'));
 
-    $this->actingAs(User::factory()->owner()->create())->get('/')->assertRedirect('/my');
+    $this->actingAs(User::factory()->client()->create())->get('/')->assertRedirect('/my');
     $this->actingAs(User::factory()->admin()->create())->get('/')->assertRedirect('/admin');
 });

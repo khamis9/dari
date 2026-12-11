@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -55,7 +56,7 @@ class User extends Authenticatable implements HasLocalePreference
     {
         static::deleting(function (User $user): void {
             // One by one, so their photo files are deleted too (the database cascade would leave them).
-            Announcement::where('owner_id', $user->id)->get()->each->delete();
+            Announcement::where('client_id', $user->id)->get()->each->delete();
             $user->notifications()->delete();
             $user->pushSubscriptions()->delete();
         });
@@ -236,12 +237,14 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * A free username built from a phone: "owner03123456", then "owner03123456-2", ...
+     * A free username built from a phone: "client03123456", then "client03123456-2", ...
+     * A concierge's starts with "concierge". (Accounts made before clients were called clients keep
+     * their "owner…" usernames.)
      * It starts with letters so login never mistakes it for a phone number.
      */
-    public static function uniqueUsernameFromPhone(string $phone, ?int $ignoreId = null): string
+    public static function uniqueUsernameFromPhone(string $phone, ?int $ignoreId = null, string $prefix = 'client'): string
     {
-        $base = 'owner'.self::normalizePhone($phone);
+        $base = $prefix.self::normalizePhone($phone);
         $username = $base;
 
         for ($i = 2; static::where('username', $username)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists(); $i++) {
@@ -308,9 +311,22 @@ class User extends Authenticatable implements HasLocalePreference
         };
     }
 
-    public function isOwner(): bool
+    public function isClient(): bool
     {
-        return $this->role === Role::Owner;
+        return $this->role === Role::Client;
+    }
+
+    public function isConcierge(): bool
+    {
+        return $this->role === Role::Concierge;
+    }
+
+    /**
+     * Concierge or representative of at least one building: may open the building contact pages.
+     */
+    public function isBuildingContact(): bool
+    {
+        return ($this->isConcierge() || $this->isClient()) && Property::query()->contactFor($this)->exists();
     }
 
     /**
@@ -322,13 +338,21 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Apartments this user owns (an owner can have several).
+     * Properties this client owns (units and standalone properties; a client can have several).
      *
-     * @return HasMany<Apartment, $this>
+     * @return HasMany<Property, $this>
      */
-    public function apartments(): HasMany
+    public function properties(): HasMany
     {
-        return $this->hasMany(Apartment::class, 'owner_id');
+        return $this->hasMany(Property::class, 'owner_id');
+    }
+
+    /**
+     * @return HasOne<Contract, $this>
+     */
+    public function contract(): HasOne
+    {
+        return $this->hasOne(Contract::class, 'client_id');
     }
 
     /**

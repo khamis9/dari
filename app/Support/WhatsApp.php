@@ -2,12 +2,16 @@
 
 namespace App\Support;
 
-use App\Models\Apartment;
+use App\Enums\PropertyType;
+use App\Models\Contract;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
+use DateTimeInterface;
+use Illuminate\Support\Carbon;
 
 /**
- * wa.me links with a prefilled message, always in the owner's saved language (Arabic by default),
+ * wa.me links with a prefilled message, always in the receiver's saved language (Arabic by default),
  * whatever language the admin who sends it is using.
  */
 class WhatsApp
@@ -20,40 +24,38 @@ class WhatsApp
 
     public static function receiptUrl(Payment $payment): ?string
     {
-        $apartment = $payment->apartment;
-        $owner = $apartment->owner;
+        $property = $payment->property;
+        $client = $property->owner;
 
-        if ($owner === null) {
+        if ($client === null) {
             return null;
         }
 
-        $locale = $owner->preferredLocale();
+        $locale = $client->preferredLocale();
 
-        return self::link($owner, __('whatsapp.receipt', [
-            'building' => $apartment->building->name,
-            'apartment' => $apartment->number,
+        return self::link($client, __('whatsapp.receipt', [
+            'place' => self::placeLines($property, $locale),
             'amount' => Money::format($payment->amount_cents),
             // Month names as written in Lebanon, like the rest of the app ("كانون الأول", not "ديسمبر").
-            'date' => $payment->payment_date->settings(['locale' => Locales::dateLocale($locale)])->translatedFormat('j F Y'),
-            'balance' => self::balanceLine($apartment->balanceCents(), $locale),
+            'date' => self::date($payment->payment_date, $locale),
+            'balance' => self::balanceLine($property->balanceCents(), $locale),
             'app' => __(config('app.name'), [], $locale),
         ], $locale));
     }
 
-    public static function reminderUrl(Apartment $apartment): ?string
+    public static function reminderUrl(Property $property): ?string
     {
-        $owner = $apartment->owner;
+        $client = $property->owner;
 
-        if ($owner === null) {
+        if ($client === null) {
             return null;
         }
 
-        $locale = $owner->preferredLocale();
+        $locale = $client->preferredLocale();
 
-        return self::link($owner, __('whatsapp.reminder', [
-            'building' => $apartment->building->name,
-            'apartment' => $apartment->number,
-            'balance' => self::balanceLine($apartment->balanceCents(), $locale),
+        return self::link($client, __('whatsapp.reminder', [
+            'place' => self::placeLines($property, $locale),
+            'balance' => self::balanceLine($property->balanceCents(), $locale),
             'app' => __(config('app.name'), [], $locale),
         ], $locale));
     }
@@ -65,25 +67,45 @@ class WhatsApp
     }
 
     /**
-     * A reminder to an owner who owes: the usual one when a single apartment owes, one message listing
-     * each of them when several do. Null when none does. Needs $owner->apartments with their building.
+     * A reminder to a client who owes: the usual one when a single property owes, one message listing
+     * each of them when several do. Null when none does. Needs $client->properties with their building.
      */
-    public static function ownerReminderUrl(User $owner): ?string
+    public static function clientReminderUrl(User $client): ?string
     {
-        $owing = $owner->apartments->filter(fn (Apartment $a): bool => $a->balanceCents() > 0)->values();
+        $owing = $client->properties->filter(fn (Property $p): bool => $p->balanceCents() > 0)->values();
 
         if ($owing->count() < 2) {
-            return $owing->isEmpty() ? null : self::reminderUrl($owing->first()->setRelation('owner', $owner));
+            return $owing->isEmpty() ? null : self::reminderUrl($owing->first()->setRelation('owner', $client));
         }
 
-        $locale = $owner->preferredLocale();
+        $locale = $client->preferredLocale();
 
-        return self::link($owner, __('whatsapp.reminder_several', [
-            'apartments' => $owing->map(fn (Apartment $a): string => __('whatsapp.reminder_line', [
-                'building' => $a->building->name,
-                'apartment' => $a->number,
-                'balance' => self::balanceLine($a->balanceCents(), $locale),
+        return self::link($client, __('whatsapp.reminder_several', [
+            'apartments' => $owing->map(fn (Property $p): string => __('whatsapp.reminder_line', [
+                'place' => self::placeLines($p, $locale),
+                'balance' => self::balanceLine($p->balanceCents(), $locale),
             ], $locale))->implode("\n\n"),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
+    /**
+     * Reminder that a yearly contract renews soon (or should have): its date and, if any, the fee.
+     */
+    public static function renewalUrl(Contract $contract): ?string
+    {
+        $client = $contract->client;
+
+        if (! $contract->isYearly() || $contract->renews_on === null) {
+            return null;
+        }
+
+        $locale = $client->preferredLocale();
+
+        return self::link($client, __('whatsapp.renewal', [
+            'name' => $client->firstName(),
+            'date' => self::date($contract->renews_on, $locale),
+            'fee' => $contract->hasFee() ? "\n".__('whatsapp.renewal_fee', ['amount' => Money::format($contract->yearly_fee_cents)], $locale) : '',
             'app' => __(config('app.name'), [], $locale),
         ], $locale));
     }
@@ -116,5 +138,25 @@ class WhatsApp
         };
 
         return __($key, ['amount' => Money::format(abs($cents))], $locale);
+    }
+
+    /**
+     * Where the money is for: "Building: X / Apartment: 3B" for a unit, "Property: Villa Faqra" otherwise.
+     */
+    public static function placeLines(Property $property, string $locale): string
+    {
+        if (! $property->isUnit()) {
+            return __('whatsapp.property_place', ['property' => $property->name], $locale);
+        }
+
+        return __($property->type === PropertyType::Commercial ? 'whatsapp.commercial_place' : 'whatsapp.unit_place', [
+            'building' => $property->building->name,
+            'unit' => $property->name,
+        ], $locale);
+    }
+
+    private static function date(DateTimeInterface $date, string $locale): string
+    {
+        return Carbon::instance($date)->settings(['locale' => Locales::dateLocale($locale)])->translatedFormat('j F Y');
     }
 }

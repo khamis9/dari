@@ -1,10 +1,9 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Apartment;
-use App\Models\Building;
 use App\Models\Expense;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\BalanceReminder;
 use App\Notifications\NewAnnouncement;
@@ -17,51 +16,57 @@ use Illuminate\Support\Facades\DB;
 */
 
 /**
- * $size buildings with $size apartments each (half of them owned by one owner), $size expenses per
+ * $size buildings with $size units each (half of them owned by one client), a standalone villa, $size expenses per
  * building, payments, announcements and notifications.
  *
- * @return array{owner: User, building: Building, apartment: Apartment, expense: Expense}
+ * @return array{owner: User, building: Property, apartment: Property, expense: Expense}
  */
 function portfolio(int $size): array
 {
-    $owner = User::factory()->owner()->create();
-    $others = User::factory()->owner()->count(2)->create();
+    $owner = User::factory()->client()->create();
+    $others = User::factory()->client()->count(2)->create();
 
     foreach (range(1, $size) as $b) {
-        $building = Building::factory()->create(['photo_path' => $b % 2 ? "buildings/{$b}.jpg" : null]);
+        $building = Property::factory()->create(['photo_path' => $b % 2 ? "buildings/{$b}.jpg" : null]);
 
         foreach (range(1, $size) as $n) {
-            Apartment::create([
-                'building_id' => $building->id, 'number' => "{$n}", 'floor' => $n, 'area' => 50 + $n * 10,
+            Property::create(['type' => 'apartment',
+                'building_id' => $building->id, 'name' => "{$n}", 'floor' => $n, 'area' => 50 + $n * 10,
                 // One apartment per building without an owner, half of the rest the test owner's.
                 'owner_id' => $n === 1 ? null : ($n % 2 === 0 ? $owner->id : $others->random()->id),
             ]);
         }
 
         foreach (range(1, $size) as $e) {
-            $expense = Expense::create(['building_id' => $building->id, 'title' => "Expense {$e}", 'amount_cents' => 1000 * $e + 7, 'expense_date' => "2026-11-{$e}"]);
+            $expense = Expense::create(['property_id' => $building->id, 'title' => "Expense {$e}", 'amount_cents' => 1000 * $e + 7, 'expense_date' => "2026-11-{$e}"]);
             $expense->recalculateCharges();
             NewExpense::sendFor($expense);
         }
 
         // Payments on every other apartment: some settle, some stay owing, some have none (null sums).
-        foreach ($building->apartments()->get() as $apartment) {
+        foreach ($building->units()->get() as $apartment) {
             if ($apartment->id % 2 === 0) {
-                Payment::create(['apartment_id' => $apartment->id, 'amount_cents' => 500, 'payment_date' => '2026-12-01', 'method' => 'cash', 'notes' => 'cash']);
+                Payment::create(['property_id' => $apartment->id, 'amount_cents' => 500, 'payment_date' => '2026-12-01', 'method' => 'cash', 'notes' => 'cash']);
             }
         }
 
         foreach (range(1, $size) as $a) {
-            NewAnnouncement::sendFor(Announcement::create(['building_id' => $building->id, 'title' => "Notice {$a}", 'body' => 'Body', 'announcement_date' => '2026-12-0'.$a]));
+            NewAnnouncement::sendFor(Announcement::create(['property_id' => $building->id, 'title' => "Notice {$a}", 'body' => 'Body', 'announcement_date' => '2026-12-0'.$a]));
         }
     }
 
-    $owner->notify(new BalanceReminder([['id' => $owner->apartments()->value('id'), 'number' => '3', 'cents' => 1000]]));
+    $owner->notify(new BalanceReminder([['id' => $owner->properties()->value('id'), 'name' => '3', 'kind' => 'apartment', 'cents' => 1000]]));
 
-    $building = Building::orderByDesc('id')->firstOrFail();
-    $apartment = $owner->apartments()->where('building_id', $building->id)->firstOrFail();
+    // A standalone villa of the test client, with its own expense, and a yearly contract.
+    $villa = Property::factory()->standalone($owner)->create();
+    $villaExpense = Expense::create(['property_id' => $villa->id, 'title' => 'Garden', 'amount_cents' => 5000, 'split_mode' => 'manual', 'expense_date' => '2026-11-20']);
+    $villaExpense->chargeManually([$villa->id => 5000]);
+    $owner->contract()->create(['type' => 'yearly', 'starts_on' => '2026-01-10', 'renews_on' => '2027-01-10']);
 
-    return ['owner' => $owner, 'building' => $building, 'apartment' => $apartment, 'expense' => $building->expenses()->firstOrFail()];
+    $building = Property::query()->buildings()->orderByDesc('id')->firstOrFail();
+    $apartment = $owner->properties()->where('building_id', $building->id)->firstOrFail();
+
+    return ['owner' => $owner, 'building' => $building, 'apartment' => $apartment, 'villa' => $villa, 'expense' => $building->expenses()->firstOrFail()];
 }
 
 function queriesFor(User $user, string $url): int
@@ -90,12 +95,15 @@ test('pages run a fixed number of queries, whatever the amount of data', functio
 
     expect($largeCount)->toBe($smallCount)->toBeLessThanOrEqual($max);
 })->with([
-    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 12],
+    // The renewals panel adds one query.
+    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 13],
     'building page' => [fn ($admin, $p) => [$admin, route('admin.buildings.show', $p['building'])], 12],
-    'admin apartment page' => [fn ($admin, $p) => [$admin, route('admin.apartments.show', $p['apartment'])], 12],
+    'admin apartment page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['apartment'])], 12],
     'admin expense page' => [fn ($admin, $p) => [$admin, route('admin.expenses.show', $p['expense'])], 12],
-    'owners list' => [fn ($admin, $p) => [$admin, route('admin.owners.index')], 12],
-    'owner home' => [fn ($admin, $p) => [$p['owner'], route('owner.home')], 12],
-    'owner apartment page' => [fn ($admin, $p) => [$p['owner'], route('owner.apartments.show', $p['apartment'])], 12],
-    'notifications page' => [fn ($admin, $p) => [$p['owner'], route('owner.notifications.index')], 12],
+    'standalone property page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['villa'])], 12],
+    'clients list' => [fn ($admin, $p) => [$admin, route('admin.clients.index')], 12],
+    'client page' => [fn ($admin, $p) => [$admin, route('admin.clients.show', $p['owner'])], 12],
+    'owner home' => [fn ($admin, $p) => [$p['owner'], route('client.home')], 12],
+    'owner apartment page' => [fn ($admin, $p) => [$p['owner'], route('client.properties.show', $p['apartment'])], 12],
+    'notifications page' => [fn ($admin, $p) => [$p['owner'], route('client.notifications.index')], 12],
 ]);

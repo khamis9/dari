@@ -1,10 +1,9 @@
 <?php
 
-use App\Models\Apartment;
-use App\Models\Building;
 use App\Models\Charge;
 use App\Models\Expense;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
 use App\Support\AdminSummary;
 use App\Support\Money;
@@ -13,21 +12,21 @@ use Illuminate\Support\Carbon;
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create(['locale' => null]);
 
-    $this->cedar = Building::factory()->create(['name' => 'Cedar Tower']);
-    $this->olive = Building::factory()->create(['name' => 'Olive Court']);
-    $this->pine = Building::factory()->create(['name' => 'Pine House']);
+    $this->cedar = Property::factory()->create(['name' => 'Cedar Tower']);
+    $this->olive = Property::factory()->create(['name' => 'Olive Court']);
+    $this->pine = Property::factory()->create(['name' => 'Pine House']);
 });
 
 /** An apartment charged $charged cents, that paid $paid cents on $paidOn. */
-function apartmentOwing(Building $building, string $number, int $charged, int $paid = 0, string $paidOn = '2026-11-15'): Apartment
+function apartmentOwing(Property $building, string $number, int $charged, int $paid = 0, string $paidOn = '2026-11-15'): Property
 {
-    $apt = Apartment::create(['building_id' => $building->id, 'number' => $number, 'area' => 100]);
+    $apt = Property::create(['type' => 'apartment', 'building_id' => $building->id, 'name' => $number, 'area' => 100]);
 
-    $expense = Expense::create(['building_id' => $building->id, 'title' => 'Diesel '.$number, 'amount_cents' => $charged, 'expense_date' => '2026-11-01']);
-    Charge::create(['expense_id' => $expense->id, 'apartment_id' => $apt->id, 'amount_cents' => $charged]);
+    $expense = Expense::create(['property_id' => $building->id, 'title' => 'Diesel '.$number, 'amount_cents' => $charged, 'expense_date' => '2026-11-01']);
+    Charge::create(['expense_id' => $expense->id, 'property_id' => $apt->id, 'amount_cents' => $charged]);
 
     if ($paid > 0) {
-        Payment::create(['apartment_id' => $apt->id, 'amount_cents' => $paid, 'payment_date' => $paidOn, 'method' => 'cash']);
+        Payment::create(['property_id' => $apt->id, 'amount_cents' => $paid, 'payment_date' => $paidOn, 'method' => 'cash']);
     }
 
     return $apt;
@@ -35,8 +34,8 @@ function apartmentOwing(Building $building, string $number, int $charged, int $p
 
 function paidOn(string $date, int $cents): void
 {
-    $apt = Apartment::create(['building_id' => Building::factory()->create()->id, 'number' => 'P'.Payment::count(), 'area' => 50]);
-    Payment::create(['apartment_id' => $apt->id, 'amount_cents' => $cents, 'payment_date' => $date, 'method' => 'cash']);
+    $apt = Property::create(['type' => 'apartment', 'building_id' => Property::factory()->create()->id, 'name' => 'P'.Payment::count(), 'area' => 50]);
+    Payment::create(['property_id' => $apt->id, 'amount_cents' => $cents, 'payment_date' => $date, 'method' => 'cash']);
 }
 
 test('outstanding adds up what apartments owe, and a credit does not lower it', function () {
@@ -49,8 +48,8 @@ test('outstanding adds up what apartments owe, and a credit does not lower it', 
     $summary = AdminSummary::make();
 
     expect($summary->outstandingCents)->toBe(18050)
-        ->and($summary->apartmentsOwing)->toBe(3)
-        ->and($summary->apartmentsTotal)->toBe(5)
+        ->and($summary->propertiesOwing)->toBe(3)
+        ->and($summary->propertiesTotal)->toBe(5)
         ->and($summary->dueFor($this->cedar->id))->toBe(17050)
         ->and($summary->dueFor($this->olive->id))->toBe(0)
         ->and($summary->dueFor($this->pine->id))->toBe(1000);
@@ -61,8 +60,8 @@ test('with no apartments every figure is zero', function () {
 
     expect($summary->outstandingCents)->toBe(0)
         ->and($summary->collectedThisMonthCents)->toBe(0)
-        ->and($summary->apartmentsOwing)->toBe(0)
-        ->and($summary->apartmentsTotal)->toBe(0);
+        ->and($summary->propertiesOwing)->toBe(0)
+        ->and($summary->propertiesTotal)->toBe(0);
 });
 
 test('collected this month counts only payments dated in the current month', function () {
@@ -108,14 +107,14 @@ test('admin home shows the summary and each building’s status', function () {
         ->get(route('admin.home'))
         ->assertOk()
         ->assertSeeInOrder([
-            'Outstanding across buildings', '$180.50',
+            'Outstanding across properties', '$180.50',
             'Collected in December', '$99.50',
-            'Apartments owing', '3 of 5',
+            'Properties owing', '3 of 5',
         ])
         ->assertSeeInOrder([
-            'Cedar Tower', '2 apts', '$170.50', 'due',
-            'Olive Court', '1 apt', 'All settled',
-            'Pine House', '2 apts', '$10', 'due',
+            'Cedar Tower', '2 units', '$170.50', 'due',
+            'Olive Court', '1 unit', 'All settled',
+            'Pine House', '2 units', '$10', 'due',
         ]);
 });
 

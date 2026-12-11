@@ -1,11 +1,10 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Apartment;
-use App\Models\Building;
 use App\Models\Charge;
 use App\Models\Expense;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
@@ -26,22 +25,22 @@ use Livewire\Mechanisms\HandleComponents\CorruptComponentPayloadException;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
-    $this->alice = User::factory()->owner()->create(['locale' => 'en']);
-    $this->bob = User::factory()->owner()->create(['locale' => 'en']);
+    $this->alice = User::factory()->client()->create(['locale' => 'en']);
+    $this->bob = User::factory()->client()->create(['locale' => 'en']);
 
-    $this->building = Building::factory()->create();
-    $this->otherBuilding = Building::factory()->create();
+    $this->building = Property::factory()->create();
+    $this->otherBuilding = Property::factory()->create();
 
-    $this->aliceApt = Apartment::create(['building_id' => $this->building->id, 'number' => 'A1', 'area' => 100, 'owner_id' => $this->alice->id]);
-    $this->bobApt = Apartment::create(['building_id' => $this->otherBuilding->id, 'number' => 'B1', 'area' => 120, 'owner_id' => $this->bob->id]);
+    $this->aliceApt = Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'name' => 'A1', 'area' => 100, 'owner_id' => $this->alice->id]);
+    $this->bobApt = Property::create(['type' => 'apartment', 'building_id' => $this->otherBuilding->id, 'name' => 'B1', 'area' => 120, 'owner_id' => $this->bob->id]);
 
-    $this->bobExpense = Expense::create(['building_id' => $this->otherBuilding->id, 'title' => 'Bob diesel', 'amount_cents' => 50_00, 'expense_date' => '2026-12-01']);
+    $this->bobExpense = Expense::create(['property_id' => $this->otherBuilding->id, 'title' => 'Bob diesel', 'amount_cents' => 50_00, 'expense_date' => '2026-12-01']);
     $this->bobExpense->recalculateCharges();
-    $this->aliceExpense = Expense::create(['building_id' => $this->building->id, 'title' => 'Alice diesel', 'amount_cents' => 30_00, 'expense_date' => '2026-12-01']);
+    $this->aliceExpense = Expense::create(['property_id' => $this->building->id, 'title' => 'Alice diesel', 'amount_cents' => 30_00, 'expense_date' => '2026-12-01']);
     $this->aliceExpense->recalculateCharges();
 
-    $this->bobPayment = Payment::create(['apartment_id' => $this->bobApt->id, 'amount_cents' => 10_00, 'payment_date' => '2026-12-02', 'method' => 'cash']);
-    $this->bobAnnouncement = Announcement::create(['building_id' => $this->otherBuilding->id, 'title' => 'Bob notice', 'body' => 'Water cut', 'announcement_date' => '2026-12-01']);
+    $this->bobPayment = Payment::create(['property_id' => $this->bobApt->id, 'amount_cents' => 10_00, 'payment_date' => '2026-12-02', 'method' => 'cash']);
+    $this->bobAnnouncement = Announcement::create(['property_id' => $this->otherBuilding->id, 'title' => 'Bob notice', 'body' => 'Water cut', 'announcement_date' => '2026-12-01']);
 });
 
 /** The Livewire snapshot of the page's own component on a rendered page (not the global search above it). */
@@ -74,30 +73,30 @@ function callLivewire(string $snapshot, string $method, array $params = [], arra
 test('an owner gets 404 for another owner\'s apartment, expense share and announcement', function () {
     $this->actingAs($this->alice);
 
-    $this->get(route('owner.apartments.show', $this->bobApt))->assertNotFound();
-    $this->get(route('owner.expenses.show', [$this->bobApt, $this->bobExpense]))->assertNotFound();
-    $this->get(route('owner.announcements.show', $this->bobAnnouncement))->assertNotFound();
+    $this->get(route('client.properties.show', $this->bobApt))->assertNotFound();
+    $this->get(route('client.expenses.show', [$this->bobApt, $this->bobExpense]))->assertNotFound();
+    $this->get(route('client.announcements.show', $this->bobAnnouncement))->assertNotFound();
 
     // Own apartment, but an expense of another building (no charge on this apartment).
-    $this->get(route('owner.expenses.show', [$this->aliceApt, $this->bobExpense]))->assertNotFound();
+    $this->get(route('client.expenses.show', [$this->aliceApt, $this->bobExpense]))->assertNotFound();
 
     // Own pages still work.
-    $this->get(route('owner.apartments.show', $this->aliceApt))->assertOk()->assertDontSee('Bob diesel');
-    $this->get(route('owner.expenses.show', [$this->aliceApt, $this->aliceExpense]))->assertOk();
+    $this->get(route('client.properties.show', $this->aliceApt))->assertOk()->assertDontSee('Bob diesel');
+    $this->get(route('client.expenses.show', [$this->aliceApt, $this->aliceExpense]))->assertOk();
 });
 
 test('an owner cannot open, or mark as read, another owner\'s notification', function () {
     NewAnnouncement::sendFor($this->bobAnnouncement);
     $bobs = $this->bob->notifications()->firstOrFail();
 
-    $this->actingAs($this->alice)->get(route('owner.notifications.open', $bobs->id))->assertNotFound();
+    $this->actingAs($this->alice)->get(route('client.notifications.open', $bobs->id))->assertNotFound();
     expect($bobs->fresh()->read_at)->toBeNull();
 
-    $this->get(route('owner.notifications.index'))->assertOk()->assertDontSee('Bob notice');
+    $this->get(route('client.notifications.index'))->assertOk()->assertDontSee('Bob notice');
 });
 
 test('an owner\'s home shows only their apartments and their buildings\' announcements', function () {
-    $this->actingAs($this->alice)->get(route('owner.home'))
+    $this->actingAs($this->alice)->get(route('client.home'))
         ->assertOk()
         ->assertDontSee('Bob notice')
         ->assertDontSee($this->otherBuilding->name);
@@ -109,16 +108,20 @@ test('an owner gets 403 on every admin page', function () {
     foreach ([
         route('admin.home'),
         route('admin.buildings.show', $this->building),
-        route('admin.buildings.edit', $this->building),
-        route('admin.apartments.show', $this->aliceApt),
-        route('admin.apartments.edit', $this->aliceApt),
+        route('admin.properties.edit', $this->building),
+        route('admin.properties.show', $this->aliceApt),
+        route('admin.properties.edit', $this->aliceApt),
         route('admin.payments.create', $this->aliceApt),
         route('admin.payments.edit', $this->bobPayment),
         route('admin.expenses.show', $this->aliceExpense),
         route('admin.expenses.edit', $this->aliceExpense),
         route('admin.announcements.edit', $this->bobAnnouncement),
-        route('admin.owners.index'),
-        route('admin.owners.edit', $this->bob),
+        route('admin.clients.index'),
+        route('admin.clients.create'),
+        route('admin.clients.show', $this->bob),
+        route('admin.clients.edit', $this->bob),
+        route('admin.properties.create'),
+        route('admin.units.create', $this->building),
     ] as $url) {
         $this->get($url)->assertForbidden();
     }
@@ -129,19 +132,23 @@ test('admin components refuse an owner even when mounted directly (policies)', f
 })->with([
     'home' => ['pages::admin.home', fn ($t) => []],
     'building' => ['pages::admin.building', fn ($t) => ['building' => $t->building]],
-    'building form' => ['pages::admin.building-form', fn ($t) => ['building' => $t->building]],
-    'apartment' => ['pages::admin.apartment', fn ($t) => ['apartment' => $t->aliceApt]],
-    'apartment form' => ['pages::admin.apartment-form', fn ($t) => ['apartment' => $t->aliceApt]],
+    'building form' => ['pages::admin.property-form', fn ($t) => ['building' => $t->building]],
+    'property' => ['pages::admin.property', fn ($t) => ['property' => $t->aliceApt]],
+    'property form' => ['pages::admin.property-form', fn ($t) => ['property' => $t->aliceApt]],
+    'new property form' => ['pages::admin.property-form', fn ($t) => []],
     'payment form' => ['pages::admin.payment-form', fn ($t) => ['payment' => $t->bobPayment]],
     'expense' => ['pages::admin.expense', fn ($t) => ['expense' => $t->aliceExpense]],
     'expense form' => ['pages::admin.expense-form', fn ($t) => ['expense' => $t->aliceExpense]],
     'announcement form' => ['pages::admin.announcement-form', fn ($t) => ['announcement' => $t->bobAnnouncement]],
-    'owners' => ['pages::admin.owners', fn ($t) => []],
-    'owner form' => ['pages::admin.owner-form', fn ($t) => ['owner' => $t->bob]],
+    'clients' => ['pages::admin.clients', fn ($t) => []],
+    'client page' => ['pages::admin.client', fn ($t) => ['client' => $t->bob]],
+    'client form' => ['pages::admin.client-form', fn ($t) => ['client' => $t->bob]],
+    'new client form' => ['pages::admin.client-form', fn ($t) => []],
+    'building contacts' => ['building-contacts', fn ($t) => ['building' => $t->building]],
 ]);
 
 test('the admin cannot edit the admin account through the owner form', function () {
-    $this->actingAs($this->admin)->get(route('admin.owners.edit', $this->admin))->assertNotFound();
+    $this->actingAs($this->admin)->get(route('admin.clients.edit', $this->admin))->assertNotFound();
 });
 
 // ---- Livewire actions replayed by an owner with an admin page's snapshot ----
@@ -168,11 +175,11 @@ test('an owner replaying admin actions over HTTP is refused and nothing changes'
         fn ($t) => expect($t->aliceApt->payments()->count())->toBe(0)],
     'delete an announcement' => [fn ($t) => route('admin.announcements.edit', $t->bobAnnouncement), 'delete', [],
         fn ($t) => expect(Announcement::find($t->bobAnnouncement->id))->not->toBeNull()],
-    'set another owner\'s password' => [fn ($t) => route('admin.owners.edit', $t->bob), 'setPassword', ['password' => 'hijacked-123'],
+    'set another client\'s password' => [fn ($t) => route('admin.clients.show', $t->bob), 'setPassword', ['password' => 'hijacked-123'],
         fn ($t) => expect(Hash::check('password', $t->bob->fresh()->password))->toBeTrue()],
-    'take over an apartment' => [fn ($t) => route('admin.apartments.edit', $t->bobApt), 'save', ['owner_id' => '__ALICE__'],
+    'take over an apartment' => [fn ($t) => route('admin.properties.edit', $t->bobApt), 'save', ['client_id' => '__ALICE__'],
         fn ($t) => expect($t->bobApt->fresh()->owner_id)->toBe($t->bob->id)],
-    'rename a building' => [fn ($t) => route('admin.buildings.edit', $t->otherBuilding), 'save', ['name' => 'Hacked'],
+    'rename a building' => [fn ($t) => route('admin.properties.edit', $t->otherBuilding), 'save', ['name' => 'Hacked'],
         fn ($t) => expect($t->otherBuilding->fresh()->name)->not->toBe('Hacked')],
 ]);
 
@@ -198,7 +205,7 @@ test('a Livewire snapshot cannot be edited to point at another record', function
 // ---- Login, passwords and sessions ----
 
 test('passwords are stored hashed', function () {
-    $owner = User::factory()->owner()->create(['password' => 'secret-pass-1']);
+    $owner = User::factory()->client()->create(['password' => 'secret-pass-1']);
 
     expect($owner->getRawOriginal('password'))->not->toBe('secret-pass-1')
         ->and(Hash::isHashed($owner->getRawOriginal('password')))->toBeTrue()
@@ -247,14 +254,14 @@ test('session cookies are HTTP-only and same-site; production also needs SESSION
 });
 
 test('a new setup link sent by the admin logs the owner out of their other sessions', function () {
-    $this->actingAs($this->alice)->get(route('owner.home'))->assertOk();
+    $this->actingAs($this->alice)->get(route('client.home'))->assertOk();
 
-    Livewire::actingAs($this->admin)->test('pages::admin.owner-form', ['owner' => $this->alice])
+    Livewire::actingAs($this->admin)->test('pages::admin.client', ['client' => $this->alice])
         ->call('sendSetupLink')
         ->assertHasNoErrors();
 
     auth()->forgetGuards();
-    $this->get(route('owner.home'))->assertRedirect(route('login'));
+    $this->get(route('client.home'))->assertRedirect(route('login'));
 });
 
 test('every state-changing route is behind CSRF protection (the web middleware group)', function () {
@@ -274,22 +281,22 @@ test('user text is escaped everywhere: names, titles, bodies, notes, notificatio
     $evil = '<script>alert(1)</script><img src=x onerror=alert(2)>';
 
     $this->alice->update(['name' => $evil]);
-    $this->building->update(['name' => $evil, 'address' => $evil, 'notes' => $evil]);
+    $this->building->update(['name' => $evil, 'location' => $evil, 'notes' => $evil]);
     $this->aliceExpense->update(['title' => $evil, 'notes' => $evil]);
-    $announcement = Announcement::create(['building_id' => $this->building->id, 'title' => $evil, 'body' => $evil, 'announcement_date' => '2026-12-05']);
+    $announcement = Announcement::create(['property_id' => $this->building->id, 'title' => $evil, 'body' => $evil, 'announcement_date' => '2026-12-05']);
     NewAnnouncement::sendFor($announcement);
 
     $pages = [
         [$this->admin, route('admin.home')],
         [$this->admin, route('admin.buildings.show', $this->building)],
-        [$this->admin, route('admin.apartments.show', $this->aliceApt)],
+        [$this->admin, route('admin.properties.show', $this->aliceApt)],
         [$this->admin, route('admin.expenses.show', $this->aliceExpense)],
-        [$this->admin, route('admin.owners.index')],
-        [$this->alice, route('owner.home')],
-        [$this->alice, route('owner.apartments.show', $this->aliceApt)],
-        [$this->alice, route('owner.expenses.show', [$this->aliceApt, $this->aliceExpense])],
-        [$this->alice, route('owner.announcements.show', $announcement)],
-        [$this->alice, route('owner.notifications.index')],
+        [$this->admin, route('admin.clients.index')],
+        [$this->alice, route('client.home')],
+        [$this->alice, route('client.properties.show', $this->aliceApt)],
+        [$this->alice, route('client.expenses.show', [$this->aliceApt, $this->aliceExpense])],
+        [$this->alice, route('client.announcements.show', $announcement)],
+        [$this->alice, route('client.notifications.index')],
     ];
 
     foreach ($pages as [$user, $url]) {
@@ -318,13 +325,13 @@ test('building photos: JPEG, PNG and WebP pass, stored under a random name', fun
     Storage::fake('public');
     $this->actingAs($this->admin);
 
-    Livewire::test('pages::admin.building-form', ['building' => $this->building])
+    Livewire::test('pages::admin.property-form', ['property' => $this->building])
         ->set('photo', UploadedFile::fake()->image('../../evil name.php.png', 400, 300))
         ->call('save')
         ->assertHasNoErrors();
 
     $path = $this->building->fresh()->photo_path;
-    expect($path)->toMatch('#^buildings/[A-Za-z0-9]{40}\.png$#');
+    expect($path)->toMatch('#^properties/[A-Za-z0-9]{40}\.png$#');
     Storage::disk('public')->assertExists($path);
 });
 
@@ -332,7 +339,7 @@ test('building photos: SVG, a renamed non-image and files over 5 MB are refused'
     Storage::fake('public');
     $this->actingAs($this->admin);
 
-    Livewire::test('pages::admin.building-form', ['building' => $this->building])
+    Livewire::test('pages::admin.property-form', ['property' => $this->building])
         ->set('photo', $file())
         ->call('save')
         ->assertHasErrors(['photo']);
@@ -363,28 +370,28 @@ test('an owner can only remove their own push subscription', function () {
     $this->alice->updatePushSubscription('https://fcm.googleapis.com/fcm/send/alice-device', 'key', 'auth');
 
     $this->actingAs($this->alice)
-        ->deleteJson(route('owner.push-subscriptions.destroy'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/bob-device'])
+        ->deleteJson(route('client.push-subscriptions.destroy'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/bob-device'])
         ->assertNoContent();
     expect($this->bob->pushSubscriptions()->count())->toBe(1);
 
-    $this->deleteJson(route('owner.push-subscriptions.destroy'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/alice-device'])
+    $this->deleteJson(route('client.push-subscriptions.destroy'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/alice-device'])
         ->assertNoContent();
     expect($this->alice->pushSubscriptions()->count())->toBe(0);
 });
 
 test('only owners can save or remove push subscriptions, and only for themselves', function () {
     $this->actingAs($this->admin)
-        ->postJson(route('owner.push-subscriptions.store'), ['endpoint' => 'https://push.example.com/x', 'keys' => ['p256dh' => 'k', 'auth' => 'a']])
+        ->postJson(route('client.push-subscriptions.store'), ['endpoint' => 'https://push.example.com/x', 'keys' => ['p256dh' => 'k', 'auth' => 'a']])
         ->assertForbidden();
-    $this->deleteJson(route('owner.push-subscriptions.destroy'), ['endpoint' => 'https://push.example.com/x'])->assertForbidden();
+    $this->deleteJson(route('client.push-subscriptions.destroy'), ['endpoint' => 'https://push.example.com/x'])->assertForbidden();
 
     auth()->logout();
-    $this->postJson(route('owner.push-subscriptions.store'), ['endpoint' => 'https://push.example.com/x', 'keys' => ['p256dh' => 'k', 'auth' => 'a']])
+    $this->postJson(route('client.push-subscriptions.store'), ['endpoint' => 'https://push.example.com/x', 'keys' => ['p256dh' => 'k', 'auth' => 'a']])
         ->assertUnauthorized();
 
     // The subscription is always saved on the logged-in owner: there is no user id to send.
     $this->actingAs($this->alice)
-        ->postJson(route('owner.push-subscriptions.store'), ['endpoint' => 'https://push.example.com/x', 'keys' => ['p256dh' => 'k', 'auth' => 'a'], 'user_id' => $this->bob->id])
+        ->postJson(route('client.push-subscriptions.store'), ['endpoint' => 'https://push.example.com/x', 'keys' => ['p256dh' => 'k', 'auth' => 'a'], 'user_id' => $this->bob->id])
         ->assertNoContent();
     expect($this->alice->pushSubscriptions()->count())->toBe(1)
         ->and($this->bob->pushSubscriptions()->count())->toBe(0);
@@ -410,8 +417,8 @@ test('opening a notification never redirects to another site', function () {
         'data' => ['kind' => 'announcement', 'text' => 'x', 'url' => '/\\evil.example.com'],
     ]);
 
-    $this->actingAs($this->alice)->get(route('owner.notifications.open', $notification->id))
-        ->assertRedirect(route('owner.notifications.index', [], false));
+    $this->actingAs($this->alice)->get(route('client.notifications.open', $notification->id))
+        ->assertRedirect(route('client.notifications.index', [], false));
 });
 
 // ---- Headers ----
@@ -432,7 +439,7 @@ test('role, ids and money snapshots cannot be mass assigned', function () {
     $expense = new Expense(['total_area' => '1.00', 'title' => 'T']);
     expect($expense->total_area)->toBeNull();
 
-    foreach ([Announcement::class, Apartment::class, Building::class, Expense::class, Payment::class, Charge::class, User::class] as $model) {
+    foreach ([Announcement::class, Property::class, Property::class, Expense::class, Payment::class, Charge::class, User::class] as $model) {
         $instance = new $model;
         expect($instance->getFillable())->not->toBeEmpty()->not->toContain('id')
             ->and($instance->getGuarded())->not->toBe([]);

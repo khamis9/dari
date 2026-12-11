@@ -28,7 +28,7 @@ test('english pages are ltr', function () {
 });
 
 test('logged in users save their language on the user', function () {
-    $user = User::factory()->owner()->create();
+    $user = User::factory()->client()->create();
 
     $this->actingAs($user)->post(route('locale.update'), ['locale' => 'ar']);
 

@@ -12,7 +12,7 @@
         <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-gold ring-1 ring-ink-edge rtl:text-[15px]" aria-hidden="true">{{ $user->initial() }}</span>
         <span class="min-w-0 flex-1 collapsed:hidden">
             <span class="block truncate text-[14px] font-bold"><bdi>{{ $user->name }}</bdi></span>
-            <span class="block truncate text-[12px] text-muted">{{ $user->isAdmin() ? __('Admin') : __('Owner') }}</span>
+            <span class="block truncate text-[12px] text-muted">{{ $user->isAdmin() ? __('Admin') : ($user->isConcierge() ? __('Concierge') : __('Client')) }}</span>
         </span>
     </button>
     @else
@@ -39,9 +39,9 @@
             {{ __('Settings') }}
         </flux:menu.item>
 
-        {{-- Owners: logging out also turns off this device's phone notifications (resources/js/push.js). --}}
+        {{-- Clients: logging out also turns off this device's phone notifications (resources/js/push.js). --}}
         <form method="POST" action="{{ route('logout') }}" class="w-full" data-logout-form
-              @if ($user->isOwner() && \App\Notifications\OwnerNotification::pushIsConfigured()) data-push-unsubscribe="{{ route('owner.push-subscriptions.destroy') }}" @endif>
+              @if ($user->isClient() && \App\Notifications\ClientNotification::pushIsConfigured()) data-push-unsubscribe="{{ route('client.push-subscriptions.destroy') }}" @endif>
             @csrf
             <flux:menu.item as="button" type="submit" class="w-full cursor-pointer" data-test="logout-button">
                 <x-slot:icon><x-icon name="logout" :size="18" class="me-2.5 text-muted" /></x-slot:icon>

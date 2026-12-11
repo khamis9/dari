@@ -34,8 +34,8 @@ test('the seeder creates only the admin, also in production', function () {
 
     expect(User::count())->toBe(1)
         ->and(User::first()->isAdmin())->toBeTrue()
-        ->and(DB::table('buildings')->count())->toBe(0)
-        ->and(DB::table('apartments')->count())->toBe(0);
+        ->and(DB::table('properties')->count())->toBe(0)
+        ->and(DB::table('contracts')->count())->toBe(0);
 });
 
 test('in production the seeder refuses a weak admin password', function () {
@@ -113,7 +113,7 @@ test('an unknown URL shows the 404 page in the visitor\'s language', function ()
 });
 
 test('an owner on an admin page gets the branded 403 page', function () {
-    $this->actingAs(User::factory()->owner()->create(['locale' => 'en']))
+    $this->actingAs(User::factory()->client()->create(['locale' => 'en']))
         ->get(route('admin.home'))
         ->assertForbidden()
         ->assertSee('Access denied')
@@ -199,7 +199,7 @@ test('the backup contains every uploaded file, but not old backups or unsaved up
 
     $uploads = [
         'private/announcements/lift.jpg' => 'announcement photo',
-        'public/buildings/front.jpg' => 'building photo',
+        'public/properties/front.jpg' => 'building photo',
         'public/anything/else/deep.pdf' => 'any other file',
     ];
     foreach ($uploads + [

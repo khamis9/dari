@@ -2,17 +2,19 @@
 
 namespace App\Notifications;
 
+use App\Models\Property;
 use App\Support\Money;
 
 /**
- * The monthly reminder: one per owner who owes, with the total and, if several apartments owe, each of them.
+ * The monthly reminder: one per client who owes, with the total and, if several properties owe, each of them.
  */
-class BalanceReminder extends OwnerNotification
+class BalanceReminder extends ClientNotification
 {
     /**
-     * @param  list<array{id: int, number: string, cents: int}>  $apartments  the owner's apartments that owe
+     * @param  list<array{id: int, name: string, kind: string, cents: int}>  $properties  the client's properties that owe
+     *                                                                                    (before properties: id, number, cents)
      */
-    public function __construct(public array $apartments) {}
+    public function __construct(public array $properties) {}
 
     public function kind(): string
     {
@@ -21,7 +23,7 @@ class BalanceReminder extends OwnerNotification
 
     public function params(): array
     {
-        return ['apartments' => $this->apartments];
+        return ['apartments' => $this->properties];
     }
 
     public static function render(array $params): string
@@ -33,12 +35,12 @@ class BalanceReminder extends OwnerNotification
             return __('notification-texts.balance', ['amount' => $total]);
         }
 
-        $lines = array_map(fn (array $apartment): string => __('notification-texts.balance_apartment', [
-            'apartment' => $apartment['number'],
-            'amount' => Money::format((int) $apartment['cents']),
+        $lines = array_map(fn (array $owing): string => __('notification-texts.balance_property', [
+            'property' => self::propertyLabel(isset($owing['kind']) ? $owing : ['name' => $owing['number'] ?? $owing['name'] ?? '']),
+            'amount' => Money::format((int) $owing['cents']),
         ]), $apartments);
 
-        return __('notification-texts.balance_apartments', [
+        return __('notification-texts.balance_properties', [
             'amount' => $total,
             'apartments' => implode(__('notification-texts.list_separator'), $lines),
         ]);
@@ -49,11 +51,21 @@ class BalanceReminder extends OwnerNotification
         return __('notification-texts.balance_title');
     }
 
-    /** The apartment, or the owner's home when several apartments owe. */
+    /**
+     * One property that owes: what BalanceReminder saves for it.
+     *
+     * @return array{id: int, name: string, kind: string, cents: int}
+     */
+    public static function owing(Property $property): array
+    {
+        return ['id' => $property->id, ...self::propertyParams($property), 'cents' => $property->balanceCents()];
+    }
+
+    /** The property, or the client's home when several properties owe. */
     public function url(): string
     {
-        return count($this->apartments) === 1
-            ? route('owner.apartments.show', $this->apartments[0]['id'], false)
-            : route('owner.home', [], false);
+        return count($this->properties) === 1
+            ? route('client.properties.show', $this->properties[0]['id'], false)
+            : route('client.home', [], false);
     }
 }

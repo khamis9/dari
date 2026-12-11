@@ -2,8 +2,7 @@
 
 use App\Models\Announcement;
 use App\Models\AnnouncementPhoto;
-use App\Models\Apartment;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use Illuminate\Http\UploadedFile;
@@ -17,11 +16,11 @@ beforeEach(function () {
     Storage::fake('public');
 
     $this->admin = User::factory()->admin()->create();
-    $this->building = Building::factory()->create();
-    $this->alice = User::factory()->owner()->create(['name' => 'Alice']);
-    $this->bob = User::factory()->owner()->create(['name' => 'Bob']);
-    Apartment::create(['building_id' => $this->building->id, 'owner_id' => $this->alice->id, 'number' => '1', 'area' => 100]);
-    Apartment::create(['building_id' => Building::factory()->create()->id, 'owner_id' => $this->bob->id, 'number' => '2', 'area' => 100]);
+    $this->building = Property::factory()->create();
+    $this->alice = User::factory()->client()->create(['name' => 'Alice']);
+    $this->bob = User::factory()->client()->create(['name' => 'Bob']);
+    Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'owner_id' => $this->alice->id, 'name' => '1', 'area' => 100]);
+    Property::create(['type' => 'apartment', 'building_id' => Property::factory()->create()->id, 'owner_id' => $this->bob->id, 'name' => '2', 'area' => 100]);
 });
 
 function notice(array $target, array $kinds = []): Announcement
@@ -123,7 +122,7 @@ test('only real JPEG, PNG or WebP images up to 5 MB are accepted', function (Clo
 ]);
 
 test('editing removes and adds photos, and the removed file is deleted', function () {
-    $announcement = notice(['building_id' => $this->building->id], ['gallery', 'gallery']);
+    $announcement = notice(['property_id' => $this->building->id], ['gallery', 'gallery']);
     [$first, $second] = $announcement->photos;
 
     Livewire::actingAs($this->admin)->test('pages::admin.announcement-form', ['announcement' => $announcement])
@@ -138,8 +137,8 @@ test('editing removes and adds photos, and the removed file is deleted', functio
 });
 
 test('the form cannot remove another announcement\'s photo', function () {
-    $mine = notice(['building_id' => $this->building->id]);
-    $other = notice(['building_id' => $this->building->id], ['gallery']);
+    $mine = notice(['property_id' => $this->building->id]);
+    $other = notice(['property_id' => $this->building->id], ['gallery']);
 
     Livewire::actingAs($this->admin)->test('pages::admin.announcement-form', ['announcement' => $mine])
         ->call('removePhoto', $other->photos->first()->id)
@@ -149,7 +148,7 @@ test('the form cannot remove another announcement\'s photo', function () {
 });
 
 test('deleting an announcement deletes its photos and files', function () {
-    $announcement = notice(['building_id' => $this->building->id], ['gallery', 'before', 'after']);
+    $announcement = notice(['property_id' => $this->building->id], ['gallery', 'before', 'after']);
     $paths = $announcement->photos->pluck('path');
 
     Livewire::actingAs($this->admin)->test('pages::admin.announcement-form', ['announcement' => $announcement])->call('delete');
@@ -159,8 +158,8 @@ test('deleting an announcement deletes its photos and files', function () {
 });
 
 test('deleting an owner deletes their personal announcements\' files', function () {
-    $path = notice(['owner_id' => $this->alice->id], ['gallery'])->photos->first()->path;
-    $this->alice->apartments()->update(['owner_id' => null]);
+    $path = notice(['client_id' => $this->alice->id], ['gallery'])->photos->first()->path;
+    $this->alice->properties()->update(['owner_id' => null]);
 
     $this->alice->delete();
 
@@ -171,18 +170,18 @@ test('deleting an owner deletes their personal announcements\' files', function 
 test('admin writes a personal announcement from the owner page', function () {
     Notification::fake();
 
-    $this->actingAs($this->admin)->get(route('admin.owners.edit', $this->alice))
-        ->assertOk()->assertSee('Personal announcements')->assertSee(route('admin.owners.announcements.create', $this->alice));
+    $this->actingAs($this->admin)->get(route('admin.clients.show', $this->alice))
+        ->assertOk()->assertSee('Personal announcements')->assertSee(route('admin.clients.announcements.create', $this->alice));
 
-    $this->get(route('admin.owners.announcements.create', $this->alice))->assertOk()->assertSee('only Alice sees it');
+    $this->get(route('admin.clients.announcements.create', $this->alice))->assertOk()->assertSee('only Alice sees it');
 
-    Livewire::test('pages::admin.announcement-form', ['owner' => $this->alice])
+    Livewire::test('pages::admin.announcement-form', ['client' => $this->alice])
         ->set('title', 'Your balcony')->set('body', 'Fixed.')
         ->call('save')
         ->assertHasNoErrors()
-        ->assertRedirect(route('admin.owners.edit', $this->alice));
+        ->assertRedirect(route('admin.clients.show', $this->alice));
 
-    expect(Announcement::sole())->owner_id->toBe($this->alice->id)->building_id->toBeNull();
+    expect(Announcement::sole())->client_id->toBe($this->alice->id)->property_id->toBeNull();
 
     Notification::assertSentTo($this->alice, NewAnnouncement::class);
     Notification::assertNotSentTo($this->bob, NewAnnouncement::class);
@@ -191,26 +190,26 @@ test('admin writes a personal announcement from the owner page', function () {
 });
 
 test('a personal announcement cannot be addressed to an admin account', function () {
-    $this->actingAs($this->admin)->get(route('admin.owners.announcements.create', $this->admin))->assertNotFound();
+    $this->actingAs($this->admin)->get(route('admin.clients.announcements.create', $this->admin))->assertNotFound();
 });
 
 test('only the addressed owner sees a personal announcement and its photos', function () {
-    $announcement = notice(['owner_id' => $this->alice->id], ['gallery']);
+    $announcement = notice(['client_id' => $this->alice->id], ['gallery']);
     $photo = $announcement->photos->first();
 
     $this->actingAs($this->alice);
-    $this->get(route('owner.home'))->assertSee('Lift fixed')->assertSee('Just for you');
-    $this->get(route('owner.announcements.show', $announcement))->assertOk()->assertSee($photo->url(), false);
+    $this->get(route('client.home'))->assertSee('Lift fixed')->assertSee('Just for you');
+    $this->get(route('client.announcements.show', $announcement))->assertOk()->assertSee($photo->url(), false);
     $this->get($photo->url())->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('Cache-Control', 'max-age=86400, private');
 
     $this->actingAs($this->bob);
-    $this->get(route('owner.home'))->assertDontSee('Lift fixed');
-    $this->get(route('owner.announcements.show', $announcement))->assertNotFound();
+    $this->get(route('client.home'))->assertDontSee('Lift fixed');
+    $this->get(route('client.announcements.show', $announcement))->assertNotFound();
     $this->get($photo->url())->assertNotFound();
 });
 
 test('building photos are for that building\'s owners and the admin only', function () {
-    $photo = notice(['building_id' => $this->building->id], ['gallery'])->photos->first();
+    $photo = notice(['property_id' => $this->building->id], ['gallery'])->photos->first();
 
     $this->get($photo->url())->assertRedirect(route('login'));
     $this->actingAs($this->bob)->get($photo->url())->assertNotFound();
@@ -219,9 +218,9 @@ test('building photos are for that building\'s owners and the admin only', funct
 });
 
 test('the owner page shows the gallery and the before/after comparison', function () {
-    $announcement = notice(['building_id' => $this->building->id], ['gallery', 'gallery', 'before', 'after']);
+    $announcement = notice(['property_id' => $this->building->id], ['gallery', 'gallery', 'before', 'after']);
 
-    $this->actingAs($this->alice)->get(route('owner.announcements.show', $announcement))
+    $this->actingAs($this->alice)->get(route('client.announcements.show', $announcement))
         ->assertOk()
         ->assertSee('data-test="gallery"', false)
         ->assertSee('data-test="viewer"', false)
@@ -230,19 +229,19 @@ test('the owner page shows the gallery and the before/after comparison', functio
 });
 
 test('a lone "before" photo shows without a slider, and no photos shows neither', function () {
-    $lone = notice(['building_id' => $this->building->id], ['before']);
-    $none = notice(['building_id' => $this->building->id]);
+    $lone = notice(['property_id' => $this->building->id], ['before']);
+    $none = notice(['property_id' => $this->building->id]);
 
-    $this->actingAs($this->alice)->get(route('owner.announcements.show', $lone))
+    $this->actingAs($this->alice)->get(route('client.announcements.show', $lone))
         ->assertSee($lone->photos->first()->url(), false)
         ->assertDontSee('data-test="compare"', false)
         ->assertDontSee('data-test="gallery"', false);
 
-    $this->get(route('owner.announcements.show', $none))->assertDontSee('Before and after');
+    $this->get(route('client.announcements.show', $none))->assertDontSee('Before and after');
 });
 
 test('the phone notification shows the first photo through a signed link that works without a session', function () {
-    $announcement = notice(['building_id' => $this->building->id], ['after', 'gallery']);
+    $announcement = notice(['property_id' => $this->building->id], ['after', 'gallery']);
 
     $image = push($announcement, $this->alice)['image'];
 
@@ -252,7 +251,7 @@ test('the phone notification shows the first photo through a signed link that wo
 });
 
 test('the signed link cannot be altered, reused by a stranger, or outlive access', function () {
-    $announcement = notice(['building_id' => $this->building->id], ['gallery']);
+    $announcement = notice(['property_id' => $this->building->id], ['gallery']);
     $image = push($announcement, $this->alice)['image'];
 
     // Another user id breaks the signature.
@@ -260,7 +259,7 @@ test('the signed link cannot be altered, reused by a stranger, or outlive access
     $this->get(strtok($image, '?'))->assertForbidden();
 
     // Alice sold her apartment.
-    $this->alice->apartments()->update(['owner_id' => null]);
+    $this->alice->properties()->update(['owner_id' => null]);
     $this->get($image)->assertNotFound();
 
     $this->travel(8)->days();
@@ -268,7 +267,7 @@ test('the signed link cannot be altered, reused by a stranger, or outlive access
 });
 
 test('an announcement without photos sends a notification without a picture', function () {
-    $message = push(notice(['building_id' => $this->building->id]), $this->alice);
+    $message = push(notice(['property_id' => $this->building->id]), $this->alice);
 
     expect($message)->not->toHaveKey('image');
 });

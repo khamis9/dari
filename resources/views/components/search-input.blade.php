@@ -1,6 +1,6 @@
 {{--
     A search box: magnifier, the input (attributes go to it: x-model or wire:model), and an optional muted
-    hint on the end side (1280px and up). "lg": the owners list's main search, 48px with 16px text (no zoom on iPhone).
+    hint on the end side (1280px and up). "lg": the clients list's main search, 48px with 16px text (no zoom on iPhone).
 --}}
 @props(['placeholder', 'hint' => null, 'size' => 'md'])
 

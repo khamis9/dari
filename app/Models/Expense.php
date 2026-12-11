@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SplitMode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +15,8 @@ use LogicException;
 
 /**
  * @property int $id
- * @property int $building_id
+ * @property int $property_id A building (split across its units) or any other property (charged in full).
+ * @property int|null $contract_id Set on a yearly-fee charge.
  * @property string $title
  * @property int $amount_cents USD, integer cents.
  * @property SplitMode $split_mode
@@ -24,7 +26,7 @@ use LogicException;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['building_id', 'title', 'amount_cents', 'split_mode', 'expense_date', 'notes'])]
+#[Fillable(['property_id', 'title', 'amount_cents', 'split_mode', 'expense_date', 'notes'])]
 class Expense extends Model
 {
     /** @var array<string, mixed> */
@@ -44,23 +46,23 @@ class Expense extends Model
     }
 
     /**
-     * Split an amount across apartments by area, in integer cents.
+     * Split an amount across units by area, in integer cents.
      * Each share is amount * area / total_area rounded to the cent (half up); the leftover
-     * (positive or negative) goes to the largest apartment, so the shares sum exactly to the amount.
+     * (positive or negative) goes to the largest unit, so the shares sum exactly to the amount.
      *
-     * @param  array<int, string|float|int>  $areas  apartment id => area in m2
-     * @return array<int, int> apartment id => cents
+     * @param  array<int, string|float|int>  $areas  property id => area in m2
+     * @return array<int, int> property id => cents
      *
      * @throws InvalidArgumentException when there is nothing to split across, or the amount is too small to split.
      */
     public static function split(int $amountCents, array $areas): array
     {
         // Areas have 2 decimals: work in integer hundredths of a m2 so no float touches the money.
-        $units = array_map(Apartment::areaUnits(...), $areas);
+        $units = array_map(Property::areaUnits(...), $areas);
         $total = array_sum($units);
 
         if ($amountCents < 0 || $units === [] || $total <= 0 || min($units) <= 0) {
-            throw new InvalidArgumentException('Cannot split an expense without apartments.');
+            throw new InvalidArgumentException('Cannot split an expense without units.');
         }
 
         $shares = [];
@@ -69,7 +71,7 @@ class Expense extends Model
             $shares[$id] = intdiv(2 * $amountCents * $unit + $total, 2 * $total);
         }
 
-        // Largest apartment; ties go to the lowest id so the result is stable.
+        // Largest unit; ties go to the lowest id so the result is stable.
         $largest = null;
         foreach ($units as $id => $unit) {
             if ($largest === null || $unit > $units[$largest] || ($unit === $units[$largest] && $id < $largest)) {
@@ -79,7 +81,7 @@ class Expense extends Model
 
         $shares[$largest] += $amountCents - array_sum($shares);
 
-        // Only possible for a few cents over many apartments.
+        // Only possible for a few cents over many units.
         if ($shares[$largest] < 0) {
             throw new InvalidArgumentException('The amount is too small to split.');
         }
@@ -89,8 +91,8 @@ class Expense extends Model
 
     /**
      * Split this expense and (re)create its charges.
-     * First time: over the building's apartments as they are now. After that (an edit): only over the
-     * apartments originally charged, with their saved area snapshots, so apartments added later or
+     * First time: over the building's units as they are now. After that (an edit): only over the
+     * units originally charged, with their saved area snapshots, so units added later or
      * areas changed later never affect an existing expense.
      */
     public function recalculateCharges(): void
@@ -100,26 +102,27 @@ class Expense extends Model
         }
 
         DB::transaction(function (): void {
-            $areas = $this->charges()->whereNotNull('area')->pluck('area', 'apartment_id')->all();
+            $areas = $this->charges()->whereNotNull('area')->pluck('area', 'property_id')->all();
             if ($areas === [] || $this->charges()->count() !== count($areas)) {
-                $areas = Apartment::where('building_id', $this->building_id)->pluck('area', 'id')->all();
+                $areas = Property::where('building_id', $this->property_id)->pluck('area', 'id')->all();
             }
             $shares = self::split($this->amount_cents, $areas);
 
-            // Snapshot of what this split used, so an owner can see how their share came about.
+            // Snapshot of what this split used, so a client can see how their share came about.
             $this->saveSnapshot([
-                'total_area' => Apartment::unitsToArea(array_sum(array_map(Apartment::areaUnits(...), $areas))),
+                'total_area' => Property::unitsToArea(array_sum(array_map(Property::areaUnits(...), $areas))),
             ]);
             $this->replaceCharges($shares, $areas);
         });
     }
 
     /**
-     * Manual split: charge each apartment exactly the amount typed for it; the expense's total is
-     * their sum. First time: any apartments of the building. After that (an edit): the amounts may
-     * change, but only for exactly the apartments originally charged, which keep their saved areas.
+     * Manual split: charge each unit exactly the amount typed for it; the expense's total is
+     * their sum. First time: any units of the building (or the property itself, when the expense is
+     * not a building's). After that (an edit): the amounts may
+     * change, but only for exactly the units originally charged, which keep their saved areas.
      *
-     * @param  array<int, int>  $shares  apartment id => cents
+     * @param  array<int, int>  $shares  property id => cents
      *
      * @throws InvalidArgumentException when an amount is missing, or the apartments are not the allowed ones.
      */
@@ -130,17 +133,17 @@ class Expense extends Model
         }
 
         if ($shares === [] || min($shares) <= 0) {
-            throw new InvalidArgumentException('Every chosen apartment needs an amount.');
+            throw new InvalidArgumentException('Every chosen property needs an amount.');
         }
 
         DB::transaction(function () use ($shares): void {
-            $areas = $this->charges()->pluck('area', 'apartment_id')->all();
+            $areas = $this->charges()->pluck('area', 'property_id')->all();
             if ($areas === []) {
-                $areas = Apartment::where('building_id', $this->building_id)->whereKey(array_keys($shares))->pluck('area', 'id')->all();
+                $areas = $this->chargeableProperties()->whereKey(array_keys($shares))->pluck('area', 'id')->all();
             }
 
             if (count($areas) !== count($shares) || array_diff_key($shares, $areas) !== []) {
-                throw new InvalidArgumentException('These apartments cannot be charged for this expense.');
+                throw new InvalidArgumentException('These properties cannot be charged for this expense.');
             }
 
             $this->saveSnapshot(['amount_cents' => array_sum($shares), 'total_area' => null]);
@@ -168,30 +171,74 @@ class Expense extends Model
     }
 
     /**
-     * @param  array<int, int>  $shares  apartment id => cents
-     * @param  array<int, string|null>  $areas  apartment id => its area at the time
+     * @param  array<int, int>  $shares  property id => cents
+     * @param  array<int, string|null>  $areas  property id => its area at the time
      */
     private function replaceCharges(array $shares, array $areas): void
     {
         $this->charges()->delete();
 
         $now = now();
-        $this->charges()->insert(array_map(fn (int $apartmentId, int $cents): array => [
+        $this->charges()->insert(array_map(fn (int $propertyId, int $cents): array => [
             'expense_id' => $this->id,
-            'apartment_id' => $apartmentId,
+            'property_id' => $propertyId,
             'amount_cents' => $cents,
-            'area' => $areas[$apartmentId] === null ? null : Apartment::unitsToArea(Apartment::areaUnits($areas[$apartmentId])),
+            'area' => $areas[$propertyId] === null ? null : Property::unitsToArea(Property::areaUnits($areas[$propertyId])),
             'created_at' => $now,
             'updated_at' => $now,
         ], array_keys($shares), $shares));
     }
 
     /**
-     * @return BelongsTo<Building, $this>
+     * What may be charged for this expense: a building's units, or the property itself.
+     *
+     * @return Builder<Property>
      */
-    public function building(): BelongsTo
+    public function chargeableProperties(): Builder
     {
-        return $this->belongsTo(Building::class);
+        $property = $this->property;
+
+        return $property->isBuilding()
+            ? Property::where('building_id', $property->id)
+            : Property::whereKey($property->id);
+    }
+
+    /** Charged to one property in full (not shared across a building's units). */
+    public function isDirect(): bool
+    {
+        return ! $this->property->isBuilding();
+    }
+
+    public function isYearlyFee(): bool
+    {
+        return $this->contract_id !== null;
+    }
+
+    /**
+     * The title in the reader's language: a yearly fee is named from its year, whatever language it
+     * was charged in; anything else as the admin typed it.
+     */
+    public function displayTitle(): string
+    {
+        return $this->isYearlyFee()
+            ? __('Yearly fee :from – :to', ['from' => $this->expense_date->format('Y'), 'to' => $this->expense_date->copy()->addYear()->format('Y')])
+            : $this->title;
+    }
+
+    /**
+     * @return BelongsTo<Property, $this>
+     */
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * @return BelongsTo<Contract, $this>
+     */
+    public function contract(): BelongsTo
+    {
+        return $this->belongsTo(Contract::class);
     }
 
     /**

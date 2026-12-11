@@ -1,19 +1,19 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\User;
 use Livewire\Livewire;
 
 beforeEach(function () {
-    $this->building = Building::factory()->create();
+    $this->building = Property::factory()->create();
     $this->actingAs(User::factory()->admin()->create());
 });
 
 test('building page lists announcements newest first with an add button', function () {
-    Announcement::create(['building_id' => $this->building->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-11-01']);
-    Announcement::create(['building_id' => $this->building->id, 'title' => 'Elevator repair', 'body' => 'x', 'announcement_date' => '2026-12-05']);
-    Announcement::create(['building_id' => Building::factory()->create()->id, 'title' => 'Other building', 'body' => 'x', 'announcement_date' => '2026-12-06']);
+    Announcement::create(['property_id' => $this->building->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-11-01']);
+    Announcement::create(['property_id' => $this->building->id, 'title' => 'Elevator repair', 'body' => 'x', 'announcement_date' => '2026-12-05']);
+    Announcement::create(['property_id' => Property::factory()->create()->id, 'title' => 'Other building', 'body' => 'x', 'announcement_date' => '2026-12-06']);
 
     $this->get(route('admin.buildings.show', $this->building))
         ->assertOk()
@@ -33,7 +33,7 @@ test('admin adds an announcement; date defaults to today in Beirut', function ()
         ->assertRedirect(route('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements']));
 
     $a = Announcement::sole();
-    expect($a->building_id)->toBe($this->building->id)
+    expect($a->property_id)->toBe($this->building->id)
         ->and($a->title)->toBe('Water cut')
         ->and($a->body)->toBe("No water on Monday.\nSorry.")
         ->and($a->announcement_date->toDateString())->toBe(now('Asia/Beirut')->toDateString());
@@ -49,7 +49,7 @@ test('title, body and date are required', function () {
 });
 
 test('admin edits and deletes an announcement', function () {
-    $a = Announcement::create(['building_id' => $this->building->id, 'title' => 'Old', 'body' => 'Old body', 'announcement_date' => '2026-11-01']);
+    $a = Announcement::create(['property_id' => $this->building->id, 'title' => 'Old', 'body' => 'Old body', 'announcement_date' => '2026-11-01']);
 
     $this->get(route('admin.announcements.edit', $a))->assertOk()->assertSee('Old body');
 
@@ -74,16 +74,16 @@ test('admin edits and deletes an announcement', function () {
 });
 
 test('owners cannot manage announcements', function () {
-    $a = Announcement::create(['building_id' => $this->building->id, 'title' => 'T', 'body' => 'B', 'announcement_date' => '2026-11-01']);
-    $this->actingAs(User::factory()->owner()->create());
+    $a = Announcement::create(['property_id' => $this->building->id, 'title' => 'T', 'body' => 'B', 'announcement_date' => '2026-11-01']);
+    $this->actingAs(User::factory()->client()->create());
 
     $this->get(route('admin.announcements.create', $this->building))->assertForbidden();
     $this->get(route('admin.announcements.edit', $a))->assertForbidden();
 });
 
 test('admin list shows the "New" chip on announcements from the last 7 days only', function () {
-    Announcement::create(['building_id' => $this->building->id, 'title' => 'Fresh one', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->toDateString()]);
-    Announcement::create(['building_id' => $this->building->id, 'title' => 'Stale one', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->subDays(8)->toDateString()]);
+    Announcement::create(['property_id' => $this->building->id, 'title' => 'Fresh one', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->toDateString()]);
+    Announcement::create(['property_id' => $this->building->id, 'title' => 'Stale one', 'body' => 'x', 'announcement_date' => now('Asia/Beirut')->subDays(8)->toDateString()]);
 
     $html = $this->get(route('admin.buildings.show', $this->building))->assertOk()->getContent();
 

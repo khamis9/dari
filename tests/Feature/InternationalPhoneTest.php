@@ -1,7 +1,6 @@
 <?php
 
-use App\Models\Apartment;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\User;
 use App\Providers\FortifyServiceProvider;
 use App\Support\AccountSetup;
@@ -22,7 +21,7 @@ dataset('foreign numbers', [
 ]);
 
 test('a foreign number is stored with its country code, shown with + and used as-is on WhatsApp', function (string $typed, string $stored, string $shown) {
-    $owner = User::factory()->owner()->create(['phone' => $typed]);
+    $owner = User::factory()->client()->create(['phone' => $typed]);
 
     expect($owner->fresh()->phone)->toBe($stored)
         ->and(User::displayPhone($stored))->toBe($shown)
@@ -35,7 +34,7 @@ test('a foreign number is stored with its country code, shown with + and used as
 })->with('foreign numbers');
 
 test('a foreign owner logs in however the number is typed', function (string $typed, string $stored, string $shown) {
-    $owner = User::factory()->owner()->create(['phone' => $typed]);
+    $owner = User::factory()->client()->create(['phone' => $typed]);
 
     $ways = [
         $typed,
@@ -62,22 +61,23 @@ test('a foreign owner logs in however the number is typed', function (string $ty
 
 test('the admin adds a foreign owner, sees the number with +, and saving again keeps it', function (string $typed, string $stored, string $shown) {
     $this->actingAs(User::factory()->admin()->create());
-    $building = Building::factory()->create();
+    $building = Property::factory()->create();
 
-    Livewire::test('pages::admin.apartment-form', ['building' => $building])
-        ->set('number', '3B')->set('area', '120')
-        ->set('ownerMode', 'new')->set('owner_name', 'Far Away')->set('owner_phone', $typed)
+    Livewire::test('pages::admin.property-form', ['building' => $building])
+        ->set('name', '3B')->set('area', '120')
+        ->set('clientMode', 'new')->set('client_name', 'Far Away')->set('client_phone', $typed)
         ->call('save')
         ->assertHasNoErrors();
 
     $owner = User::firstWhere('phone', $stored);
     expect($owner)->not->toBeNull();
 
-    $invite = Livewire::test('pages::admin.owner-form', ['owner' => $owner])
+    Livewire::test('pages::admin.client-form', ['client' => $owner])
         ->assertSet('phone', $shown)
         ->call('save')
         ->assertHasNoErrors()
-        ->assertSet('phone', $shown)
+        ->assertSet('phone', $shown);
+    $invite = Livewire::test('pages::admin.client', ['client' => $owner])
         ->call('sendSetupLink')
         ->get('inviteUrl');
 
@@ -85,15 +85,15 @@ test('the admin adds a foreign owner, sees the number with +, and saving again k
         ->and($invite)->toStartWith("https://wa.me/{$stored}?text=")
         ->and(rawurldecode($invite))->toContain($shown);
 
-    $this->get(route('admin.owners.index'))->assertSee($shown);
+    $this->get(route('admin.clients.index'))->assertSee($shown);
 
-    $apartment = Apartment::firstWhere('owner_id', $owner->id);
-    $this->get(route('admin.apartments.show', $apartment))->assertSee($shown);
+    $apartment = Property::firstWhere('owner_id', $owner->id);
+    $this->get(route('admin.properties.show', $apartment))->assertSee($shown);
     expect(WhatsApp::reminderUrl($apartment))->toStartWith("https://wa.me/{$stored}?text=");
 })->with('foreign numbers');
 
 test('the same foreign number cannot be used twice, however it is typed', function () {
-    User::factory()->owner()->create(['phone' => '+965 5123 4567']);
+    User::factory()->client()->create(['phone' => '+965 5123 4567']);
     $this->actingAs(User::factory()->admin()->create());
 
     Livewire::test('pages::settings.admin-form')
@@ -136,18 +136,18 @@ test('every phone field has the hint', function () {
     $this->get(route('login'))->assertSee($hint);
 
     $this->actingAs(User::factory()->admin()->create());
-    $owner = User::factory()->owner()->create();
+    $owner = User::factory()->client()->create();
 
-    $this->get(route('admin.owners.edit', $owner))->assertSee($hint);
+    $this->get(route('admin.clients.edit', $owner))->assertSee($hint);
     $this->get(route('admin.admins.create'))->assertSee($hint);
-    Livewire::test('pages::admin.apartment-form', ['building' => Building::factory()->create()])
-        ->set('ownerMode', 'new')
+    Livewire::test('pages::admin.property-form', ['building' => Property::factory()->create()])
+        ->set('clientMode', 'new')
         ->assertSee($hint);
 });
 
 test('the migration drops the 00 from foreign numbers stored before', function () {
     $insert = fn (string $phone) => DB::table('users')->insertGetId([
-        'name' => 'Old', 'username' => 'old'.$phone, 'phone' => $phone, 'password' => 'x', 'role' => 'owner',
+        'name' => 'Old', 'username' => 'old'.$phone, 'phone' => $phone, 'password' => 'x', 'role' => 'client',
     ]);
     $foreign = $insert('0096551234567');
     $taken = $insert('0033612345678');
@@ -205,7 +205,7 @@ test('reactivating an admin who is already active leaves their password alone', 
 test('owners cannot reactivate an admin', function () {
     $deactivated = User::factory()->admin()->deactivated()->create();
 
-    $this->actingAs(User::factory()->owner()->create());
+    $this->actingAs(User::factory()->client()->create());
     Livewire::test('pages::settings.admin-form', ['admin' => $deactivated])->assertForbidden();
 
     expect($deactivated->fresh()->isDeactivated())->toBeTrue();

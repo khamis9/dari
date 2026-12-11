@@ -1,0 +1,421 @@
+<?php
+
+use App\Enums\PropertyType;
+use App\Enums\Region;
+use App\Enums\Role;
+use App\Models\Property;
+use App\Models\User;
+use App\Support\AccountSetup;
+use App\Validation\ClientRules;
+use Flux\Flux;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+/*
+| Add or edit a property. Three kinds, each with its own fields:
+| - a building: name, region, exact location, plot and block, photo, notes (its units are added from it);
+| - a unit of a building (apartment or commercial): number, floor, area, section, client;
+| - a standalone property (apartment, chalet, villa or commercial): client, name, region, location,
+|   plot / section / block, floor, area, photo, notes.
+*/
+new #[Title('Property')] class extends Component {
+    use WithFileUploads;
+
+    /** The building a new or edited unit belongs to; null for a building or a standalone property. */
+    #[Locked]
+    public ?Property $building = null;
+
+    #[Locked]
+    public ?Property $property = null;
+
+    public string $type = 'building';
+
+    /** New property from a client's page: that client, chosen already (?client=). */
+    #[Url(as: 'client', except: '')]
+    public string $forClient = '';
+
+    public string $name = '';
+    public string $region = '';
+    public string $location = '';
+    public string $cadastral_plot = '';
+    public string $cadastral_section = '';
+    public string $cadastral_block = '';
+    public string $floor = '';
+    public string $area = '';
+    public string $notes = '';
+    public $photo = null;
+
+    /** "existing" = pick a client, "new" = create one inline. */
+    public string $clientMode = 'existing';
+    public string $client_id = '';
+    public string $client_name = '';
+    public string $client_phone = '';
+
+    public bool $deleteBlocked = false;
+
+    public function mount(?Property $building = null, ?Property $property = null): void
+    {
+        $property?->exists ? $this->authorize('update', $property) : $this->authorize('create', Property::class);
+
+        if ($property?->exists) {
+            $this->property = $property;
+            $this->building = $property->building;
+            $this->type = $property->type->value;
+            $this->name = $property->name;
+            $this->region = $property->region->value ?? '';
+            $this->location = $property->location ?? '';
+            $this->cadastral_plot = $property->cadastral_plot ?? '';
+            $this->cadastral_section = $property->cadastral_section ?? '';
+            $this->cadastral_block = $property->cadastral_block ?? '';
+            $this->floor = $property->floor === null ? '' : (string) $property->floor;
+            $this->area = $property->area === null ? '' : Property::formatArea($property->area);
+            $this->notes = $property->notes ?? '';
+            $this->client_id = (string) ($property->owner_id ?? '');
+        } elseif ($building?->exists) {
+            abort_unless($building->isBuilding(), 404);
+            $this->building = $building;
+            $this->type = PropertyType::Apartment->value;
+        } else {
+            $this->type = PropertyType::tryFrom((string) request()->query('type'))?->value ?? PropertyType::Building->value;
+
+            if ($this->forClient !== '' && $this->clients->contains('id', (int) $this->forClient)) {
+                $this->client_id = $this->forClient;
+                $this->type = $this->type === PropertyType::Building->value ? PropertyType::Apartment->value : $this->type;
+            }
+        }
+
+        if ($this->clients->isEmpty()) {
+            $this->clientMode = 'new';
+        }
+    }
+
+    #[Computed]
+    public function clients()
+    {
+        return User::where('role', Role::Client)->orderBy('name')->get(['id', 'name', 'phone']);
+    }
+
+    public function isUnit(): bool
+    {
+        return $this->building !== null;
+    }
+
+    public function isBuilding(): bool
+    {
+        return ! $this->isUnit() && $this->type === PropertyType::Building->value;
+    }
+
+    /**
+     * Types this form may choose from: a unit's; a building stays a building; a standalone property
+     * stays standalone; a new top-level property may be either.
+     *
+     * @return list<PropertyType>
+     */
+    public function types(): array
+    {
+        return match (true) {
+            $this->isUnit() => PropertyType::unitTypes(),
+            $this->property?->isBuilding() => [PropertyType::Building],
+            $this->property !== null => PropertyType::standaloneTypes(),
+            default => PropertyType::cases(),
+        };
+    }
+
+    public function save(): void
+    {
+        $this->property ? $this->authorize('update', $this->property) : $this->authorize('create', Property::class);
+
+        // Phones often type Arabic digits and an Arabic decimal comma.
+        $this->floor = trim(User::toLatinDigits($this->floor));
+        $this->area = str_replace(['٫', ','], '.', trim(User::toLatinDigits($this->area)));
+
+        $building = $this->isBuilding();
+        $unit = $this->isUnit();
+
+        $rules = [
+            'type' => ['required', Rule::in(array_map(fn (PropertyType $t) => $t->value, $this->types()))],
+            'name' => ['required', 'string', $unit ? 'max:50' : 'max:255'],
+            'cadastral_plot' => ['nullable', 'string', 'max:30'],
+            'cadastral_section' => ['nullable', 'string', 'max:30'],
+            'cadastral_block' => ['nullable', 'string', 'max:30'],
+        ];
+
+        if ($unit) {
+            $rules['name'][] = Rule::unique('properties', 'name')->where('building_id', $this->building->id)->ignore($this->property?->id);
+        } else {
+            $rules['region'] = ['required', Rule::enum(Region::class)];
+            $rules['location'] = ['nullable', 'string', 'max:255'];
+            $rules['notes'] = ['nullable', 'string', 'max:5000'];
+            $rules['photo'] = Property::photoRules();
+        }
+
+        if (! $building) {
+            $rules['floor'] = ['nullable', 'integer', 'between:-10,200'];
+            // A unit's area splits the building's expenses: it is required there.
+            $rules['area'] = [$unit ? 'required' : 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999.99'];
+            $rules['clientMode'] = ['required', Rule::in(['existing', 'new'])];
+
+            if ($this->clientMode === 'new') {
+                $rules['client_name'] = ['required', 'string', 'max:255'];
+                $rules['client_phone'] = ClientRules::phone();
+            } else {
+                $rules['client_id'] = ['required', Rule::exists('users', 'id')->where('role', Role::Client->value)];
+            }
+        }
+
+        $this->validate($rules, Property::photoMessages(), [
+            'name' => $unit ? __('Unit number') : __('Name'),
+            'region' => __('Region'),
+            'floor' => __('Floor'),
+            'area' => __('Area (m²)'),
+            'client_id' => __('Client'),
+            'client_name' => __('Name'),
+            'client_phone' => __('Phone'),
+        ]);
+
+        $newClient = null;
+
+        $property = DB::transaction(function () use (&$newClient, $building, $unit) {
+            $ownerId = null;
+
+            if (! $building && $this->clientMode === 'new') {
+                // No password: the client creates their own from the setup link sent on WhatsApp.
+                $newClient = new User([
+                    'name' => trim($this->client_name),
+                    'phone' => $this->client_phone,
+                    'username' => User::uniqueUsernameFromPhone($this->client_phone),
+                    'password' => Str::random(64),
+                ]);
+                $newClient->role = Role::Client;
+                $newClient->save();
+                $ownerId = $newClient->id;
+            } elseif (! $building) {
+                $ownerId = (int) $this->client_id;
+            }
+
+            $property = $this->property ?? new Property;
+            $property->fill([
+                'type' => $this->type,
+                'building_id' => $this->building?->id,
+                'owner_id' => $ownerId,
+                'name' => trim($this->name),
+                'region' => $unit ? null : $this->region,
+                'location' => $unit ? null : ($this->location ?: null),
+                'cadastral_plot' => $unit ? null : ($this->cadastral_plot ?: null),
+                'cadastral_section' => $building ? null : ($this->cadastral_section ?: null),
+                'cadastral_block' => $unit ? null : ($this->cadastral_block ?: null),
+                'floor' => $building || $this->floor === '' ? null : (int) $this->floor,
+                'area' => $building || $this->area === '' ? null : $this->area,
+                'notes' => $unit ? $property->notes : ($this->notes ?: null),
+            ]);
+
+            $old = null;
+
+            if (! $unit && $this->photo) {
+                $old = $property->photo_path;
+                // store() names the file with a random hash and the extension of its real (sniffed) type.
+                $property->photo_path = $this->photo->store('properties', 'public');
+            }
+
+            $property->save();
+
+            // The old photo goes only once the new one is saved.
+            if ($old) {
+                DB::afterCommit(fn () => Storage::disk('public')->delete($old));
+            }
+
+            return $property;
+        });
+
+        // A new client: their page, with "Send invite on WhatsApp" ready.
+        if ($newClient !== null) {
+            session()->flash('setup_link.'.$newClient->id, AccountSetup::newLink($newClient));
+
+            $this->redirectRoute('admin.clients.show', $newClient, navigate: true);
+
+            return;
+        }
+
+        match (true) {
+            $property->isBuilding() => $this->redirectRoute('admin.buildings.show', $property, navigate: true),
+            $unit && $this->property === null => $this->redirectRoute('admin.buildings.show', $property->building_id, navigate: true),
+            default => $this->redirectRoute('admin.properties.show', $property, navigate: true),
+        };
+    }
+
+    public function delete(): void
+    {
+        abort_unless($this->property !== null && ! $this->property->isBuilding(), 404);
+        $this->authorize('delete', $this->property);
+
+        Flux::modal('delete-property')->close();
+
+        if ($this->property->hasMoneyHistory()) {
+            $this->deleteBlocked = true;
+
+            return;
+        }
+
+        $this->property->delete();
+
+        $this->building
+            ? $this->redirectRoute('admin.buildings.show', $this->building, navigate: true)
+            : $this->redirectRoute('admin.home', navigate: true);
+    }
+}; ?>
+
+@php
+    $unit = $this->isUnit();
+    $isBuilding = $this->isBuilding();
+    $show = $property
+        ? ($property->isBuilding() ? route('admin.buildings.show', $property) : route('admin.properties.show', $property))
+        : ($building ? route('admin.buildings.show', $building) : ($forClient !== '' ? route('admin.clients.show', $forClient) : route('admin.home')));
+    $title = match (true) {
+        $unit => $property ? __('Edit unit') : __('Add unit'),
+        (bool) $property => $isBuilding ? __('Edit building') : __('Edit property'),
+        default => __('Add property'),
+    };
+    $crumbs = [[__('Properties'), route('admin.home')]];
+    if ($building) {
+        $crumbs[] = [$building->name, route('admin.buildings.show', $building)];
+    }
+    if ($property) {
+        $crumbs[] = [$property->label(), $show];
+    }
+    $crumbs[] = [$title, null];
+@endphp
+
+<div class="leading-[normal]">
+    <x-top-bar :back="$show" :label="$building?->name ?? ($property?->name ?? __('Properties'))" :crumbs="$crumbs" />
+
+    <div class="flex flex-col gap-5 pt-1">
+        <x-page-header :title="$title" />
+
+        @if ($deleteBlocked)
+            <x-notice :heading="__('This property cannot be deleted.')">
+                {{ __('It has expenses or payments recorded. Its money history must be kept.') }}
+            </x-notice>
+        @endif
+
+        <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
+            @if (count($this->types()) > 1)
+                <flux:select wire:model.live="type" :label="__('Type')" data-test="property-type">
+                    @foreach ($this->types() as $option)
+                        <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+
+            @if (! $isBuilding)
+                <flux:fieldset class="flex flex-col gap-3 [&>[data-flux-legend]]:mb-0!">
+                    <flux:legend>{{ __('Client') }}</flux:legend>
+
+                    <flux:radio.group wire:model.live="clientMode" variant="segmented">
+                        <flux:radio value="existing" :label="__('Existing client')" :disabled="$this->clients->isEmpty()" />
+                        <flux:radio value="new" :label="__('New client')" />
+                    </flux:radio.group>
+
+                    @if ($clientMode === 'existing')
+                        <flux:select wire:model="client_id" :label="__('Client')">
+                            <flux:select.option value="">{{ __('Choose a client') }}</flux:select.option>
+                            @foreach ($this->clients as $client)
+                                <flux:select.option value="{{ $client->id }}">{{ $client->name }} · &#x2066;{{ \App\Models\User::displayPhone($client->phone) }}&#x2069;</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    @else
+                        <flux:input wire:model="client_name" :label="__('Name')" required autocomplete="off" />
+                        <flux:input wire:model="client_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off"
+                                    :description="__('Lebanese number, or international with + and country code')" />
+                        <p class="text-[13.5px] leading-relaxed text-muted">{{ __('After saving, send the client an invite on WhatsApp to create their own password.') }}</p>
+                    @endif
+                </flux:fieldset>
+            @endif
+
+            <flux:input wire:model="name" :label="$unit ? __('Unit number') : __('Name')" :placeholder="$unit ? __('e.g. 3B') : null" required />
+
+            @unless ($unit)
+                <flux:select wire:model="region" :label="__('Region')" required data-test="region">
+                    <option value="">{{ __('Choose a region') }}</option>
+                    @foreach (Region::grouped() as $governorate => $districts)
+                        <optgroup label="{{ $governorate }}">
+                            @foreach ($districts as $district)
+                                <option value="{{ $district->value }}">{{ $district->label() }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </flux:select>
+                <flux:input wire:model="location" :label="__('Exact location')" :description="__('Street, building, landmark or a map link')" />
+            @endunless
+
+            {{-- Cadastral number: عقار / القسم / بلوك. A building has the plot and block, a unit its section. --}}
+            <flux:fieldset class="flex flex-col gap-3 [&>[data-flux-legend]]:mb-0!">
+                <flux:legend>{{ __('Cadastral number') }}</flux:legend>
+                <div @class(['grid gap-3', 'grid-cols-3' => ! $unit && ! $isBuilding, 'grid-cols-2' => $isBuilding, 'grid-cols-1' => $unit])>
+                    @unless ($unit)
+                        <flux:input wire:model="cadastral_plot" :label="__('Plot (cadastral)')" dir="auto" />
+                    @endunless
+                    @unless ($isBuilding)
+                        <flux:input wire:model="cadastral_section" :label="__('Section (cadastral)')" dir="auto" />
+                    @endunless
+                    @unless ($unit)
+                        <flux:input wire:model="cadastral_block" :label="__('Block (cadastral)')" dir="auto" />
+                    @endunless
+                </div>
+            </flux:fieldset>
+
+            @unless ($isBuilding)
+                <div class="grid grid-cols-2 gap-3">
+                    <flux:input wire:model="floor" :label="__('Floor')" inputmode="numeric" dir="ltr" />
+                    <flux:input wire:model="area" :label="__('Area (m²)')" inputmode="decimal" :required="$unit" dir="ltr" />
+                </div>
+            @endunless
+
+            @unless ($unit)
+                <flux:textarea wire:model="notes" :label="__('Notes')" rows="4" />
+
+                <flux:field>
+                    <flux:label>{{ __('Photo') }}</flux:label>
+
+                    @if ($photo && $photo->isPreviewable())
+                        <img src="{{ $photo->temporaryUrl() }}" class="aspect-video w-full rounded-2xl object-cover" alt="">
+                    @elseif ($property?->photoUrl())
+                        <x-property-photo :property="$property" class="aspect-video w-full rounded-2xl" />
+                    @endif
+
+                    {{--
+                        The native file input shows browser text ("Choose file") that is not translated, so it is hidden
+                        behind a labelled button: a small black button (gold icon) like "Add" on the home screen.
+                    --}}
+                    <label class="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 justify-self-start rounded-xl bg-btn px-4 text-sm font-semibold whitespace-nowrap text-btn-fg transition-[background-color,transform] duration-150 select-none hover:bg-btn-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--focus) active:translate-y-px">
+                        <x-icon name="photo" :size="16" class="text-gold" />
+                        <span wire:loading.remove wire:target="photo">
+                            {{ ($photo || $property?->photo_path) ? __('Change photo') : __('Choose photo') }}
+                        </span>
+                        <span wire:loading wire:target="photo">{{ __('Uploading…') }}</span>
+                        <input type="file" wire:model="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+                    </label>
+
+                    <flux:error name="photo" />
+                </flux:field>
+            @endunless
+
+            <div class="flex items-center gap-2 pt-1">
+                <x-button type="submit" class="flex-1">{{ __('Save') }}</x-button>
+                <x-button variant="link" :href="$show">{{ __('Cancel') }}</x-button>
+            </div>
+        </form>
+
+        @if ($property && ! $property->isBuilding())
+            <x-delete-action name="delete-property" :label="__('Delete property')"
+                             :heading="__('Delete this property?')" :text="__('This cannot be undone.')" />
+        @endif
+    </div>
+</div>

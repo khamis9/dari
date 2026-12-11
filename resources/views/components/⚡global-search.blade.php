@@ -1,16 +1,16 @@
 <?php
 
 use App\Enums\Role;
-use App\Models\Apartment;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\User;
 use App\Support\Search;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 /*
-| The admin's global search: owners, buildings and apartments, grouped by type, as you type.
-| On the admin home (phones and desktop) and at the top of the other admin pages on desktop.
+| The admin's global search: clients, properties (buildings and standalone ones) and units, grouped
+| by type, as you type. On the admin home (phones and desktop) and at the top of the other admin pages
+| on desktop.
 */
 new class extends Component {
     /** Rows shown per group. */
@@ -37,34 +37,41 @@ new class extends Component {
             return [];
         }
 
-        $owners = User::where('role', Role::Owner)
-            ->tap(fn ($q) => Search::owners($q, $this->query))
+        $clients = User::where('role', Role::Client)
+            ->tap(fn ($q) => Search::clients($q, $this->query))
             ->orderBy('name')->limit(self::LIMIT + 1)->get();
 
-        $buildings = Building::query()
-            ->tap(fn ($q) => Search::buildings($q, $this->query))
-            ->withCount('apartments')
+        $properties = Property::query()
+            ->topLevel()
+            ->tap(fn ($q) => Search::topLevelProperties($q, $this->query))
+            ->withCount('units')
+            ->with('owner:id,name')
             ->orderBy('name')->limit(self::LIMIT + 1)->get();
 
-        $apartments = Apartment::query()
-            ->tap(fn ($q) => Search::apartments($q, $this->query))
+        $units = Property::query()
+            ->whereNotNull('building_id')
+            ->tap(fn ($q) => Search::units($q, $this->query))
             ->with('building:id,name', 'owner:id,name')
-            ->orderBy('building_id')->orderBy('number')->limit(self::LIMIT + 1)->get();
+            ->orderBy('building_id')->orderBy('name')->limit(self::LIMIT + 1)->get();
 
         $groups = [
-            ['key' => 'owners', 'label' => __('Owners'), 'found' => $owners, 'row' => fn (User $owner): array => [
-                'url' => route('admin.owners.edit', $owner), 'icon' => 'users',
+            ['key' => 'clients', 'label' => __('Clients'), 'found' => $clients, 'row' => fn (User $client): array => [
+                'url' => route('admin.clients.show', $client), 'icon' => 'users',
                 // A phone number reads left to right, also in Arabic.
-                'title' => $owner->name, 'detail' => "\u{2066}".User::displayPhone($owner->phone)."\u{2069}",
+                'title' => $client->name, 'detail' => "\u{2066}".User::displayPhone($client->phone)."\u{2069}",
             ]],
-            ['key' => 'buildings', 'label' => __('Buildings'), 'found' => $buildings, 'row' => fn (Building $building): array => [
-                'url' => route('admin.buildings.show', $building), 'icon' => 'buildings',
-                'title' => $building->name, 'detail' => $building->address ?: trans_choice(':count apt|:count apts', $building->apartments_count),
+            ['key' => 'properties', 'label' => __('Properties'), 'found' => $properties, 'row' => fn (Property $property): array => [
+                'url' => $property->isBuilding() ? route('admin.buildings.show', $property) : route('admin.properties.show', $property),
+                'icon' => $property->isBuilding() ? 'buildings' : 'home',
+                'title' => $property->name,
+                'detail' => $property->isBuilding()
+                    ? $property->type->label().' · '.trans_choice(':count unit|:count units', $property->units_count)
+                    : $property->type->label().' · '."\u{2068}".($property->owner?->name ?? __('No client'))."\u{2069}",
             ]],
-            ['key' => 'apartments', 'label' => __('Apartments'), 'found' => $apartments, 'row' => fn (Apartment $apartment): array => [
-                'url' => route('admin.apartments.show', $apartment), 'icon' => 'home',
-                'title' => __('Apartment')." \u{2068}{$apartment->number}\u{2069}",
-                'detail' => "\u{2068}{$apartment->building->name}\u{2069} · \u{2068}".($apartment->owner?->name ?? __('No owner'))."\u{2069}",
+            ['key' => 'units', 'label' => __('Units'), 'found' => $units, 'row' => fn (Property $unit): array => [
+                'url' => route('admin.properties.show', $unit), 'icon' => 'home',
+                'title' => $unit->label(),
+                'detail' => "\u{2068}{$unit->building->name}\u{2069} · \u{2068}".($unit->owner?->name ?? __('No client'))."\u{2069}",
             ]],
         ];
 
@@ -97,7 +104,7 @@ new class extends Component {
      x-on:keydown.arrow-down.prevent="if (open) { move(1) } else { open = true; setTimeout(() => move(1), 50) }"
      x-on:keydown.arrow-up.prevent="move(-1)"
      x-on:keydown.enter="if ($event.target.matches('input')) { $event.preventDefault(); links()[0]?.click() }">
-    <x-search-input size="lg" wire:model.live.debounce.250ms="query" :placeholder="__('Search owners, buildings, apartments')" />
+    <x-search-input size="lg" wire:model.live.debounce.250ms="query" :placeholder="__('Search clients, properties, units')" />
 
     @if (trim($query) !== '')
         {{-- A menu floating over the page: thick glass. --}}

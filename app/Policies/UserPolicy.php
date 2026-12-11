@@ -6,8 +6,8 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Owner accounts are managed by the admin. Only owner accounts can be edited from the Owners
- * screen: the admin's own account is changed in Settings, never through an owner id.
+ * Client accounts are managed by the admin. Only client accounts can be edited from the Clients
+ * screen: the admin's own account is changed in Settings, never through a client id.
  */
 class UserPolicy
 {
@@ -22,11 +22,11 @@ class UserPolicy
             return Response::deny();
         }
 
-        return $model->isOwner() ? Response::allow() : Response::denyAsNotFound();
+        return $model->isClient() ? Response::allow() : Response::denyAsNotFound();
     }
 
     /**
-     * Admin accounts (Settings > Admins): any admin manages every admin, never through an owner id.
+     * Admin accounts (Settings > Admins): any admin manages every admin, never through a client id.
      */
     public function manageAdmin(User $user, User $model): Response
     {

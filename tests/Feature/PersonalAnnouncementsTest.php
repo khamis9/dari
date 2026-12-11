@@ -1,8 +1,7 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Apartment;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use Illuminate\Http\UploadedFile;
@@ -18,16 +17,16 @@ beforeEach(function () {
     Storage::fake('local');
 
     $this->admin = User::factory()->admin()->create();
-    $this->building = Building::factory()->create();
-    $this->alice = User::factory()->owner()->create(['name' => 'Alice', 'locale' => 'en']);
-    $this->neighbour = User::factory()->owner()->create(['locale' => 'en']);
-    $this->stranger = User::factory()->owner()->create(['locale' => 'en']);
+    $this->building = Property::factory()->create();
+    $this->alice = User::factory()->client()->create(['name' => 'Alice', 'locale' => 'en']);
+    $this->neighbour = User::factory()->client()->create(['locale' => 'en']);
+    $this->stranger = User::factory()->client()->create(['locale' => 'en']);
 
-    Apartment::create(['building_id' => $this->building->id, 'owner_id' => $this->alice->id, 'number' => '1', 'area' => 100]);
-    Apartment::create(['building_id' => $this->building->id, 'owner_id' => $this->neighbour->id, 'number' => '2', 'area' => 100]);
-    Apartment::create(['building_id' => Building::factory()->create()->id, 'owner_id' => $this->stranger->id, 'number' => '3', 'area' => 100]);
+    Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'owner_id' => $this->alice->id, 'name' => '1', 'area' => 100]);
+    Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'owner_id' => $this->neighbour->id, 'name' => '2', 'area' => 100]);
+    Property::create(['type' => 'apartment', 'building_id' => Property::factory()->create()->id, 'owner_id' => $this->stranger->id, 'name' => '3', 'area' => 100]);
 
-    Livewire::actingAs($this->admin)->test('pages::admin.announcement-form', ['owner' => $this->alice])
+    Livewire::actingAs($this->admin)->test('pages::admin.announcement-form', ['client' => $this->alice])
         ->set('title', 'Your balcony')->set('body', 'Private words.')
         ->set('picked.gallery', [UploadedFile::fake()->image('balcony.jpg')])
         ->call('save')
@@ -40,8 +39,8 @@ beforeEach(function () {
 test('the addressed owner sees it, marked as for them', function () {
     $this->actingAs($this->alice);
 
-    $this->get(route('owner.home'))->assertSee(['Your balcony', 'Just for you']);
-    $this->get(route('owner.announcements.show', $this->announcement))->assertOk()->assertSee(['Private words.', 'Just for you']);
+    $this->get(route('client.home'))->assertSee(['Your balcony', 'Just for you']);
+    $this->get(route('client.announcements.show', $this->announcement))->assertOk()->assertSee(['Private words.', 'Just for you']);
     $this->get($this->photo->url())->assertOk();
 });
 
@@ -56,11 +55,11 @@ test('nobody else can see it, not even by its id', function (string $who) {
     $notification = $this->alice->notifications()->sole();
     $this->actingAs($this->{$who});
 
-    $this->get(route('owner.home'))->assertOk()->assertDontSee('Your balcony')->assertDontSee('Private words.');
-    $this->get(route('owner.notifications.index'))->assertOk()->assertDontSee('Your balcony');
-    $this->get(route('owner.announcements.show', $this->announcement->id))->assertNotFound();
+    $this->get(route('client.home'))->assertOk()->assertDontSee('Your balcony')->assertDontSee('Private words.');
+    $this->get(route('client.notifications.index'))->assertOk()->assertDontSee('Your balcony');
+    $this->get(route('client.announcements.show', $this->announcement->id))->assertNotFound();
     $this->get(route('announcement-photos.show', $this->photo->id))->assertNotFound();
-    $this->get(route('owner.notifications.open', $notification->id))->assertNotFound();
+    $this->get(route('client.notifications.open', $notification->id))->assertNotFound();
     $this->get(route('admin.announcements.edit', $this->announcement->id))->assertForbidden();
 
     expect($notification->fresh()->read_at)->toBeNull();
@@ -69,7 +68,7 @@ test('nobody else can see it, not even by its id', function (string $who) {
 test('a visitor who is not logged in is sent to the login page', function () {
     auth()->logout();
 
-    $this->get(route('owner.announcements.show', $this->announcement))->assertRedirect(route('login'));
+    $this->get(route('client.announcements.show', $this->announcement))->assertRedirect(route('login'));
     $this->get($this->photo->url())->assertRedirect(route('login'));
 });
 

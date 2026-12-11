@@ -7,8 +7,9 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * The admin writes announcements. An owner reads those of the buildings where they own an
- * apartment and their own personal ones; any other announcement is a 404 for them.
+ * The admin writes announcements. A client reads those of the buildings where they own a unit
+ * and their own personal ones; a building contact reads those of their buildings. Any other
+ * announcement is a 404 for them.
  */
 class AnnouncementPolicy
 {
@@ -18,9 +19,10 @@ class AnnouncementPolicy
             return Response::allow();
         }
 
-        return $user->isOwner() && Announcement::query()->visibleTo($user)->whereKey($announcement->id)->exists()
-            ? Response::allow()
-            : Response::denyAsNotFound();
+        $visible = ($user->isClient() && Announcement::query()->visibleTo($user)->whereKey($announcement->id)->exists())
+            || (($user->isClient() || $user->isConcierge()) && Announcement::query()->forContact($user)->whereKey($announcement->id)->exists());
+
+        return $visible ? Response::allow() : Response::denyAsNotFound();
     }
 
     public function create(User $user): bool

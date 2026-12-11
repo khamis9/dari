@@ -6,7 +6,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Notifications')] class extends Component {
-    /** The owner's own notifications, newest first. */
+    /** The client's own notifications, newest first. */
     #[Computed]
     public function notifications()
     {
@@ -29,7 +29,7 @@ new #[Title('Notifications')] class extends Component {
 
 <div class="leading-[normal]">
     {{-- The screen's action sits on the end side of the top bar, like "Edit" on other detail screens. --}}
-    <x-top-bar :back="route('owner.home')" :back-label="__('My apartments')" class="lg:hidden">
+    <x-top-bar :back="route('client.home')" :back-label="__('My properties')" class="lg:hidden">
         @if ($this->unreadCount > 0)
             <x-button variant="link" size="sm" icon="check" wire:click="markAllAsRead" class="px-3" data-test="mark-all-read">{{ __('Mark all as read') }}</x-button>
         @endif
@@ -61,13 +61,14 @@ new #[Title('Notifications')] class extends Component {
                         [$icon, $label] = match ($notification->data['kind'] ?? null) {
                             'announcement' => ['megaphone', __('Announcement')],
                             'expense' => ['receipt', __('Expense')],
+                            'renewal' => ['note', __('Contract')],
                             default => ['clock', __('Balance')],
                         };
-                        $text = \App\Notifications\OwnerNotification::textFor($notification);
+                        $text = \App\Notifications\ClientNotification::textFor($notification);
                         $building = $notification->data['building'] ?? null;
                         $when = $notification->created_at->timezone('Asia/Beirut');
                     @endphp
-                    <x-tr wire:key="notification-row-{{ $notification->id }}" :href="route('owner.notifications.open', $notification->id)" :navigate="false"
+                    <x-tr wire:key="notification-row-{{ $notification->id }}" :href="route('client.notifications.open', $notification->id)" :navigate="false"
                           data-unread="{{ $unread ? 'true' : 'false' }}"
                           :search="implode(' ', [$label, $text, $building, $when->translatedFormat('j F')])"
                           :sort="['type' => $label, 'building' => $building, 'date' => $notification->created_at->getTimestamp()]">
@@ -84,7 +85,7 @@ new #[Title('Notifications')] class extends Component {
                             </span>
                         </td>
                         <td dir="auto" class="max-w-[36rem]">
-                            <a href="{{ route('owner.notifications.open', $notification->id) }}" @class(['rounded-md hover:underline', 'font-bold text-fg' => $unread, 'text-fg-2' => ! $unread])>{{ $text }}</a>
+                            <a href="{{ route('client.notifications.open', $notification->id) }}" @class(['rounded-md hover:underline', 'font-bold text-fg' => $unread, 'text-fg-2' => ! $unread])>{{ $text }}</a>
                         </td>
                         <td class="text-fg-2">@if (filled($building))<bdi>{{ $building }}</bdi>@endif</td>
                         <td class="text-end whitespace-nowrap text-muted"><time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $when->translatedFormat('j M · H:i') }}</time></td>
@@ -100,12 +101,13 @@ new #[Title('Notifications')] class extends Component {
                         [$icon, $label] = match ($kind) {
                             'announcement' => ['megaphone', __('Announcement')],
                             'expense' => ['receipt', __('Expense')],
+                            'renewal' => ['note', __('Contract')],
                             default => ['clock', __('Balance')],
                         };
                     @endphp
                     <li wire:key="notification-{{ $notification->id }}">
                         {{-- A plain link: the open route marks it read, then redirects to the page it is about. --}}
-                        <a href="{{ route('owner.notifications.open', $notification->id) }}" data-unread="{{ $unread ? 'true' : 'false' }}"
+                        <a href="{{ route('client.notifications.open', $notification->id) }}" data-unread="{{ $unread ? 'true' : 'false' }}"
                            @class([
                                'pressable flex items-start gap-3 rounded-[18px] p-4',
                                'bg-surface shadow-card ring-1 ring-gold' => $unread,
@@ -129,7 +131,7 @@ new #[Title('Notifications')] class extends Component {
                                     'mt-1 text-[15px] leading-[1.5] wrap-anywhere',
                                     'font-bold text-fg' => $unread,
                                     'font-medium text-fg-2' => ! $unread,
-                                ])>{{ \App\Notifications\OwnerNotification::textFor($notification) }}</p>
+                                ])>{{ \App\Notifications\ClientNotification::textFor($notification) }}</p>
                                 @if (filled($notification->data['building'] ?? null))
                                     <p class="mt-1 truncate text-[12.5px] text-muted"><bdi>{{ $notification->data['building'] }}</bdi></p>
                                 @endif

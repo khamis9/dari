@@ -9,7 +9,7 @@ test('login screen can be rendered', function () {
 });
 
 test('users can login by phone', function () {
-    $user = User::factory()->owner()->create(['phone' => '03123456']);
+    $user = User::factory()->client()->create(['phone' => '03123456']);
 
     $response = $this->post(route('login.store'), [
         'login' => '03123456',
@@ -22,7 +22,7 @@ test('users can login by phone', function () {
 });
 
 test('lebanese phones in any format log in the same user', function (string $typed) {
-    $user = User::factory()->owner()->create(['phone' => '03 123 456']);
+    $user = User::factory()->client()->create(['phone' => '03 123 456']);
 
     $this->post(route('login.store'), [
         'login' => $typed,
@@ -63,7 +63,7 @@ test('password reset routes are disabled', function () {
 });
 
 test('users can login by username', function () {
-    $user = User::factory()->owner()->create(['username' => 'maya']);
+    $user = User::factory()->client()->create(['username' => 'maya']);
 
     $response = $this->post(route('login.store'), [
         'login' => 'maya',
@@ -76,7 +76,7 @@ test('users can login by username', function () {
 });
 
 test('username login is case insensitive', function () {
-    $user = User::factory()->owner()->create(['username' => 'Maya']);
+    $user = User::factory()->client()->create(['username' => 'Maya']);
 
     $this->post(route('login.store'), [
         'login' => 'MAYA',
@@ -87,7 +87,7 @@ test('username login is case insensitive', function () {
 });
 
 test('users without an email can login', function () {
-    $user = User::factory()->owner()->create(['email' => null, 'username' => 'noemail']);
+    $user = User::factory()->client()->create(['email' => null, 'username' => 'noemail']);
 
     $this->post(route('login.store'), [
         'login' => 'noemail',

@@ -18,9 +18,14 @@ Artisan::command('inspire', function () {
 |
 */
 
-// Last day of every month (28, 29, 30 or 31), Beirut time: owners who owe get their balance.
+// Last day of every month (28, 29, 30 or 31), Beirut time: clients who owe get their balance.
 Schedule::command('notifications:monthly-reminder')
     ->lastDayOfMonth(config('building.monthly_reminder_at'))
+    ->timezone('Asia/Beirut');
+
+// Every morning, Beirut time: clients whose yearly contract renews within 30 days get one reminder.
+Schedule::command('notifications:contract-renewals')
+    ->dailyAt('09:00')
     ->timezone('Asia/Beirut');
 
 // Every night, Beirut time: the database and all uploaded files, in storage/app/private/backups, 14 days kept.

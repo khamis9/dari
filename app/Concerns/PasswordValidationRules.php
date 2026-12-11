@@ -10,13 +10,13 @@ trait PasswordValidationRules
 {
     /**
      * Get the validation rules used to validate passwords.
-     * Owners only need 8 characters; the admin keeps the strong default.
+     * Clients and concierges only need 8 characters; the admin keeps the strong default.
      *
      * @return array<int, Password|ValidationRule|array<mixed>|string>
      */
     protected function passwordRules(?User $user = null): array
     {
-        return $user?->isOwner()
+        return ($user?->isClient() || $user?->isConcierge())
             ? ['required', 'string', 'min:8', 'confirmed']
             : ['required', 'string', Password::default(), 'confirmed'];
     }

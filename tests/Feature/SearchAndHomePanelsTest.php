@@ -1,42 +1,41 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Apartment;
-use App\Models\Building;
 use App\Models\Expense;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
 use Livewire\Livewire;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create(['name' => 'Georges']);
-    $this->sahat = Building::factory()->create(['name' => 'Sahat Residence', 'address' => 'Sioufi Street']);
-    $this->marina = Building::factory()->create(['name' => 'Marina Tower', 'address' => 'Jnah']);
+    $this->sahat = Property::factory()->create(['name' => 'Sahat Residence', 'location' => 'Sioufi Street']);
+    $this->marina = Property::factory()->create(['name' => 'Marina Tower', 'location' => 'Jnah']);
 
     // Nadine is settled and active, Karim owes in two apartments, Rami is invited and has no apartment.
-    $this->nadine = User::factory()->owner()->create(['name' => 'Nadine Khoury', 'phone' => '03111222', 'locale' => 'en']);
-    $this->karim = User::factory()->owner()->create(['name' => 'Karim Fares', 'phone' => '70333444', 'locale' => 'en']);
-    $this->rami = User::factory()->owner()->create(['name' => 'Rami Haddad', 'phone' => '71555666']);
+    $this->nadine = User::factory()->client()->create(['name' => 'Nadine Khoury', 'phone' => '03111222', 'locale' => 'en']);
+    $this->karim = User::factory()->client()->create(['name' => 'Karim Fares', 'phone' => '70333444', 'locale' => 'en']);
+    $this->rami = User::factory()->client()->create(['name' => 'Rami Haddad', 'phone' => '71555666']);
     $this->rami->forceFill(['password_set_at' => null])->save();
     $this->nadine->forceFill(['password_set_at' => now()])->save();
     $this->karim->forceFill(['password_set_at' => now()])->save();
 
-    $this->nadineApt = Apartment::create(['building_id' => $this->sahat->id, 'owner_id' => $this->nadine->id, 'number' => '1B', 'area' => 100]);
-    $this->karimApt = Apartment::create(['building_id' => $this->sahat->id, 'owner_id' => $this->karim->id, 'number' => '3A', 'area' => 100]);
-    $this->karimOther = Apartment::create(['building_id' => $this->marina->id, 'owner_id' => $this->karim->id, 'number' => '4B', 'area' => 100]);
+    $this->nadineApt = Property::create(['type' => 'apartment', 'building_id' => $this->sahat->id, 'owner_id' => $this->nadine->id, 'name' => '1B', 'area' => 100]);
+    $this->karimApt = Property::create(['type' => 'apartment', 'building_id' => $this->sahat->id, 'owner_id' => $this->karim->id, 'name' => '3A', 'area' => 100]);
+    $this->karimOther = Property::create(['type' => 'apartment', 'building_id' => $this->marina->id, 'owner_id' => $this->karim->id, 'name' => '4B', 'area' => 100]);
 
     $this->actingAs($this->admin);
 });
 
 /** Split $cents across a building's apartments. */
-function chargeBuilding(Building $building, int $cents): void
+function chargeBuilding(Property $building, int $cents): void
 {
-    Expense::create(['building_id' => $building->id, 'title' => 'Diesel', 'amount_cents' => $cents, 'expense_date' => '2026-12-01'])->recalculateCharges();
+    Expense::create(['property_id' => $building->id, 'title' => 'Diesel', 'amount_cents' => $cents, 'expense_date' => '2026-12-01'])->recalculateCharges();
 }
 
-function pay(Apartment $apartment, int $cents, string $date = '2026-12-02'): Payment
+function pay(Property $apartment, int $cents, string $date = '2026-12-02'): Payment
 {
-    return Payment::create(['apartment_id' => $apartment->id, 'amount_cents' => $cents, 'payment_date' => $date, 'method' => 'cash']);
+    return Payment::create(['property_id' => $apartment->id, 'amount_cents' => $cents, 'payment_date' => $date, 'method' => 'cash']);
 }
 
 describe('global search', function () {
@@ -44,19 +43,28 @@ describe('global search', function () {
         ->mapWithKeys(fn (array $group) => [$group['key'] => array_column($group['rows'], 'url')])
         ->all();
 
-    test('groups owners, buildings and apartments', function () use ($found) {
+    test('groups clients, properties and units', function () use ($found) {
         expect($found('sahat'))->toBe([
-            'owners' => [route('admin.owners.edit', $this->karim), route('admin.owners.edit', $this->nadine)],
-            'buildings' => [route('admin.buildings.show', $this->sahat)],
-            'apartments' => [route('admin.apartments.show', $this->nadineApt), route('admin.apartments.show', $this->karimApt)],
+            'clients' => [route('admin.clients.show', $this->karim), route('admin.clients.show', $this->nadine)],
+            'properties' => [route('admin.buildings.show', $this->sahat)],
+            'units' => [route('admin.properties.show', $this->nadineApt), route('admin.properties.show', $this->karimApt)],
+        ]);
+    });
+
+    test('finds a standalone property by name, under properties', function () use ($found) {
+        $villa = Property::factory()->standalone($this->nadine)->create(['name' => 'Villa Faqra', 'region' => 'keserwan']);
+
+        expect($found('faqra'))->toBe([
+            'clients' => [route('admin.clients.show', $this->nadine)],
+            'properties' => [route('admin.properties.show', $villa)],
         ]);
     });
 
     test('matches every word, a phone number, an address and Arabic digits', function () use ($found) {
-        expect($found('marina 4b')['apartments'])->toBe([route('admin.apartments.show', $this->karimOther)])
-            ->and($found('03 111')['owners'])->toBe([route('admin.owners.edit', $this->nadine)])
-            ->and($found('sioufi'))->toBe(['buildings' => [route('admin.buildings.show', $this->sahat)]])
-            ->and($found('٤B')['apartments'])->toBe([route('admin.apartments.show', $this->karimOther)]);
+        expect($found('marina 4b')['units'])->toBe([route('admin.properties.show', $this->karimOther)])
+            ->and($found('03 111')['clients'])->toBe([route('admin.clients.show', $this->nadine)])
+            ->and($found('sioufi'))->toBe(['properties' => [route('admin.buildings.show', $this->sahat)]])
+            ->and($found('٤B')['units'])->toBe([route('admin.properties.show', $this->karimOther)]);
     });
 
     test('shows nothing until something is typed, and says when nothing matches', function () {
@@ -70,7 +78,7 @@ describe('global search', function () {
 
     test('lists at most five per group and says there are more', function () {
         foreach (range(1, 7) as $n) {
-            Building::factory()->create(['name' => "Cedar {$n}"]);
+            Property::factory()->create(['name' => "Cedar {$n}"]);
         }
 
         $component = Livewire::test('global-search')->set('query', 'cedar')->assertSee('More matches.');
@@ -79,11 +87,11 @@ describe('global search', function () {
     });
 
     test('is on the admin home and the other admin pages, never for owners', function () {
-        foreach ([route('admin.home'), route('admin.buildings.show', $this->sahat), route('admin.apartments.show', $this->nadineApt)] as $url) {
+        foreach ([route('admin.home'), route('admin.buildings.show', $this->sahat), route('admin.properties.show', $this->nadineApt)] as $url) {
             expect(substr_count($this->get($url)->assertOk()->getContent(), 'data-test="global-search"'))->toBe(1);
         }
 
-        $this->actingAs($this->nadine)->get(route('owner.home'))->assertOk()->assertDontSee('data-test="global-search"', false);
+        $this->actingAs($this->nadine)->get(route('client.home'))->assertOk()->assertDontSee('data-test="global-search"', false);
         Livewire::test('global-search')->assertForbidden();
     });
 });
@@ -103,9 +111,9 @@ describe('admin home panels', function () {
 
     test('recent announcements are the last three, a personal one with its owner', function () {
         foreach (['Oldest', 'Lift', 'Water'] as $i => $title) {
-            Announcement::create(['building_id' => $this->sahat->id, 'title' => $title, 'body' => 'x', 'announcement_date' => '2026-12-0'.($i + 1)]);
+            Announcement::create(['property_id' => $this->sahat->id, 'title' => $title, 'body' => 'x', 'announcement_date' => '2026-12-0'.($i + 1)]);
         }
-        Announcement::create(['owner_id' => $this->karim->id, 'title' => 'Your keys', 'body' => 'x', 'announcement_date' => '2026-12-09']);
+        Announcement::create(['client_id' => $this->karim->id, 'title' => 'Your keys', 'body' => 'x', 'announcement_date' => '2026-12-09']);
 
         Livewire::test('pages::admin.home')
             ->assertSeeInOrder(['Recent announcements', 'Your keys', 'Only for Karim Fares', 'Water', 'Sahat Residence', 'Lift'])
@@ -123,7 +131,7 @@ describe('owners filters', function () {
     $names = fn ($component) => $component->instance()->owners->pluck('name')->all();
 
     test('All, Owing, Settled and Invited', function (string $filter, array $expected) use ($names) {
-        expect($names(Livewire::test('pages::admin.owners')->call('show', $filter)))->toBe($expected);
+        expect($names(Livewire::test('pages::admin.clients')->call('show', $filter)))->toBe($expected);
     })->with([
         'all' => ['all', ['Karim Fares', 'Nadine Khoury', 'Rami Haddad']],
         'owing' => ['owing', ['Karim Fares']],
@@ -132,22 +140,22 @@ describe('owners filters', function () {
     ]);
 
     test('the filter combines with the search and is read from the address', function () use ($names) {
-        expect($names(Livewire::test('pages::admin.owners')->call('show', 'settled')->set('search', 'rami')))->toBe(['Rami Haddad']);
+        expect($names(Livewire::test('pages::admin.clients')->call('show', 'settled')->set('search', 'rami')))->toBe(['Rami Haddad']);
 
-        $this->get(route('admin.owners.index', ['filter' => 'owing']))->assertOk()
+        $this->get(route('admin.clients.index', ['filter' => 'owing']))->assertOk()
             ->assertSee('Karim Fares')->assertDontSee('Nadine Khoury');
 
-        $this->get(route('admin.owners.index', ['filter' => 'owing', 'q' => 'nadine']))->assertOk()
+        $this->get(route('admin.clients.index', ['filter' => 'owing', 'q' => 'nadine']))->assertOk()
             ->assertSee('data-test="no-results"', false);
 
-        Livewire::withQueryParams(['filter' => 'nonsense'])->test('pages::admin.owners')->assertSet('filter', 'all');
+        Livewire::withQueryParams(['filter' => 'nonsense'])->test('pages::admin.clients')->assertSet('filter', 'all');
     });
 
     test('an empty filter says so, and the filters stay on the page', function () {
         $this->rami->forceFill(['password_set_at' => now()])->save();
 
-        Livewire::test('pages::admin.owners')->call('show', 'invited')
-            ->assertSee('No owners in this list.')
+        Livewire::test('pages::admin.clients')->call('show', 'invited')
+            ->assertSee('No clients in this list.')
             ->assertSee('data-test="filter-all"', false);
     });
 });
@@ -166,7 +174,7 @@ describe('owners table WhatsApp action', function () {
     test('a reminder when owing, otherwise a plain chat link', function () use ($links, $message) {
         chargeBuilding($this->marina, 3000);
 
-        $found = $links($this->get(route('admin.owners.index'))->assertOk()->getContent());
+        $found = $links($this->get(route('admin.clients.index'))->assertOk()->getContent());
 
         expect($found['96170333444'][0])->toBe('reminder')
             ->and($message($found['96170333444'][1]))->toContain('Apartment: 4B')->toContain('Remaining balance: $30.00')
@@ -177,7 +185,7 @@ describe('owners table WhatsApp action', function () {
         chargeBuilding($this->sahat, 10000);
         chargeBuilding($this->marina, 3000);
 
-        $found = $links($this->get(route('admin.owners.index'))->assertOk()->getContent());
+        $found = $links($this->get(route('admin.clients.index'))->assertOk()->getContent());
 
         expect($message($found['96170333444'][1]))
             ->toContain("Building: Sahat Residence\nApartment: 3A\nRemaining balance: \$50.00")

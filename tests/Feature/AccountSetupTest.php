@@ -38,12 +38,12 @@ function loginAs(string $login, string $password): void
 }
 
 test('the owner page offers "Send invite on WhatsApp" with the setup link, in the owner\'s language', function () {
-    $owner = User::factory()->owner()->invited()->create(['name' => 'Rami Haddad', 'phone' => '03123456', 'locale' => null]);
+    $owner = User::factory()->client()->invited()->create(['name' => 'Rami Haddad', 'phone' => '03123456', 'locale' => null]);
     $link = AccountSetup::newLink($owner);
     session()->flash('setup_link.'.$owner->id, $link);
 
     $this->actingAs($this->admin);
-    $component = Livewire::test('pages::admin.owner-form', ['owner' => $owner])
+    $component = Livewire::test('pages::admin.client', ['client' => $owner])
         ->assertSee('Send invite on WhatsApp')
         ->assertSee('Invited');
 
@@ -53,12 +53,12 @@ test('the owner page offers "Send invite on WhatsApp" with the setup link, in th
         ->toContain('مرحبًا Rami'); // no saved language: Arabic
 
     $owner->update(['locale' => 'en']);
-    $wa = Livewire::test('pages::admin.owner-form', ['owner' => $owner])->call('sendSetupLink')->get('inviteUrl');
+    $wa = Livewire::test('pages::admin.client', ['client' => $owner])->call('sendSetupLink')->get('inviteUrl');
     expect(rawurldecode($wa))->toContain('Hello Rami')->toContain('valid for 7 days');
 });
 
 test('setup link: create your password, logged in, then the link is used up', function () {
-    $owner = User::factory()->owner()->invited()->create(['phone' => '03123456']);
+    $owner = User::factory()->client()->invited()->create(['phone' => '03123456']);
     $link = AccountSetup::newLink($owner);
 
     $this->get($link)->assertOk()->assertSee('Create your password')->assertSee('At least 8 characters.');
@@ -85,7 +85,7 @@ test('setup link: create your password, logged in, then the link is used up', fu
 });
 
 test('setup link expires after 7 days', function () {
-    $owner = User::factory()->owner()->invited()->create();
+    $owner = User::factory()->client()->invited()->create();
     $link = AccountSetup::newLink($owner);
 
     $this->travel(7)->days();
@@ -101,8 +101,8 @@ test('setup link expires after 7 days', function () {
 });
 
 test('a tampered setup link is refused', function () {
-    $owner = User::factory()->owner()->invited()->create();
-    $other = User::factory()->owner()->invited()->create();
+    $owner = User::factory()->client()->invited()->create();
+    $other = User::factory()->client()->invited()->create();
     $link = AccountSetup::newLink($owner);
     [$path, $query] = setupParts($link);
 
@@ -118,7 +118,7 @@ test('a tampered setup link is refused', function () {
 });
 
 test('a new setup link kills older links, the old password and the user\'s sessions', function () {
-    $owner = User::factory()->owner()->create(['phone' => '03123456']);
+    $owner = User::factory()->client()->create(['phone' => '03123456']);
     $oldLink = AccountSetup::newLink($owner);
     // Active with their own password, an older link still pending.
     $owner->forceFill(['password' => 'old-password', 'password_set_at' => now()])->save();
@@ -131,7 +131,7 @@ test('a new setup link kills older links, the old password and the user\'s sessi
     DB::table('sessions')->insert(['id' => 'other-device', 'user_id' => $owner->id, 'payload' => '', 'last_activity' => time()]);
 
     $this->actingAs($this->admin);
-    Livewire::test('pages::admin.owner-form', ['owner' => $owner])
+    Livewire::test('pages::admin.client', ['client' => $owner])
         ->call('sendSetupLink')
         ->assertSee('Send invite on WhatsApp');
 
@@ -151,7 +151,7 @@ test('a new setup link kills older links, the old password and the user\'s sessi
 });
 
 test('only the newest link works after several are sent', function () {
-    $owner = User::factory()->owner()->invited()->create();
+    $owner = User::factory()->client()->invited()->create();
     $first = AccountSetup::newLink($owner);
     $second = AccountSetup::newLink($owner->fresh());
 
@@ -160,18 +160,18 @@ test('only the newest link works after several are sent', function () {
 });
 
 test('temporary password: shown once, then the user must create their own before anything else', function () {
-    $owner = User::factory()->owner()->create(['phone' => '03123456']);
+    $owner = User::factory()->client()->create(['phone' => '03123456']);
     $link = AccountSetup::newLink($owner);
 
     $this->actingAs($this->admin);
-    $temporary = Livewire::test('pages::admin.owner-form', ['owner' => $owner])
+    $temporary = Livewire::test('pages::admin.client', ['client' => $owner])
         ->call('createTemporaryPassword')
         ->assertSee('Temporary password')
         ->get('temporaryPassword');
     expect($temporary)->toMatch('/^[a-z2-9]{10}$/');
 
     // Shown once: a fresh page does not show it again; the setup link stopped working.
-    Livewire::test('pages::admin.owner-form', ['owner' => $owner])->assertDontSee($temporary);
+    Livewire::test('pages::admin.client', ['client' => $owner])->assertDontSee($temporary);
     Auth::logout();
     $this->get($link)->assertSee('This link no longer works');
 
@@ -205,7 +205,7 @@ test('an admin with a temporary password is blocked from admin pages until done'
     $temporary = AccountSetup::temporaryPassword($other);
 
     $this->post(route('login.store'), ['login' => 'second', 'password' => $temporary])->assertRedirect(route('password.create'));
-    foreach (['/admin', '/admin/owners', '/settings/admins', '/settings/admins/create'] as $uri) {
+    foreach (['/admin', '/admin/clients', '/settings/admins', '/settings/admins/create'] as $uri) {
         $this->get($uri)->assertRedirect(route('password.create'));
     }
 
@@ -216,7 +216,7 @@ test('an admin with a temporary password is blocked from admin pages until done'
 test('admins page lists admins with Invited / Active / Deactivated, and an admin adds another with the invite flow', function () {
     User::factory()->admin()->invited()->create(['name' => 'Waiting Admin']);
     User::factory()->admin()->deactivated()->create(['name' => 'Old Admin']);
-    User::factory()->owner()->create(['name' => 'Some Owner']);
+    User::factory()->client()->create(['name' => 'Some Owner']);
 
     $this->actingAs($this->admin);
     $this->get(route('admin.admins.index'))->assertOk()
@@ -235,7 +235,7 @@ test('admins page lists admins with Invited / Active / Deactivated, and an admin
     $new = User::firstWhere('phone', '70123456');
     expect($new->role)->toBe(Role::Admin)
         ->and($new->accountStatus())->toBe('invited')
-        ->and($new->username)->toBe('owner70123456');
+        ->and($new->username)->toBe('client70123456');
 
     Livewire::test('pages::settings.admin-form', ['admin' => $new])
         ->assertSet('inviteUrl', fn ($url) => str_starts_with($url, 'https://wa.me/96170123456?text='))
@@ -249,11 +249,11 @@ test('admins page lists admins with Invited / Active / Deactivated, and an admin
 });
 
 test('the owners list shows Invited / Active', function () {
-    User::factory()->owner()->invited()->create(['name' => 'Invited Owner']);
-    User::factory()->owner()->create(['name' => 'Active Owner']);
+    User::factory()->client()->invited()->create(['name' => 'Invited Owner']);
+    User::factory()->client()->create(['name' => 'Active Owner']);
 
     $this->actingAs($this->admin);
-    $this->get(route('admin.owners.index'))->assertOk()
+    $this->get(route('admin.clients.index'))->assertOk()
         ->assertSeeInOrder(['Active Owner', 'Active', 'Invited Owner', 'Invited']);
 });
 
@@ -313,12 +313,12 @@ test('the last active admin cannot be deactivated', function () {
 });
 
 test('admin pages: an owner id is 404, an admin id on the owner page is 404', function () {
-    $owner = User::factory()->owner()->create();
+    $owner = User::factory()->client()->create();
     $other = User::factory()->admin()->create();
 
     $this->actingAs($this->admin);
     $this->get(route('admin.admins.edit', $owner))->assertNotFound();
-    $this->get(route('admin.owners.edit', $other))->assertNotFound();
+    $this->get(route('admin.clients.edit', $other))->assertNotFound();
 });
 
 test('your own admin page has no setup link or temporary password', function () {
@@ -331,17 +331,17 @@ test('your own admin page has no setup link or temporary password', function () 
 });
 
 test('owners cannot reach any of it', function () {
-    $owner = User::factory()->owner()->create();
-    $other = User::factory()->owner()->create();
+    $owner = User::factory()->client()->create();
+    $other = User::factory()->client()->create();
 
     $this->actingAs($owner);
     $this->get(route('admin.admins.index'))->assertForbidden();
     $this->get(route('admin.admins.create'))->assertForbidden();
     $this->get(route('admin.admins.edit', $this->admin))->assertForbidden();
-    $this->get(route('admin.owners.edit', $other))->assertForbidden();
+    $this->get(route('admin.clients.edit', $other))->assertForbidden();
     $this->get(route('profile.edit'))->assertOk()->assertDontSee(route('admin.admins.index'));
 
-    Livewire::test('pages::admin.owner-form', ['owner' => $other])->assertForbidden();
+    Livewire::test('pages::admin.client', ['client' => $other])->assertForbidden();
     Livewire::test('pages::settings.admin-form', ['admin' => $this->admin])->assertForbidden();
     Livewire::test('pages::settings.admin-form')
         ->set('name', 'Sneaky')->set('phone', '71999888')

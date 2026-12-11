@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 class OpenNotificationController extends Controller
 {
     /**
-     * Open one of the owner's own notifications (from the list or a phone notification):
+     * Open one of the client's own notifications (from the list or a phone notification):
      * mark it read, then go to the announcement, expense share or apartment it is about.
      */
     public function __invoke(Request $request, string $notification): RedirectResponse
@@ -21,7 +21,7 @@ class OpenNotificationController extends Controller
 
         // Only paths inside the app: "/my/...", never "//host" or "/\host" (browsers read both as another site).
         if (! is_string($url) || preg_match('#^/(?![/\\\\])#', $url) !== 1) {
-            $url = route('owner.notifications.index', [], false);
+            $url = route('client.notifications.index', [], false);
         }
 
         return redirect()->to($url);

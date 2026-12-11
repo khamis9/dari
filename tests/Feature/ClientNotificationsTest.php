@@ -1,13 +1,12 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Apartment;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\Expense;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
-use App\Notifications\OwnerNotification;
+use App\Notifications\ClientNotification;
 use App\Support\Locales;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -20,23 +19,23 @@ beforeEach(function () {
     config(['webpush.vapid.public_key' => null, 'webpush.vapid.private_key' => null]);
 
     $this->admin = User::factory()->admin()->create();
-    $this->en = User::factory()->owner()->create(['locale' => 'en']);
-    $this->ar = User::factory()->owner()->create(['locale' => 'ar']);
-    $this->elsewhere = User::factory()->owner()->create(['locale' => 'en']);
+    $this->en = User::factory()->client()->create(['locale' => 'en']);
+    $this->ar = User::factory()->client()->create(['locale' => 'ar']);
+    $this->elsewhere = User::factory()->client()->create(['locale' => 'en']);
 
     // Cedar: two owners and an apartment without one. Olive: another owner only.
-    $this->cedar = Building::factory()->create(['name' => 'Cedar Tower']);
-    $this->olive = Building::factory()->create(['name' => 'Olive Court']);
+    $this->cedar = Property::factory()->create(['name' => 'Cedar Tower']);
+    $this->olive = Property::factory()->create(['name' => 'Olive Court']);
 
-    $this->aptEn = Apartment::create(['building_id' => $this->cedar->id, 'number' => 'A1', 'area' => 100, 'owner_id' => $this->en->id]);
-    $this->aptAr = Apartment::create(['building_id' => $this->cedar->id, 'number' => 'A2', 'area' => 300, 'owner_id' => $this->ar->id]);
-    Apartment::create(['building_id' => $this->cedar->id, 'number' => 'A3', 'area' => 100]);
-    Apartment::create(['building_id' => $this->olive->id, 'number' => 'B1', 'area' => 120, 'owner_id' => $this->elsewhere->id]);
+    $this->aptEn = Property::create(['type' => 'apartment', 'building_id' => $this->cedar->id, 'name' => 'A1', 'area' => 100, 'owner_id' => $this->en->id]);
+    $this->aptAr = Property::create(['type' => 'apartment', 'building_id' => $this->cedar->id, 'name' => 'A2', 'area' => 300, 'owner_id' => $this->ar->id]);
+    Property::create(['type' => 'apartment', 'building_id' => $this->cedar->id, 'name' => 'A3', 'area' => 100]);
+    Property::create(['type' => 'apartment', 'building_id' => $this->olive->id, 'name' => 'B1', 'area' => 120, 'owner_id' => $this->elsewhere->id]);
 
     $this->actingAs($this->admin);
 });
 
-function createAnnouncement(Building $building, string $title = 'Water cut'): Announcement
+function createAnnouncement(Property $building, string $title = 'Water cut'): Announcement
 {
     Livewire::test('pages::admin.announcement-form', ['building' => $building])
         ->set('title', $title)
@@ -47,9 +46,9 @@ function createAnnouncement(Building $building, string $title = 'Water cut'): An
     return Announcement::latest('id')->firstOrFail();
 }
 
-function createExpense(Building $building, string $amount = '500', string $title = 'Diesel'): Expense
+function createExpense(Property $building, string $amount = '500', string $title = 'Diesel'): Expense
 {
-    Livewire::test('pages::admin.expense-form', ['building' => $building])
+    Livewire::test('pages::admin.expense-form', ['property' => $building])
         ->set('title', $title)
         ->set('amount', $amount)
         ->call('save')
@@ -61,7 +60,7 @@ function createExpense(Building $building, string $amount = '500', string $title
 function notificationTexts(User $user): array
 {
     // What the owner's list shows, in their saved language.
-    return Locales::with($user->preferredLocale(), fn () => $user->notifications()->get()->map(fn ($n) => OwnerNotification::textFor($n))->all());
+    return Locales::with($user->preferredLocale(), fn () => $user->notifications()->get()->map(fn ($n) => ClientNotification::textFor($n))->all());
 }
 
 test('a new announcement notifies the owners of that building only', function () {
@@ -77,7 +76,7 @@ test('a new announcement notifies the owners of that building only', function ()
 });
 
 test('an owner with several apartments in the building gets one announcement notification', function () {
-    Apartment::create(['building_id' => $this->cedar->id, 'number' => 'A4', 'area' => 90, 'owner_id' => $this->en->id]);
+    Property::create(['type' => 'apartment', 'building_id' => $this->cedar->id, 'name' => 'A4', 'area' => 90, 'owner_id' => $this->en->id]);
     Notification::fake();
 
     createAnnouncement($this->cedar);
@@ -86,7 +85,7 @@ test('an owner with several apartments in the building gets one announcement not
 });
 
 test('editing an announcement notifies nobody', function () {
-    $announcement = Announcement::create(['building_id' => $this->cedar->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-12-08']);
+    $announcement = Announcement::create(['property_id' => $this->cedar->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-12-08']);
     Notification::fake();
 
     Livewire::test('pages::admin.announcement-form', ['announcement' => $announcement])
@@ -105,7 +104,7 @@ test('the announcement notification text is its title and opens it', function ()
     expect($notification->data)->toMatchArray([
         'kind' => 'announcement',
         'params' => ['title' => 'Elevator repair'],
-        'url' => route('owner.announcements.show', $announcement, false),
+        'url' => route('client.announcements.show', $announcement, false),
         'building' => 'Cedar Tower',
     ]);
 });
@@ -117,20 +116,20 @@ test('a new expense notifies each owner charged, with their share and apartment'
     $expense = createExpense($this->cedar);
 
     Notification::assertSentToTimes($this->en, NewExpense::class, 1);
-    Notification::assertSentTo($this->en, fn (NewExpense $n) => $n->expense->is($expense) && $n->apartment->is($this->aptEn) && $n->shareCents === 10000);
-    Notification::assertSentTo($this->ar, fn (NewExpense $n) => $n->apartment->is($this->aptAr) && $n->shareCents === 30000);
+    Notification::assertSentTo($this->en, fn (NewExpense $n) => $n->expense->is($expense) && $n->property->is($this->aptEn) && $n->shareCents === 10000);
+    Notification::assertSentTo($this->ar, fn (NewExpense $n) => $n->property->is($this->aptAr) && $n->shareCents === 30000);
     Notification::assertNotSentTo([$this->elsewhere, $this->admin], NewExpense::class);
     Notification::assertCount(2);
 });
 
 test('an owner with two charged apartments gets one notification per apartment', function () {
-    $second = Apartment::create(['building_id' => $this->cedar->id, 'number' => 'A4', 'area' => 100, 'owner_id' => $this->en->id]);
+    $second = Property::create(['type' => 'apartment', 'building_id' => $this->cedar->id, 'name' => 'A4', 'area' => 100, 'owner_id' => $this->en->id]);
     Notification::fake();
 
     createExpense($this->cedar, '600');
 
     Notification::assertSentToTimes($this->en, NewExpense::class, 2);
-    Notification::assertSentTo($this->en, fn (NewExpense $n) => $n->apartment->is($second) && $n->shareCents === 10000);
+    Notification::assertSentTo($this->en, fn (NewExpense $n) => $n->property->is($second) && $n->shareCents === 10000);
 });
 
 test('editing or deleting an expense notifies nobody', function () {
@@ -150,8 +149,8 @@ test('editing or deleting an expense notifies nobody', function () {
 });
 
 test('notification texts are in each owner\'s saved language, Arabic by default', function () {
-    $noLocale = User::factory()->owner()->create(['locale' => null]);
-    Apartment::create(['building_id' => $this->cedar->id, 'number' => 'A5', 'area' => 500, 'owner_id' => $noLocale->id]);
+    $noLocale = User::factory()->client()->create(['locale' => null]);
+    Property::create(['type' => 'apartment', 'building_id' => $this->cedar->id, 'name' => 'A5', 'area' => 500, 'owner_id' => $noLocale->id]);
 
     // $1,000 over 100 / 300 / 100 / 500 m².
     createExpense($this->cedar, '1000');
@@ -168,7 +167,7 @@ test('the expense notification opens the owner\'s share of it', function () {
 
     expect($this->en->notifications()->sole()->data)->toMatchArray([
         'kind' => 'expense',
-        'url' => route('owner.expenses.show', [$this->aptEn, $expense], false),
+        'url' => route('client.expenses.show', [$this->aptEn, $expense], false),
         'building' => 'Cedar Tower',
     ]);
 });
@@ -186,31 +185,31 @@ test('owners see the unread count on Notifications (sidebar and tab bar); the ad
     createAnnouncement($this->cedar, 'First');
     createAnnouncement($this->cedar, 'Second');
 
-    $this->actingAs($this->en)->get(route('owner.home'))
+    $this->actingAs($this->en)->get(route('client.home'))
         ->assertOk()
-        ->assertSee(route('owner.notifications.index'))
+        ->assertSee(route('client.notifications.index'))
         ->assertSee('2 unread notifications')
         ->assertSeeInOrder(['data-test="unread-count"', '>2</span>'], false);
 
     $this->actingAs($this->admin)->get(route('admin.home'))
         ->assertOk()
         ->assertDontSee('data-test="unread-count"', false)
-        ->assertDontSee(route('owner.notifications.index'));
+        ->assertDontSee(route('client.notifications.index'));
 });
 
 test('owners get a bottom tab bar on top-level pages only, with the unread badge on Notifications', function () {
     createAnnouncement($this->cedar, 'First');
 
-    foreach (['owner.home', 'owner.notifications.index', 'profile.edit'] as $route) {
+    foreach (['client.home', 'client.notifications.index', 'profile.edit'] as $route) {
         $this->actingAs($this->en)->get(route($route))
             ->assertOk()
             ->assertSee('data-test="tab-bar"', false)
-            ->assertSee(route('owner.notifications.index'))
+            ->assertSee(route('client.notifications.index'))
             ->assertSee('1 unread notification');
     }
 
-    $apartment = $this->en->apartments()->first();
-    $this->actingAs($this->en)->get(route('owner.apartments.show', $apartment))
+    $apartment = $this->en->properties()->first();
+    $this->actingAs($this->en)->get(route('client.properties.show', $apartment))
         ->assertOk()
         ->assertDontSee('data-test="tab-bar"', false);
 });
@@ -219,8 +218,8 @@ test('Notifications has no badge when everything is read', function () {
     createAnnouncement($this->cedar);
     $this->en->unreadNotifications->markAsRead();
 
-    $this->actingAs($this->en)->get(route('owner.home'))
-        ->assertSee(route('owner.notifications.index'))
+    $this->actingAs($this->en)->get(route('client.home'))
+        ->assertSee(route('client.notifications.index'))
         ->assertDontSee('data-test="unread-count"', false);
 });
 
@@ -232,7 +231,7 @@ test('the notifications page lists the owner\'s own notifications, newest first,
     createAnnouncement($this->cedar, 'Newer notice');
     $this->en->notifications()->where('data->params->title', 'Older notice')->update(['read_at' => now()]);
 
-    $this->actingAs($this->en)->get(route('owner.notifications.index'))
+    $this->actingAs($this->en)->get(route('client.notifications.index'))
         ->assertOk()
         ->assertSeeInOrder(['Newer notice', 'Older notice'])
         ->assertSeeInOrder(['data-unread="true"', 'Newer notice', 'data-unread="false"', 'Older notice'], false)
@@ -244,8 +243,8 @@ test('opening a notification marks it read and goes to its page', function () {
     $announcement = createAnnouncement($this->cedar);
     $notification = $this->en->notifications()->sole();
 
-    $this->actingAs($this->en)->get(route('owner.notifications.open', $notification->id))
-        ->assertRedirect(route('owner.announcements.show', $announcement, false));
+    $this->actingAs($this->en)->get(route('client.notifications.open', $notification->id))
+        ->assertRedirect(route('client.announcements.show', $announcement, false));
 
     expect($notification->fresh()->read_at)->not->toBeNull()
         ->and($this->ar->unreadNotifications()->count())->toBe(1);
@@ -257,7 +256,7 @@ test('mark all as read clears the owner\'s unread notifications only', function 
 
     $this->actingAs($this->en);
 
-    Livewire::test('pages::owner.notifications')
+    Livewire::test('pages::client.notifications')
         ->assertSee('Mark all as read')
         ->call('markAllAsRead')
         ->assertDontSee('Mark all as read');
@@ -270,27 +269,27 @@ test('an owner cannot open, read or mark another owner\'s notifications', functi
     createAnnouncement($this->cedar, 'For the Arabic owner');
     $theirs = $this->ar->notifications()->sole();
 
-    $this->actingAs($this->en)->get(route('owner.notifications.open', $theirs->id))->assertNotFound();
+    $this->actingAs($this->en)->get(route('client.notifications.open', $theirs->id))->assertNotFound();
     expect($theirs->fresh()->read_at)->toBeNull();
 
     // The other owner's list is not visible, and "mark all" never reaches it.
     $this->en->notifications()->delete();
-    $this->actingAs($this->en)->get(route('owner.notifications.index'))
+    $this->actingAs($this->en)->get(route('client.notifications.index'))
         ->assertSee('No notifications yet.')
         ->assertDontSee('For the Arabic owner');
 
-    Livewire::test('pages::owner.notifications')->call('markAllAsRead');
+    Livewire::test('pages::client.notifications')->call('markAllAsRead');
     expect($theirs->fresh()->read_at)->toBeNull();
 });
 
 test('the admin has no notifications pages', function () {
-    $this->get(route('owner.notifications.index'))->assertForbidden();
-    $this->post(route('owner.push-subscriptions.store'))->assertForbidden();
+    $this->get(route('client.notifications.index'))->assertForbidden();
+    $this->post(route('client.push-subscriptions.store'))->assertForbidden();
 });
 
 test('the notifications page is in Arabic for Arabic owners', function () {
     createAnnouncement($this->cedar);
 
-    $this->actingAs($this->ar)->get(route('owner.notifications.index'))
+    $this->actingAs($this->ar)->get(route('client.notifications.index'))
         ->assertSee(['الإشعارات', 'تحديد الكل كمقروء', 'إعلان']);
 });

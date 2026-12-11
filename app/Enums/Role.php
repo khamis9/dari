@@ -5,7 +5,9 @@ namespace App\Enums;
 enum Role: string
 {
     case Admin = 'admin';
-    case Owner = 'owner';
+    case Client = 'client';
+    /** A building contact who is not a client: sees the building's announcements, never any money. */
+    case Concierge = 'concierge';
 
     /**
      * Where this role lands after login.
@@ -14,7 +16,8 @@ enum Role: string
     {
         return match ($this) {
             self::Admin => '/admin',
-            self::Owner => '/my',
+            self::Client => '/my',
+            self::Concierge => '/building',
         };
     }
 }

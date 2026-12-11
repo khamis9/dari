@@ -1,13 +1,13 @@
 {{--
-    Owner home: offer phone notifications (resources/js/push.js decides what shows).
+    Client home: offer phone notifications (resources/js/push.js decides what shows).
     - "Turn on notifications": permission is asked only on tap; hidden once subscribed, or if notifications were blocked.
     - iPhone/iPad Safari, not installed: push only works from the Home Screen, so it explains how to add it first.
     Nothing shows without VAPID keys or on browsers without push.
 --}}
-@if (\App\Notifications\OwnerNotification::pushIsConfigured())
+@if (\App\Notifications\ClientNotification::pushIsConfigured())
     <div x-data="pushPrompt(@js([
             'key' => config('webpush.vapid.public_key'),
-            'url' => route('owner.push-subscriptions.store'),
+            'url' => route('client.push-subscriptions.store'),
             'csrf' => csrf_token(),
          ]))"
          x-show="state !== 'hidden'" x-cloak data-test="push-prompt"

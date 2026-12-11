@@ -1,5 +1,5 @@
 {{--
-    Desktop history of an apartment (admin and owner apartment pages): charges and payments in one table,
+    Desktop history of a property (admin and client property pages): charges and payments in one table,
     newest first, with the balance after each one. Search, a Charges / Payments filter, and sorting.
     $rows: the page's history rows (date, title, notes?, cents: + charge / − payment, href?, after).
 --}}

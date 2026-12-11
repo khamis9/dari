@@ -1,6 +1,6 @@
 {{--
     Phone header (below lg): logo and app name on the start side; theme, language and avatar on the end side.
-    Owners' notifications are in the bottom tab bar; from lg up the sidebar (x-sidebar) replaces this header.
+    Clients' notifications are in the bottom tab bar; from lg up the sidebar (x-sidebar) replaces this header.
     Sticky glass: the page scrolls under it (DESIGN.md "Glass").
 --}}
 @php($user = auth()->user())

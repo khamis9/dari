@@ -1,10 +1,9 @@
 <?php
 
-use App\Models\Apartment;
-use App\Models\Building;
 use App\Models\Charge;
 use App\Models\Expense;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\BalanceReminder;
 use Illuminate\Console\Scheduling\Event;
@@ -82,13 +81,13 @@ test('the queue worker runs every minute and stops when the queue is empty', fun
 });
 
 /** An apartment of $owner charged $charged cents, of which $paid were paid. */
-function apartmentWithBalance(Building $building, Expense $expense, ?User $owner, string $number, int $charged, int $paid = 0): Apartment
+function apartmentWithBalance(Property $building, Expense $expense, ?User $owner, string $number, int $charged, int $paid = 0): Property
 {
-    $apartment = Apartment::create(['building_id' => $building->id, 'number' => $number, 'area' => 100, 'owner_id' => $owner?->id]);
-    Charge::create(['expense_id' => $expense->id, 'apartment_id' => $apartment->id, 'amount_cents' => $charged]);
+    $apartment = Property::create(['type' => 'apartment', 'building_id' => $building->id, 'name' => $number, 'area' => 100, 'owner_id' => $owner?->id]);
+    Charge::create(['expense_id' => $expense->id, 'property_id' => $apartment->id, 'amount_cents' => $charged]);
 
     if ($paid > 0) {
-        Payment::create(['apartment_id' => $apartment->id, 'amount_cents' => $paid, 'payment_date' => '2026-12-02', 'method' => 'cash']);
+        Payment::create(['property_id' => $apartment->id, 'amount_cents' => $paid, 'payment_date' => '2026-12-02', 'method' => 'cash']);
     }
 
     return $apartment;
@@ -98,16 +97,16 @@ describe('sending', function () {
     beforeEach(function () {
         config(['webpush.vapid.public_key' => null, 'webpush.vapid.private_key' => null]);
 
-        $this->building = Building::factory()->create();
-        $this->expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Diesel', 'amount_cents' => 0, 'expense_date' => '2026-12-01']);
+        $this->building = Property::factory()->create();
+        $this->expense = Expense::create(['property_id' => $this->building->id, 'title' => 'Diesel', 'amount_cents' => 0, 'expense_date' => '2026-12-01']);
     });
 
     test('only owners who owe are reminded, once each, never the admin', function () {
-        $owes = User::factory()->owner()->create();
-        $several = User::factory()->owner()->create();
-        $settled = User::factory()->owner()->create();
-        $credit = User::factory()->owner()->create();
-        $noApartment = User::factory()->owner()->create();
+        $owes = User::factory()->client()->create();
+        $several = User::factory()->client()->create();
+        $settled = User::factory()->client()->create();
+        $credit = User::factory()->client()->create();
+        $noApartment = User::factory()->client()->create();
         $admin = User::factory()->admin()->create();
 
         apartmentWithBalance($this->building, $this->expense, $owes, 'A1', 10000, 2500);
@@ -123,15 +122,15 @@ describe('sending', function () {
 
         Notification::assertSentToTimes($owes, BalanceReminder::class, 1);
         Notification::assertSentToTimes($several, BalanceReminder::class, 1);
-        Notification::assertSentTo($several, fn (BalanceReminder $n) => array_column($n->apartments, 'number') === ['B1', 'B2']
-            && array_column($n->apartments, 'cents') === [5000, 6000]);
+        Notification::assertSentTo($several, fn (BalanceReminder $n) => array_column($n->properties, 'name') === ['B1', 'B2']
+            && array_column($n->properties, 'cents') === [5000, 6000]);
         Notification::assertNotSentTo([$settled, $credit, $noApartment, $admin], BalanceReminder::class);
         Notification::assertCount(2);
     });
 
     test('the reminder text gives the balance, listing apartments when several owe, in the owner\'s language', function () {
-        $en = User::factory()->owner()->create(['locale' => 'en']);
-        $ar = User::factory()->owner()->create(['locale' => 'ar']);
+        $en = User::factory()->client()->create(['locale' => 'en']);
+        $ar = User::factory()->client()->create(['locale' => 'ar']);
         $one = apartmentWithBalance($this->building, $this->expense, $en, 'A1', 10000, 2500);
         $b1 = apartmentWithBalance($this->building, $this->expense, $ar, 'B1', 5000);
         $b2 = apartmentWithBalance($this->building, $this->expense, $ar, 'B2', 12000);
@@ -140,11 +139,11 @@ describe('sending', function () {
 
         expect($en->notifications()->sole()->data)->toMatchArray([
             'kind' => 'balance',
-            'params' => ['apartments' => [['id' => $one->id, 'number' => 'A1', 'cents' => 7500]]],
-            'url' => route('owner.apartments.show', $one, false),
+            'params' => ['apartments' => [['id' => $one->id, 'name' => 'A1', 'kind' => 'apartment', 'cents' => 7500]]],
+            'url' => route('client.properties.show', $one, false),
         ])->and($ar->notifications()->sole()->data)->toMatchArray([
-            'params' => ['apartments' => [['id' => $b1->id, 'number' => 'B1', 'cents' => 5000], ['id' => $b2->id, 'number' => 'B2', 'cents' => 12000]]],
-            'url' => route('owner.home', [], false),
+            'params' => ['apartments' => [['id' => $b1->id, 'name' => 'B1', 'kind' => 'apartment', 'cents' => 5000], ['id' => $b2->id, 'name' => 'B2', 'kind' => 'apartment', 'cents' => 12000]]],
+            'url' => route('client.home', [], false),
         ]);
     });
 });

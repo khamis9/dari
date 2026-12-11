@@ -10,7 +10,7 @@ test('admin goes to /admin after login', function () {
 });
 
 test('owner goes to /my after login', function () {
-    User::factory()->owner()->create(['username' => 'maya']);
+    User::factory()->client()->create(['username' => 'maya']);
 
     $this->post(route('login.store'), ['login' => 'maya', 'password' => 'password'])
         ->assertRedirect('/my');
@@ -21,7 +21,7 @@ test('/dashboard sends each role to its own home', function () {
         ->get(route('dashboard'))
         ->assertRedirect('/admin');
 
-    $this->actingAs(User::factory()->owner()->create())
+    $this->actingAs(User::factory()->client()->create())
         ->get(route('dashboard'))
         ->assertRedirect('/my');
 });
@@ -31,7 +31,7 @@ test('logged in users opening the login page are sent to their home', function (
         ->get(route('login'))
         ->assertRedirect('/admin');
 
-    $this->actingAs(User::factory()->owner()->create())
+    $this->actingAs(User::factory()->client()->create())
         ->get(route('login'))
         ->assertRedirect('/my');
 });
@@ -44,7 +44,7 @@ test('admin can open /admin but not /my', function () {
 });
 
 test('owner can open /my but not /admin', function () {
-    $this->actingAs(User::factory()->owner()->create());
+    $this->actingAs(User::factory()->client()->create());
 
     $this->get('/my')->assertOk();
     $this->get('/admin')->assertForbidden();

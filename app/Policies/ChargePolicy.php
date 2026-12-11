@@ -7,8 +7,8 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * A charge is one apartment's share of an expense: the admin sees all of them, an owner only
- * those of their own apartments (404 for anything else).
+ * A charge is one property's share of an expense: the admin sees all of them, a client only
+ * those of their own properties (404 for anything else).
  */
 class ChargePolicy
 {
@@ -18,7 +18,7 @@ class ChargePolicy
             return Response::allow();
         }
 
-        return $user->isOwner() && (int) $charge->apartment->owner_id === $user->id
+        return $user->isClient() && (int) $charge->property->owner_id === $user->id
             ? Response::allow()
             : Response::denyAsNotFound();
     }

@@ -8,17 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * An apartment's share of one expense.
+ * A unit's share of one expense (or a property's whole expense).
  *
  * @property int $id
  * @property int $expense_id
- * @property int $apartment_id
+ * @property int $property_id
  * @property int $amount_cents USD, integer cents.
- * @property string|null $area The apartment's m2 when the expense was split.
+ * @property string|null $area The unit's m2 when the expense was split.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['expense_id', 'apartment_id', 'amount_cents', 'area'])]
+#[Fillable(['expense_id', 'property_id', 'amount_cents', 'area'])]
 class Charge extends Model
 {
     /**
@@ -33,7 +33,7 @@ class Charge extends Model
     }
 
     /**
-     * This apartment's share of the building's area when the expense was split, in percent (e.g. 11.3).
+     * This unit's share of the building's area when the expense was split, in percent (e.g. 11.3).
      * Null when no area snapshot exists.
      */
     public function areaPercent(): ?float
@@ -52,10 +52,10 @@ class Charge extends Model
     }
 
     /**
-     * @return BelongsTo<Apartment, $this>
+     * @return BelongsTo<Property, $this>
      */
-    public function apartment(): BelongsTo
+    public function property(): BelongsTo
     {
-        return $this->belongsTo(Apartment::class);
+        return $this->belongsTo(Property::class);
     }
 }

@@ -1,10 +1,9 @@
 <?php
 
 use App\Enums\SplitMode;
-use App\Models\Apartment;
-use App\Models\Building;
 use App\Models\Charge;
 use App\Models\Expense;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\NewExpense;
 use Illuminate\Support\Facades\Notification;
@@ -18,12 +17,12 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
-    $this->building = Building::factory()->create();
+    $this->building = Property::factory()->create();
 
-    [$this->alice, $this->bob, $this->carol] = User::factory()->owner()->count(3)->create(['locale' => 'en'])->all();
+    [$this->alice, $this->bob, $this->carol] = User::factory()->client()->count(3)->create(['locale' => 'en'])->all();
 
-    $make = fn (string $number, int $area, User $owner) => Apartment::create([
-        'building_id' => $this->building->id, 'number' => $number, 'area' => $area, 'owner_id' => $owner->id,
+    $make = fn (string $number, int $area, User $owner) => Property::create(['type' => 'apartment',
+        'building_id' => $this->building->id, 'name' => $number, 'area' => $area, 'owner_id' => $owner->id,
     ]);
     $this->a = $make('1A', 100, $this->alice);
     $this->b = $make('2A', 200, $this->bob);
@@ -33,9 +32,9 @@ beforeEach(function () {
 });
 
 /** The "Add expense" form, in manual mode, with these apartments picked and amounts typed. */
-function manualForm(Building $building, array $amounts): Testable
+function manualForm(Property $building, array $amounts): Testable
 {
-    $form = Livewire::test('pages::admin.expense-form', ['building' => $building])
+    $form = Livewire::test('pages::admin.expense-form', ['property' => $building])
         ->set('title', 'Pipe repair')
         ->set('split_mode', 'manual')
         ->set('chosen', array_map(strval(...), array_keys($amounts)));
@@ -47,7 +46,7 @@ function manualForm(Building $building, array $amounts): Testable
     return $form;
 }
 
-function addManualExpense(Building $building, array $amounts): Expense
+function addManualExpense(Property $building, array $amounts): Expense
 {
     manualForm($building, $amounts)->call('save')->assertHasNoErrors();
 
@@ -57,7 +56,7 @@ function addManualExpense(Building $building, array $amounts): Expense
 /** @return array<int, int> apartment id => cents */
 function chargesByApartment(Expense $expense): array
 {
-    return $expense->charges()->orderBy('apartment_id')->pluck('amount_cents', 'apartment_id')->all();
+    return $expense->charges()->orderBy('property_id')->pluck('amount_cents', 'property_id')->all();
 }
 
 test('only the chosen apartments are charged exactly what was typed, and the total is their sum', function () {
@@ -92,23 +91,23 @@ test('manual charges are a snapshot: later areas and apartments change nothing',
     $expense = addManualExpense($this->building, [$this->a->id => '30', $this->b->id => '70']);
 
     $this->a->update(['area' => 900]);
-    Apartment::create(['building_id' => $this->building->id, 'number' => '4A', 'area' => 500]);
+    Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'name' => '4A', 'area' => 500]);
 
     expect(chargesByApartment($expense->fresh()))->toBe([$this->a->id => 30_00, $this->b->id => 70_00])
         ->and($expense->fresh()->amount_cents)->toBe(100_00)
-        ->and($expense->charges()->orderBy('apartment_id')->pluck('area')->all())->toBe(['100.00', '200.00'])
+        ->and($expense->charges()->orderBy('property_id')->pluck('area')->all())->toBe(['100.00', '200.00'])
         ->and($expense->fresh()->total_area)->toBeNull();
 });
 
 test('editing changes the amounts of the originally charged apartments only', function () {
     $expense = addManualExpense($this->building, [$this->a->id => '30', $this->b->id => '70']);
     $this->a->update(['area' => 900]);
-    $later = Apartment::create(['building_id' => $this->building->id, 'number' => '4A', 'area' => 500]);
+    $later = Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'name' => '4A', 'area' => 500]);
 
     Livewire::test('pages::admin.expense-form', ['expense' => $expense])
         ->assertSet('amounts', [$this->a->id => '30.00', $this->b->id => '70.00'])
-        ->assertSee(['Amount for apartment 1A', 'Amount for apartment 2A'])
-        ->assertDontSee(['Amount for apartment 3A', 'Amount for apartment 4A'])
+        ->assertSee(['Amount for Apartment 1A', 'Amount for Apartment 2A'])
+        ->assertDontSee(['Amount for Apartment 3A', 'Amount for Apartment 4A'])
         // Trying to add apartments, or to switch to a split by area, does nothing.
         ->set('chosen', [(string) $this->c->id, (string) $later->id])
         ->set('split_mode', 'area')
@@ -123,12 +122,12 @@ test('editing changes the amounts of the originally charged apartments only', fu
         ->and($expense->amount_cents)->toBe(115_50)
         ->and(chargesByApartment($expense))->toBe([$this->a->id => 45_50, $this->b->id => 70_00])
         // The areas saved when it was added, not today's.
-        ->and($expense->charges()->orderBy('apartment_id')->pluck('area')->all())->toBe(['100.00', '200.00'])
+        ->and($expense->charges()->orderBy('property_id')->pluck('area')->all())->toBe(['100.00', '200.00'])
         ->and(Charge::count())->toBe(2);
 });
 
 test('an expense split by area cannot be turned into a manual one by editing it', function () {
-    Livewire::test('pages::admin.expense-form', ['building' => $this->building])
+    Livewire::test('pages::admin.expense-form', ['property' => $this->building])
         ->set('title', 'Diesel')->set('amount', '600')->call('save')->assertHasNoErrors();
 
     Livewire::test('pages::admin.expense-form', ['expense' => Expense::sole()])
@@ -169,7 +168,7 @@ test('deleting a manual expense removes its charges and notifications', function
 });
 
 test('at least one apartment must be picked', function () {
-    manualForm($this->building, [])->call('save')->assertHasErrors('chosen')->assertSee('Choose at least one apartment.');
+    manualForm($this->building, [])->call('save')->assertHasErrors('chosen')->assertSee('Choose at least one unit.');
 
     expect(Expense::count())->toBe(0);
 });
@@ -192,7 +191,7 @@ test('the total cannot be more than $1,000,000', function () {
 });
 
 test('an apartment of another building cannot be charged', function () {
-    $foreign = Apartment::create(['building_id' => Building::factory()->create()->id, 'number' => 'X', 'area' => 50]);
+    $foreign = Property::create(['type' => 'apartment', 'building_id' => Property::factory()->create()->id, 'name' => 'X', 'area' => 50]);
 
     manualForm($this->building, [$foreign->id => '10'])->call('save')->assertHasErrors('chosen');
     expect(Expense::count())->toBe(0);
@@ -203,7 +202,7 @@ test('an apartment of another building cannot be charged', function () {
         ->and($expense->amount_cents)->toBe(10_00);
 
     // The model refuses it too.
-    $direct = Expense::create(['building_id' => $this->building->id, 'title' => 'T', 'amount_cents' => 1, 'split_mode' => SplitMode::Manual, 'expense_date' => '2026-12-01']);
+    $direct = Expense::create(['property_id' => $this->building->id, 'title' => 'T', 'amount_cents' => 1, 'split_mode' => SplitMode::Manual, 'expense_date' => '2026-12-01']);
     expect(fn () => $direct->chargeManually([$foreign->id => 100]))->toThrow(InvalidArgumentException::class);
 });
 
@@ -221,21 +220,21 @@ test('the admin\'s expense page says how it was split', function () {
         ->assertOk()
         ->assertSeeInOrder(['$100', 'Split', 'Manual'])
         ->assertSeeInOrder(['1A', '$30.00', '3A', '$70.00'])
-        ->assertDontSee('apartments by area')
+        ->assertDontSee('units by area')
         ->assertDontSee('<bdi class="truncate">2A</bdi>', false);
 
-    Livewire::test('pages::admin.expense-form', ['building' => $this->building])
+    Livewire::test('pages::admin.expense-form', ['property' => $this->building])
         ->set('title', 'Diesel')->set('amount', '600')->call('save');
 
     $this->get(route('admin.expenses.show', Expense::latest('id')->first()))
         ->assertSeeInOrder(['Split', 'By area'])
-        ->assertSee('apartments by area');
+        ->assertSee('units by area');
 });
 
 test('owners see their exact share of a manual expense, without an area explanation', function () {
     $expense = addManualExpense($this->building, [$this->a->id => '33.33', $this->c->id => '70']);
 
-    $this->actingAs($this->alice)->get(route('owner.expenses.show', [$this->a, $expense]))
+    $this->actingAs($this->alice)->get(route('client.expenses.show', [$this->a, $expense]))
         ->assertOk()
         ->assertSee(['Pipe repair', '$33.33', '$103.33', 'Manual'])
         ->assertDontSee('How your share was calculated')
@@ -243,17 +242,17 @@ test('owners see their exact share of a manual expense, without an area explanat
         ->assertDontSee('$70.00');
 
     // Not charged: the expense does not exist for this owner.
-    $this->actingAs($this->bob)->get(route('owner.expenses.show', [$this->b, $expense]))->assertNotFound();
-    $this->get(route('owner.apartments.show', $this->b))->assertDontSee('Pipe repair');
+    $this->actingAs($this->bob)->get(route('client.expenses.show', [$this->b, $expense]))->assertNotFound();
+    $this->get(route('client.properties.show', $this->b))->assertDontSee('Pipe repair');
 });
 
 test('the form is translated into Arabic', function () {
     app()->setLocale('ar');
 
-    Livewire::test('pages::admin.expense-form', ['building' => $this->building])
+    Livewire::test('pages::admin.expense-form', ['property' => $this->building])
         ->assertSee(['طريقة التوزيع', 'حسب المساحة', 'يدوي'])
         ->set('split_mode', 'manual')
-        ->assertSee('اختر الشقق واكتب المبلغ المحدد لكل منها.')
+        ->assertSee('اختر الوحدات واكتب المبلغ المحدد لكل منها.')
         ->call('save')
-        ->assertSee('اختر شقة واحدة على الأقل.');
+        ->assertSee('اختر وحدة واحدة على الأقل.');
 });

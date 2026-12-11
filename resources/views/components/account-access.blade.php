@@ -1,5 +1,5 @@
 {{--
-    Login access for an owner or admin (pages using App\Livewire\Concerns\ManagesAccountAccess).
+    Login access for a client, concierge or admin (pages using App\Livewire\Concerns\ManagesAccountAccess).
     Nobody but the user knows their password: the manager sends a one-time setup link on WhatsApp,
     or, without WhatsApp, a temporary password shown once that must be replaced at first login.
 --}}

@@ -15,17 +15,22 @@ final class MainNav
      */
     public static function items(User $user): array
     {
-        $sections = $user->isOwner()
-            ? [
-                ['Home', 'home', 'owner.home', ['owner.home', 'owner.apartments.*', 'owner.expenses.*', 'owner.announcements.*']],
-                ['Notifications', 'bell', 'owner.notifications.index', ['owner.notifications.*'], 'unread'],
+        $sections = match (true) {
+            $user->isClient() => [
+                ['Home', 'home', 'client.home', ['client.home', 'client.properties.*', 'client.expenses.*', 'client.announcements.*', 'contact.*']],
+                ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
-            ]
-            : [
-                ['Buildings', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.apartments.*', 'admin.expenses.*', 'admin.payments.*', 'admin.announcements.*']],
-                ['Owners', 'users', 'admin.owners.index', ['admin.owners.*']],
+            ],
+            $user->isConcierge() => [
+                ['Home', 'home', 'contact.home', ['contact.*']],
+                ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
+            ],
+            default => [
+                ['Properties', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.units.*', 'admin.properties.*', 'admin.expenses.*', 'admin.payments.*', 'admin.announcements.*']],
+                ['Clients', 'users', 'admin.clients.index', ['admin.clients.*']],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*']],
-            ];
+            ],
+        };
 
         return array_map(function (array $section) use ($user): array {
             [$label, $icon, $route, $patterns] = $section;

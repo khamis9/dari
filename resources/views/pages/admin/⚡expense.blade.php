@@ -14,28 +14,34 @@ new #[Title('Expense')] class extends Component {
     {
         $this->authorize('view', $this->expense);
 
-        $this->expense->load('building:id,name');
+        $this->expense->load('property.building:id,name');
     }
 
     #[Computed]
     public function charges()
     {
         return $this->expense->charges()
-            ->with('apartment:id,number,floor,owner_id', 'apartment.owner:id,name')
+            ->with('property:id,name,type,floor,building_id,owner_id', 'property.owner:id,name')
             ->get()
-            ->sortBy([fn (Charge $a, Charge $b) => [$a->apartment->floor, $a->apartment->number] <=> [$b->apartment->floor, $b->apartment->number]])
+            ->sortBy([fn (Charge $a, Charge $b) => [$a->property->floor, $a->property->name] <=> [$b->property->floor, $b->property->name]])
             ->values();
     }
 }; ?>
 
+@php
+    $property = $expense->property;
+    $direct = $expense->isDirect();
+    $back = $direct ? route('admin.properties.show', $property) : route('admin.buildings.show', ['building' => $property->id, 'tab' => 'expenses']);
+    $crumbs = [[__('Properties'), route('admin.home')], ...($property->building ? [[$property->building->name, route('admin.buildings.show', $property->building)]] : []), [$property->isUnit() ? $property->label() : $property->name, $back], [$expense->displayTitle(), null]];
+@endphp
+
 <div class="leading-[normal]">
-    <x-top-bar :back="route('admin.buildings.show', ['building' => $expense->building_id, 'tab' => 'expenses'])" :label="$expense->building->name"
-               :crumbs="[[__('Buildings'), route('admin.home')], [$expense->building->name, route('admin.buildings.show', ['building' => $expense->building_id, 'tab' => 'expenses'])], [$expense->title, null]]">
+    <x-top-bar :back="$back" :label="$property->isUnit() ? $property->label() : $property->name" :crumbs="$crumbs">
         <x-button variant="link" size="sm" :href="route('admin.expenses.edit', $expense)">{{ __('Edit') }}</x-button>
     </x-top-bar>
 
-    {{-- Desktop: the title with Edit, then the total beside the share of each apartment. --}}
-    <x-page-header :title="$expense->title" :description="$expense->expense_date->translatedFormat('j F Y')" class="mb-5 max-lg:hidden">
+    {{-- Desktop: the title with Edit, then the total beside the share of each unit. --}}
+    <x-page-header :title="$expense->displayTitle()" :description="$expense->expense_date->translatedFormat('j F Y')" class="mb-5 max-lg:hidden">
         <x-button variant="link" size="sm" :href="route('admin.expenses.edit', $expense)">{{ __('Edit') }}</x-button>
     </x-page-header>
 
@@ -45,7 +51,7 @@ new #[Title('Expense')] class extends Component {
                 <x-icon name="receipt" :size="26" :stroke="1.8" />
             </span>
             <div class="min-w-0">
-                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $expense->title }}</bdi></h1>
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3]"><bdi>{{ $expense->displayTitle() }}</bdi></h1>
                 <p class="mt-[3px] text-[13.5px] text-muted">{{ $expense->expense_date->translatedFormat('j M Y') }}</p>
             </div>
         </section>
@@ -58,10 +64,15 @@ new #[Title('Expense')] class extends Component {
 
             <div class="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
                 <p class="text-[14px] text-muted">{{ __('Split') }}</p>
-                <p class="text-[15px] font-bold" data-test="split-mode">{{ $expense->split_mode->label() }}</p>
+                <p class="text-[15px] font-bold" data-test="split-mode">{{ $direct ? __('Charged in full') : $expense->split_mode->label() }}</p>
             </div>
             <p class="mt-1 text-[13px] leading-relaxed text-muted">
-                {{ $expense->isManual() ? __('Each apartment was charged the amount typed for it.') : __('The amount is split across the building’s apartments by area.') }}
+                {{ match (true) {
+                    $expense->isYearlyFee() => __('Yearly fee of :client’s contract.', ['client' => $property->owner?->name ?? __('No client')]),
+                    $direct => __('The whole amount is charged to :property.', ['property' => $property->fullLabel()]),
+                    $expense->isManual() => __('Each unit was charged the amount typed for it.'),
+                    default => __('The amount is split across the building’s units by area.'),
+                } }}
             </p>
 
             @if ($expense->notes)
@@ -70,12 +81,12 @@ new #[Title('Expense')] class extends Component {
         </section>
 
         <section class="flex flex-col gap-2.5">
-            <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Share per apartment') }}</h2>
+            <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ $direct ? __('Charged to') : __('Share per unit') }}</h2>
 
-            <x-data-table sort="unit" :search="__('Search apartment or owner')" :label="__('Share per apartment')" class="max-lg:hidden">
+            <x-data-table sort="unit" :search="__('Search unit or client')" :label="__('Share per unit')" class="max-lg:hidden">
                 <x-slot:head>
                     <x-th key="unit">{{ __('Unit') }}</x-th>
-                    <x-th key="owner">{{ __('Owner') }}</x-th>
+                    <x-th key="owner">{{ __('Client') }}</x-th>
                     <x-th key="floor">{{ __('Floor') }}</x-th>
                     @unless ($expense->isManual())
                         <x-th key="area">{{ __('Area') }}</x-th>
@@ -84,13 +95,13 @@ new #[Title('Expense')] class extends Component {
                 </x-slot:head>
                 @foreach ($this->charges as $charge)
                     <x-tr wire:key="charge-row-{{ $charge->id }}"
-                          :search="implode(' ', [$charge->apartment->number, $charge->apartment->owner?->name])"
-                          :sort="['unit' => $charge->apartment->number, 'owner' => $charge->apartment->owner?->name, 'floor' => $charge->apartment->floor, 'area' => $charge->area !== null ? (float) $charge->area : null, 'share' => $charge->amount_cents]">
-                        <td><x-unit-tile variant="sm" :number="$charge->apartment->number" /></td>
-                        <td class="font-semibold"><bdi>{{ $charge->apartment->owner?->name ?? __('No owner') }}</bdi></td>
-                        <td class="text-fg-2">{{ $charge->apartment->floor ?? '—' }}</td>
+                          :search="implode(' ', [$charge->property->name, $charge->property->owner?->name])"
+                          :sort="['unit' => $charge->property->name, 'owner' => $charge->property->owner?->name, 'floor' => $charge->property->floor, 'area' => $charge->area !== null ? (float) $charge->area : null, 'share' => $charge->amount_cents]">
+                        <td><x-unit-tile variant="sm" :number="$charge->property->name" /></td>
+                        <td class="font-semibold"><bdi>{{ $charge->property->owner?->name ?? __('No client') }}</bdi></td>
+                        <td class="text-fg-2">{{ $charge->property->floor ?? '—' }}</td>
                         @unless ($expense->isManual())
-                            <td class="text-fg-2">@if ($charge->area !== null)<bdi dir="ltr" class="font-latin">{{ \App\Models\Apartment::displayArea($charge->area) }} m²</bdi>@endif</td>
+                            <td class="text-fg-2">@if ($charge->area !== null)<bdi dir="ltr" class="font-latin">{{ \App\Models\Property::displayArea($charge->area) }} m²</bdi>@endif</td>
                         @endunless
                         <td class="text-end font-latin font-bold"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></td>
                     </x-tr>
@@ -100,11 +111,11 @@ new #[Title('Expense')] class extends Component {
             <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline lg:hidden">
                 @foreach ($this->charges as $charge)
                     <li wire:key="charge-{{ $charge->id }}" class="flex items-center gap-3 py-3">
-                        <x-unit-tile :number="$charge->apartment->number" />
+                        <x-unit-tile :number="$charge->property->name" />
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $charge->apartment->owner?->name ?? __('No owner') }}</bdi></p>
-                            @if ($charge->apartment->floor !== null)
-                                <p class="mt-0.5 text-[12.5px] text-muted">{{ __('Floor :floor', ['floor' => $charge->apartment->floor]) }}</p>
+                            <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $charge->property->owner?->name ?? __('No client') }}</bdi></p>
+                            @if ($charge->property->floor !== null)
+                                <p class="mt-0.5 text-[12.5px] text-muted">{{ __('Floor :floor', ['floor' => $charge->property->floor]) }}</p>
                             @endif
                         </div>
                         <p class="shrink-0 font-latin text-[15px] font-bold"><bdi dir="ltr">{{ Money::format($charge->amount_cents) }}</bdi></p>

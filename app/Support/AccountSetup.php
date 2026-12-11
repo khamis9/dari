@@ -4,7 +4,7 @@ namespace App\Support;
 
 use App\Enums\Role;
 use App\Models\User;
-use App\Validation\OwnerRules;
+use App\Validation\ClientRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -107,7 +107,7 @@ class AccountSetup
     }
 
     /**
-     * Owners: at least 8 characters. Admins also get the strong default rule in production.
+     * Clients and concierges: at least 8 characters. Admins also get the strong default rule in production.
      *
      * @return list<mixed>
      */
@@ -115,7 +115,7 @@ class AccountSetup
     {
         return $user->role === Role::Admin
             ? ['required', 'string', 'min:8', Password::default()]
-            : OwnerRules::password();
+            : ClientRules::password();
     }
 
     /**

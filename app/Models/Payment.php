@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
- * @property int $apartment_id
+ * @property int $property_id
  * @property int $amount_cents USD, integer cents.
  * @property Carbon $payment_date
  * @property string $method Cash for now.
@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['apartment_id', 'amount_cents', 'payment_date', 'method', 'notes'])]
+#[Fillable(['property_id', 'amount_cents', 'payment_date', 'method', 'notes'])]
 class Payment extends Model
 {
     /**
@@ -32,10 +32,10 @@ class Payment extends Model
     }
 
     /**
-     * @return BelongsTo<Apartment, $this>
+     * @return BelongsTo<Property, $this>
      */
-    public function apartment(): BelongsTo
+    public function property(): BelongsTo
     {
-        return $this->belongsTo(Apartment::class);
+        return $this->belongsTo(Property::class);
     }
 }

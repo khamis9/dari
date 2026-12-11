@@ -13,18 +13,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * For the owners of one building (building_id), or personal: for one owner (owner_id).
+ * For the clients and contacts of one building (property_id), or personal: for one client (client_id).
  *
  * @property int $id
- * @property int|null $building_id
- * @property int|null $owner_id
+ * @property int|null $property_id
+ * @property int|null $client_id
  * @property string $title
  * @property string $body
  * @property Carbon $announcement_date
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['building_id', 'owner_id', 'title', 'body', 'announcement_date'])]
+#[Fillable(['property_id', 'client_id', 'title', 'body', 'announcement_date'])]
 class Announcement extends Model
 {
     /** Photos per announcement, gallery, before and after together. */
@@ -54,22 +54,33 @@ class Announcement extends Model
     }
 
     /**
-     * What an owner may read: announcements of the buildings where they own an apartment, and
-     * their own personal ones.
+     * What a client may read: announcements of the buildings where they own a unit, and their own
+     * personal ones.
      *
      * @param  Builder<Announcement>  $query
      */
     #[Scope]
-    protected function visibleTo(Builder $query, User $owner): void
+    protected function visibleTo(Builder $query, User $client): void
     {
         $query->where(fn (Builder $q) => $q
-            ->where('owner_id', $owner->id)
-            ->orWhereIn('building_id', $owner->apartments()->select('building_id')));
+            ->where('client_id', $client->id)
+            ->orWhereIn('property_id', $client->properties()->whereNotNull('building_id')->select('building_id')));
+    }
+
+    /**
+     * What a building contact may read: the announcements of their buildings (never personal ones).
+     *
+     * @param  Builder<Announcement>  $query
+     */
+    #[Scope]
+    protected function forContact(Builder $query, User $contact): void
+    {
+        $query->whereIn('property_id', Property::query()->contactFor($contact)->select('id'));
     }
 
     public function isPersonal(): bool
     {
-        return $this->owner_id !== null;
+        return $this->client_id !== null;
     }
 
     /**
@@ -95,19 +106,21 @@ class Announcement extends Model
     }
 
     /**
-     * @return BelongsTo<Building, $this>
+     * The building it is for.
+     *
+     * @return BelongsTo<Property, $this>
      */
-    public function building(): BelongsTo
+    public function property(): BelongsTo
     {
-        return $this->belongsTo(Building::class);
+        return $this->belongsTo(Property::class);
     }
 
     /**
      * @return BelongsTo<User, $this>
      */
-    public function owner(): BelongsTo
+    public function client(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'owner_id');
+        return $this->belongsTo(User::class, 'client_id');
     }
 
     /**

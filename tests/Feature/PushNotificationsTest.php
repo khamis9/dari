@@ -1,8 +1,7 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Apartment;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use GuzzleHttp\Psr7\Request;
@@ -17,9 +16,9 @@ beforeEach(function () {
     config(['app.name' => 'Dari']);
     config(['webpush.vapid.public_key' => 'test-public-key', 'webpush.vapid.private_key' => 'test-private-key']);
 
-    $this->owner = User::factory()->owner()->create(['locale' => 'en']);
-    $this->building = Building::factory()->create();
-    Apartment::create(['building_id' => $this->building->id, 'number' => 'A1', 'area' => 100, 'owner_id' => $this->owner->id]);
+    $this->owner = User::factory()->client()->create(['locale' => 'en']);
+    $this->building = Property::factory()->create();
+    Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'name' => 'A1', 'area' => 100, 'owner_id' => $this->owner->id]);
 });
 
 function subscriptionPayload(string $endpoint = 'https://fcm.googleapis.com/fcm/send/device-1'): array
@@ -54,7 +53,7 @@ function fakePushService(array $statuses = []): ArrayObject
 
 test('an owner saves this device\'s push subscription', function () {
     $this->actingAs($this->owner)
-        ->postJson(route('owner.push-subscriptions.store'), subscriptionPayload())
+        ->postJson(route('client.push-subscriptions.store'), subscriptionPayload())
         ->assertNoContent();
 
     $subscription = $this->owner->pushSubscriptions()->sole();
@@ -66,18 +65,18 @@ test('an owner saves this device\'s push subscription', function () {
 test('one subscription per device: saving again updates it, another device adds one', function () {
     $this->actingAs($this->owner);
 
-    $this->postJson(route('owner.push-subscriptions.store'), subscriptionPayload())->assertNoContent();
-    $this->postJson(route('owner.push-subscriptions.store'), subscriptionPayload())->assertNoContent();
-    $this->postJson(route('owner.push-subscriptions.store'), subscriptionPayload('https://web.push.apple.com/device-2'))->assertNoContent();
+    $this->postJson(route('client.push-subscriptions.store'), subscriptionPayload())->assertNoContent();
+    $this->postJson(route('client.push-subscriptions.store'), subscriptionPayload())->assertNoContent();
+    $this->postJson(route('client.push-subscriptions.store'), subscriptionPayload('https://web.push.apple.com/device-2'))->assertNoContent();
 
     expect($this->owner->pushSubscriptions()->count())->toBe(2);
 });
 
 test('a device used by another owner moves to the owner now logged in', function () {
-    $other = User::factory()->owner()->create();
+    $other = User::factory()->client()->create();
     $other->updatePushSubscription('https://fcm.googleapis.com/fcm/send/device-1');
 
-    $this->actingAs($this->owner)->postJson(route('owner.push-subscriptions.store'), subscriptionPayload())->assertNoContent();
+    $this->actingAs($this->owner)->postJson(route('client.push-subscriptions.store'), subscriptionPayload())->assertNoContent();
 
     expect($other->pushSubscriptions()->count())->toBe(0)
         ->and($this->owner->pushSubscriptions()->count())->toBe(1);
@@ -85,7 +84,7 @@ test('a device used by another owner moves to the owner now logged in', function
 
 test('a subscription needs an https endpoint and its keys', function (array $payload, string $error) {
     $this->actingAs($this->owner)
-        ->postJson(route('owner.push-subscriptions.store'), $payload)
+        ->postJson(route('client.push-subscriptions.store'), $payload)
         ->assertUnprocessable()
         ->assertJsonValidationErrors($error);
 
@@ -97,7 +96,7 @@ test('a subscription needs an https endpoint and its keys', function (array $pay
 ]);
 
 test('guests cannot save a subscription', function () {
-    $this->postJson(route('owner.push-subscriptions.store'), subscriptionPayload())->assertUnauthorized();
+    $this->postJson(route('client.push-subscriptions.store'), subscriptionPayload())->assertUnauthorized();
 });
 
 test('a notification is pushed to each of the owner\'s devices, in their language, opening the notification', function () {
@@ -105,7 +104,7 @@ test('a notification is pushed to each of the owner\'s devices, in their languag
     $this->owner->updatePushSubscription('https://push.example.com/tablet', 'key', 'auth');
     $sent = fakePushService();
 
-    $announcement = Announcement::create(['building_id' => $this->building->id, 'title' => 'Elevator repair', 'body' => 'x', 'announcement_date' => '2026-12-08']);
+    $announcement = Announcement::create(['property_id' => $this->building->id, 'title' => 'Elevator repair', 'body' => 'x', 'announcement_date' => '2026-12-08']);
     NewAnnouncement::sendFor($announcement);
 
     $notification = $this->owner->notifications()->sole();
@@ -118,7 +117,7 @@ test('a notification is pushed to each of the owner\'s devices, in their languag
             'badge' => '/brand/dari/dari-mark-white.png',
             'lang' => 'en',
             'dir' => 'ltr',
-            'data' => ['url' => route('owner.notifications.open', $notification->id, false)],
+            'data' => ['url' => route('client.notifications.open', $notification->id, false)],
         ]);
 });
 
@@ -127,7 +126,7 @@ test('push texts follow the owner\'s language', function () {
     $this->owner->updatePushSubscription('https://push.example.com/phone', 'key', 'auth');
     $sent = fakePushService();
 
-    NewAnnouncement::sendFor(Announcement::create(['building_id' => $this->building->id, 'title' => 'تصليح المصعد', 'body' => 'x', 'announcement_date' => '2026-12-08']));
+    NewAnnouncement::sendFor(Announcement::create(['property_id' => $this->building->id, 'title' => 'تصليح المصعد', 'body' => 'x', 'announcement_date' => '2026-12-08']));
 
     expect($sent[0]['payload'])->toMatchArray(['title' => 'داري · إعلان جديد', 'body' => 'تصليح المصعد', 'lang' => 'ar', 'dir' => 'rtl']);
 });
@@ -139,14 +138,14 @@ test('expired subscriptions (404 or 410) are removed, working ones kept', functi
     $this->owner->updatePushSubscription('https://push.example.com/busy', 'key', 'auth');
     fakePushService(['https://push.example.com/gone' => 410, 'https://push.example.com/not-found' => 404, 'https://push.example.com/busy' => 429]);
 
-    NewAnnouncement::sendFor(Announcement::create(['building_id' => $this->building->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-12-08']));
+    NewAnnouncement::sendFor(Announcement::create(['property_id' => $this->building->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-12-08']));
 
     expect($this->owner->pushSubscriptions()->pluck('endpoint')->sort()->values()->all())
         ->toBe(['https://push.example.com/busy', 'https://push.example.com/ok']);
 });
 
 test('owners without a subscription, or without VAPID keys, get in-app notifications only', function () {
-    $announcement = Announcement::create(['building_id' => $this->building->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-12-08']);
+    $announcement = Announcement::create(['property_id' => $this->building->id, 'title' => 'Water cut', 'body' => 'x', 'announcement_date' => '2026-12-08']);
 
     expect((new NewAnnouncement($announcement))->via($this->owner))->toBe(['database']);
 
@@ -158,14 +157,14 @@ test('owners without a subscription, or without VAPID keys, get in-app notificat
 });
 
 test('the owner home offers to turn on notifications only when push is set up', function () {
-    $this->actingAs($this->owner)->get(route('owner.home'))
+    $this->actingAs($this->owner)->get(route('client.home'))
         ->assertSee('Get notified about new expenses, announcements and your monthly balance')
         ->assertSee('Turn on notifications')
         ->assertSee('test-public-key');
 
     config(['webpush.vapid.public_key' => null]);
 
-    $this->get(route('owner.home'))->assertDontSee('Turn on notifications');
+    $this->get(route('client.home'))->assertDontSee('Turn on notifications');
 });
 
 test('the service worker only handles push and notification clicks', function () {

@@ -1,45 +1,81 @@
 <?php
 
+use App\Enums\PropertyType;
 use App\Models\Announcement;
-use App\Models\Building;
+use App\Models\Contract;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Support\AdminSummary;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
-new #[Title('Buildings')] class extends Component {
+new #[Title('Properties')] class extends Component {
+    /** The grid's filter: all, or one property type. Kept in the address (?type=). */
+    #[Url(except: 'all')]
+    public string $type = 'all';
+
     public function mount(): void
     {
-        $this->authorize('viewAny', Building::class);
+        $this->authorize('viewAny', Property::class);
+
+        if ($this->type !== 'all' && PropertyType::tryFrom($this->type) === null) {
+            $this->type = 'all';
+        }
+    }
+
+    public function show(string $type): void
+    {
+        $this->type = $type === 'all' || PropertyType::tryFrom($type) !== null ? $type : 'all';
+    }
+
+    /** Buildings and standalone properties (units are inside their building). */
+    #[Computed]
+    public function properties()
+    {
+        return Property::query()
+            ->topLevel()
+            ->when($this->type !== 'all', fn ($q) => $q->where('type', $this->type))
+            ->withCount('units')
+            ->with('owner:id,name')
+            ->orderBy('name')
+            ->get();
     }
 
     #[Computed]
-    public function buildings()
+    public function propertiesTotal(): int
     {
-        return Building::withCount('apartments')->orderBy('name')->get();
+        return Property::query()->topLevel()->count();
     }
 
-    /** Desktop: the five latest payments, across all buildings. */
+    /** Desktop: the five latest payments, across all properties. */
     #[Computed]
     public function latestPayments()
     {
         return Payment::query()
-            ->with('apartment:id,number,building_id,owner_id', 'apartment.building:id,name', 'apartment.owner:id,name')
+            ->with('property:id,name,type,building_id,owner_id', 'property.building:id,name', 'property.owner:id,name')
             ->orderByDesc('payment_date')->orderByDesc('id')
             ->limit(5)
             ->get();
     }
 
-    /** Desktop: the three latest announcements, to a building or to one owner. */
+    /** Desktop: the three latest announcements, to a building or to one client. */
     #[Computed]
     public function recentAnnouncements()
     {
         return Announcement::query()
-            ->with('building:id,name', 'owner:id,name')
+            ->with('property:id,name', 'client:id,name')
             ->orderByDesc('announcement_date')->orderByDesc('id')
             ->limit(3)
             ->get();
+    }
+
+    /** Yearly contracts that renew within 30 days, or should have already. */
+    #[Computed]
+    public function renewals()
+    {
+        return Contract::query()->due()->with('client:id,name')->orderBy('renews_on')->get();
     }
 
     #[Computed]
@@ -63,7 +99,7 @@ new #[Title('Buildings')] class extends Component {
     <section class="grid grid-cols-2 gap-4 max-lg:hidden xl:grid-cols-4" aria-label="{{ __('Summary') }}" data-test="summary-desktop">
         <div class="relative isolate overflow-hidden rounded-[20px] bg-ink p-5 text-on-ink ring-1 ring-ink-edge">
             <img src="/brand/dari/dari-mark-white.svg" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[18px] -top-3 -z-10 h-auto w-[120px] opacity-35 select-none">
-            <p class="text-[13px] text-on-ink-muted">{{ __('Outstanding across buildings') }}</p>
+            <p class="text-[13px] text-on-ink-muted">{{ __('Outstanding across properties') }}</p>
             <p class="mt-2 font-latin text-[32px] font-extrabold tracking-[-1px]">
                 <x-amount :cents="$summary->outstandingCents" cents-class="text-[20px] text-on-ink-muted" />
             </p>
@@ -75,22 +111,22 @@ new #[Title('Buildings')] class extends Component {
             </p>
         </div>
         <div class="rounded-[20px] bg-surface p-5 shadow-hairline">
-            <p class="text-[13px] text-muted">{{ __('Apartments owing') }}</p>
+            <p class="text-[13px] text-muted">{{ __('Properties owing') }}</p>
             <p class="mt-2 flex items-baseline gap-1.5 text-[32px] font-extrabold tracking-[-1px]">
-                <span @class(['font-latin', 'text-owes' => $summary->apartmentsOwing > 0])>{{ $summary->apartmentsOwing }}</span>
-                <span class="text-[18px] font-semibold tracking-normal text-muted">{{ __('of :total', ['total' => $summary->apartmentsTotal]) }}</span>
+                <span @class(['font-latin', 'text-owes' => $summary->propertiesOwing > 0])>{{ $summary->propertiesOwing }}</span>
+                <span class="text-[18px] font-semibold tracking-normal text-muted">{{ __('of :total', ['total' => $summary->propertiesTotal]) }}</span>
             </p>
         </div>
         <div class="rounded-[20px] bg-surface p-5 shadow-hairline">
-            <p class="text-[13px] text-muted">{{ __('Buildings managed') }}</p>
-            <p class="mt-2 font-latin text-[32px] font-extrabold tracking-[-1px]">{{ $this->buildings->count() }}</p>
+            <p class="text-[13px] text-muted">{{ __('Properties managed') }}</p>
+            <p class="mt-2 font-latin text-[32px] font-extrabold tracking-[-1px]">{{ $this->propertiesTotal }}</p>
         </div>
     </section>
 
     {{-- Summary card: black, the logo as a watermark cut off by the top end corner. --}}
     <section class="relative isolate overflow-hidden rounded-[22px] bg-ink p-5 text-on-ink ring-1 ring-ink-edge lg:hidden" aria-labelledby="summary-outstanding" data-test="summary">
         <img src="/brand/dari/dari-mark-white.svg" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[22px] -top-[16px] -z-10 h-auto w-32 opacity-45 select-none">
-        <p id="summary-outstanding" class="text-[13px] font-medium text-on-ink-muted">{{ __('Outstanding across buildings') }}</p>
+        <p id="summary-outstanding" class="text-[13px] font-medium text-on-ink-muted">{{ __('Outstanding across properties') }}</p>
         <p class="mt-1.5 font-latin text-[36px] font-extrabold tracking-[-1px]">
             <x-amount :cents="$summary->outstandingCents" cents-class="text-[22px] text-on-ink-muted" />
         </p>
@@ -100,34 +136,60 @@ new #[Title('Buildings')] class extends Component {
                 <p class="mt-0.5 font-latin text-[17px] font-bold text-gold"><bdi dir="ltr">{{ \App\Support\Money::format($summary->collectedThisMonthCents) }}</bdi></p>
             </div>
             <div>
-                <p class="text-[12px] text-on-ink-muted">{{ __('Apartments owing') }}</p>
-                <p class="mt-0.5 text-[17px] font-bold text-gold">{{ __(':owing of :total', ['owing' => $summary->apartmentsOwing, 'total' => $summary->apartmentsTotal]) }}</p>
+                <p class="text-[12px] text-on-ink-muted">{{ __('Properties owing') }}</p>
+                <p class="mt-0.5 text-[17px] font-bold text-gold">{{ __(':owing of :total', ['owing' => $summary->propertiesOwing, 'total' => $summary->propertiesTotal]) }}</p>
             </div>
         </div>
     </section>
 
+    {{-- Phones: yearly contracts to renew, above the grid (desktop: a panel further down). --}}
+    @if ($this->renewals->isNotEmpty())
+        <section class="rounded-[20px] bg-surface px-4 py-3.5 shadow-hairline lg:hidden" aria-labelledby="renewals-due" data-test="renewals">
+            <h2 id="renewals-due" class="flex items-center gap-2 text-[16px] font-bold">
+                <x-icon name="clock" :size="18" class="text-owes" />{{ __('Renewals due') }}
+            </h2>
+            @include('partials.renewals-list', ['contracts' => $this->renewals])
+        </section>
+    @endif
+
     <section class="flex flex-col gap-3.5">
         <div class="flex items-center justify-between gap-3">
-            <h2 class="text-[19px] font-bold ltr:tracking-[-0.3px] rtl:leading-[1.3] lg:text-[20px]">{{ __('Your buildings') }}</h2>
-            <x-button size="sm" icon="plus" :icon-stroke="2.2" icon-class="text-white lg:text-gold" :href="route('admin.buildings.create')" aria-label="{{ __('Add building') }}">
-                <span class="lg:hidden">{{ __('Add') }}</span><span class="max-lg:hidden">{{ __('Add building') }}</span>
+            <h2 class="text-[19px] font-bold ltr:tracking-[-0.3px] rtl:leading-[1.3] lg:text-[20px]">{{ __('Your properties') }}</h2>
+            <x-button size="sm" icon="plus" :icon-stroke="2.2" icon-class="text-white lg:text-gold" :href="route('admin.properties.create')" aria-label="{{ __('Add property') }}">
+                <span class="lg:hidden">{{ __('Add') }}</span><span class="max-lg:hidden">{{ __('Add property') }}</span>
             </x-button>
         </div>
 
-        @if ($this->buildings->isEmpty())
-            <x-empty-state icon="buildings">{{ __('No buildings yet.') }}</x-empty-state>
+        @if ($this->propertiesTotal > 0)
+            <div role="group" aria-label="{{ __('Show') }}" class="flex flex-wrap gap-1.5" data-test="type-filters">
+                @foreach (['all' => __('All'), ...collect(PropertyType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->pluralLabel()])->all()] as $key => $label)
+                    <button type="button" wire:click="show('{{ $key }}')" data-test="type-{{ $key }}" aria-pressed="{{ $type === $key ? 'true' : 'false' }}"
+                            class="h-9 rounded-full bg-segment px-3.5 text-[13px] font-semibold text-muted transition-colors hover:text-fg aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-gold">
+                        {{ $label }}
+                    </button>
+                @endforeach
+            </div>
+        @endif
+
+        @if ($this->properties->isEmpty())
+            <x-empty-state icon="buildings">{{ $this->propertiesTotal > 0 ? __('No properties of this type.') : __('No properties yet.') }}</x-empty-state>
         @else
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4">
-                @foreach ($this->buildings as $building)
-                    @php($due = $summary->dueFor($building->id))
-                    <a href="{{ route('admin.buildings.show', $building) }}" wire:navigate wire:key="building-{{ $building->id }}"
-                       class="pressable flex min-w-0 flex-col overflow-hidden rounded-[18px] bg-surface shadow-card">
-                        <x-building-photo :building="$building" class="aspect-square w-full lg:aspect-auto lg:h-[150px]" />
+                @foreach ($this->properties as $property)
+                    @php($due = $summary->dueFor($property->id))
+                    <a href="{{ $property->isBuilding() ? route('admin.buildings.show', $property) : route('admin.properties.show', $property) }}" wire:navigate wire:key="property-{{ $property->id }}"
+                       class="pressable flex min-w-0 flex-col overflow-hidden rounded-[18px] bg-surface shadow-card" data-test="property-card">
+                        <x-property-photo :property="$property" class="aspect-square w-full lg:aspect-auto lg:h-[150px]" />
                         <div class="flex flex-col gap-2 px-3 pt-3 pb-3.5 lg:px-4 lg:pt-3.5 lg:pb-4">
                             <div class="min-w-0">
-                                <p class="line-clamp-2 text-[15px] leading-[1.25] font-bold wrap-anywhere" dir="auto">{{ $building->name }}</p>
+                                <p class="line-clamp-2 text-[15px] leading-[1.25] font-bold wrap-anywhere" dir="auto">{{ $property->name }}</p>
                                 <p class="mt-0.5 line-clamp-2 text-[12.5px] text-muted wrap-anywhere">
-                                    @if ($building->address)<bdi>{{ $building->address }}</bdi> · @endif{{ trans_choice(':count apt|:count apts', $building->apartments_count) }}
+                                    @if ($property->isBuilding())
+                                        {{ $property->region?->label() ?? $property->type->label() }} · {{ trans_choice(':count unit|:count units', $property->units_count) }}
+                                    @else
+                                        {{ $property->type->label() }}@if ($property->region) · {{ $property->region->label() }}@endif
+                                        @if ($property->owner) · <bdi>{{ $property->owner->name }}</bdi>@endif
+                                    @endif
                                 </p>
                             </div>
                             @if ($due > 0)
@@ -141,17 +203,17 @@ new #[Title('Buildings')] class extends Component {
                     </a>
                 @endforeach
 
-                {{-- Desktop: one more tile at the end of the grid to add a building. --}}
-                <a href="{{ route('admin.buildings.create') }}" wire:navigate aria-hidden="true" tabindex="-1"
+                {{-- Desktop: one more tile at the end of the grid to add a property. --}}
+                <a href="{{ route('admin.properties.create') }}" wire:navigate aria-hidden="true" tabindex="-1"
                    class="flex min-h-[230px] flex-col items-center justify-center gap-2 rounded-[18px] border-[1.5px] border-dashed border-zinc-300 text-[14px] font-semibold text-muted transition-colors hover:border-fg/40 hover:text-fg max-lg:hidden dark:border-zinc-600">
                     <x-icon name="plus" :size="26" :stroke="1.8" />
-                    {{ __('Add building') }}
+                    {{ __('Add property') }}
                 </a>
             </div>
         @endif
     </section>
 
-    {{-- Desktop: what happened lately, side by side under the buildings. --}}
+    {{-- Desktop: what happened lately, side by side under the properties. --}}
     <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-4 max-lg:hidden">
         <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="latest-payments" data-test="latest-payments">
             <h2 id="latest-payments" class="mb-2.5 text-[17px] font-bold">{{ __('Latest payments') }}</h2>
@@ -162,20 +224,20 @@ new #[Title('Buildings')] class extends Component {
                     <thead>
                         <tr class="text-[12.5px] text-muted">
                             <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Date') }}</th>
-                            <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Owner') }}</th>
-                            <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Apartment') }}</th>
+                            <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Client') }}</th>
+                            <th scope="col" class="py-2 pe-3 text-start font-semibold">{{ __('Property') }}</th>
                             <th scope="col" class="py-2 text-end font-semibold">{{ __('Amount') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($this->latestPayments as $payment)
-                            {{-- The whole row opens the apartment: the owner's link is stretched over it. --}}
+                            {{-- The whole row opens the property: the client's link is stretched over it. --}}
                             <tr wire:key="latest-payment-{{ $payment->id }}" class="relative border-t border-line transition-colors hover:bg-fg/[.03]">
                                 <td class="py-[11px] pe-3 whitespace-nowrap text-muted">{{ $payment->payment_date->translatedFormat('j M') }}</td>
                                 <td class="py-[11px] pe-3 font-semibold">
-                                    <a href="{{ route('admin.apartments.show', $payment->apartment_id) }}" wire:navigate class="rounded-md after:absolute after:inset-0"><bdi>{{ $payment->apartment->owner?->name ?? __('No owner') }}</bdi></a>
+                                    <a href="{{ route('admin.properties.show', $payment->property_id) }}" wire:navigate class="rounded-md after:absolute after:inset-0"><bdi>{{ $payment->property->owner?->name ?? __('No client') }}</bdi></a>
                                 </td>
-                                <td class="py-[11px] pe-3 text-fg-2"><bdi>{{ $payment->apartment->building->name }} <span class="font-latin whitespace-nowrap">{{ $payment->apartment->number }}</span></bdi></td>
+                                <td class="py-[11px] pe-3 text-fg-2"><bdi>@if ($payment->property->isUnit()){{ $payment->property->building->name }} <span class="font-latin whitespace-nowrap">{{ $payment->property->name }}</span>@else{{ $payment->property->name }}@endif</bdi></td>
                                 <td class="py-[11px] text-end font-latin font-bold whitespace-nowrap text-ok"><bdi dir="ltr">{{ \App\Support\Money::format($payment->amount_cents) }}</bdi></td>
                             </tr>
                         @endforeach
@@ -184,6 +246,15 @@ new #[Title('Buildings')] class extends Component {
             @endif
         </section>
 
+        <div class="flex flex-col gap-4">
+        @if ($this->renewals->isNotEmpty())
+            <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="renewals-due-desktop" data-test="renewals-desktop">
+                <h2 id="renewals-due-desktop" class="mb-1 flex items-center gap-2 text-[17px] font-bold">
+                    <x-icon name="clock" :size="18" class="text-owes" />{{ __('Renewals due') }}
+                </h2>
+                @include('partials.renewals-list', ['contracts' => $this->renewals])
+            </section>
+        @endif
         <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="recent-announcements" data-test="recent-announcements">
             <h2 id="recent-announcements" class="mb-2.5 text-[17px] font-bold">{{ __('Recent announcements') }}</h2>
             @if ($this->recentAnnouncements->isEmpty())
@@ -195,8 +266,8 @@ new #[Title('Buildings')] class extends Component {
                             <a href="{{ route('admin.announcements.edit', $announcement) }}" wire:navigate class="flex items-start justify-between gap-2.5 py-[11px] transition-colors hover:bg-fg/[.03]">
                                 <span class="min-w-0">
                                     <span class="block text-[14px] font-semibold wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></span>
-                                    {{-- A personal announcement has no building: its owner's name instead. --}}
-                                    <span class="mt-0.5 block text-[12.5px] text-muted wrap-anywhere"><bdi>{{ $announcement->building?->name ?? __('Only for :name', ['name' => $announcement->owner?->name]) }}</bdi></span>
+                                    {{-- A personal announcement has no building: its client's name instead. --}}
+                                    <span class="mt-0.5 block text-[12.5px] text-muted wrap-anywhere"><bdi>{{ $announcement->property?->name ?? __('Only for :name', ['name' => $announcement->client?->name]) }}</bdi></span>
                                 </span>
                                 <span class="shrink-0 text-[12.5px] text-muted">{{ $announcement->announcement_date->translatedFormat('j M') }}</span>
                             </a>
@@ -205,5 +276,6 @@ new #[Title('Buildings')] class extends Component {
                 </ul>
             @endif
         </section>
+        </div>
     </div>
 </div>

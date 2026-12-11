@@ -84,7 +84,7 @@ test('email verification status is unchanged when email address is unchanged', f
 });
 
 test('delete account is not available', function () {
-    foreach ([User::factory()->admin()->create(), User::factory()->owner()->create()] as $user) {
+    foreach ([User::factory()->admin()->create(), User::factory()->client()->create()] as $user) {
         $this->actingAs($user)->get(route('profile.edit'))
             ->assertOk()
             ->assertDontSee('Delete account');

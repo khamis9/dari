@@ -27,7 +27,7 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-            'role' => Role::Owner,
+            'role' => Role::Client,
             'username' => fake()->unique()->userName(),
             'phone' => fake()->unique()->numerify('03######'),
             'email' => fake()->unique()->safeEmail(),
@@ -63,10 +63,17 @@ class UserFactory extends Factory
         ]);
     }
 
-    public function owner(): static
+    public function client(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => Role::Owner,
+            'role' => Role::Client,
+        ]);
+    }
+
+    public function concierge(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Concierge,
         ]);
     }
 

@@ -1,6 +1,6 @@
 {{--
     Balance status pill: red with a clock when money is owed, green with a check otherwise. Never colour alone.
-    Sizes from the mockups: sm (building cards), md (apartment balance card), lg (owner's black apartment card).
+    Sizes from the mockups: sm (building cards), md (apartment balance card), lg (client's black property card).
 --}}
 @props(['owes' => false, 'size' => 'sm'])
 

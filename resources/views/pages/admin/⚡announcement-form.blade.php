@@ -2,7 +2,7 @@
 
 use App\Models\Announcement;
 use App\Models\AnnouncementPhoto;
-use App\Models\Building;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use Flux\Flux;
@@ -18,9 +18,9 @@ use Livewire\WithFileUploads;
 new #[Title('Announcement')] class extends Component {
     use WithFileUploads;
 
-    /** Set for a building announcement; $owner is set for a personal one. */
-    public ?Building $building = null;
-    public ?User $owner = null;
+    /** Set for a building announcement; $client is set for a personal one. */
+    public ?Property $building = null;
+    public ?User $client = null;
     public ?Announcement $announcement = null;
 
     public string $title = '';
@@ -36,24 +36,24 @@ new #[Title('Announcement')] class extends Component {
     /** Ids of saved photos to delete on Save. */
     public array $removed = [];
 
-    public function mount(?Building $building = null, ?User $owner = null, ?Announcement $announcement = null): void
+    public function mount(?Property $building = null, ?User $client = null, ?Announcement $announcement = null): void
     {
         $announcement?->exists ? $this->authorize('update', $announcement) : $this->authorize('create', Announcement::class);
 
         if ($announcement?->exists) {
             $this->announcement = $announcement;
-            $this->building = $announcement->building;
-            $this->owner = $announcement->owner;
+            $this->building = $announcement->property;
+            $this->client = $announcement->client;
             $this->title = $announcement->title;
             $this->body = $announcement->body;
             $this->announcement_date = $announcement->announcement_date->toDateString();
         } else {
-            if ($owner?->exists) {
-                // Only owner accounts (404 for an admin's id).
-                $this->authorize('update', $owner);
-                $this->owner = $owner;
+            if ($client?->exists) {
+                // Only client accounts (404 for an admin's id).
+                $this->authorize('update', $client);
+                $this->client = $client;
             } else {
-                abort_unless($building?->exists === true, 404);
+                abort_unless($building?->exists === true && $building->isBuilding(), 404);
                 $this->building = $building;
             }
 
@@ -93,7 +93,7 @@ new #[Title('Announcement')] class extends Component {
                     break;
                 }
 
-                $check = Validator::make(['photo' => $file], ['photo' => AnnouncementPhoto::rules()], Building::photoMessages(), ['photo' => __('Photo')]);
+                $check = Validator::make(['photo' => $file], ['photo' => AnnouncementPhoto::rules()], Property::photoMessages(), ['photo' => __('Photo')]);
 
                 if ($check->fails()) {
                     $this->addError("picked.{$kind}", $check->errors()->first('photo'));
@@ -142,7 +142,7 @@ new #[Title('Announcement')] class extends Component {
             $names["uploads.{$kind}.*"] = __('Photo');
         }
 
-        $messages = array_merge(...array_map(fn (string $kind) => Building::photoMessages("uploads.{$kind}.*"), AnnouncementPhoto::KINDS));
+        $messages = array_merge(...array_map(fn (string $kind) => Property::photoMessages("uploads.{$kind}.*"), AnnouncementPhoto::KINDS));
 
         $validated = Arr::only($this->validate($rules, $messages, $names), ['title', 'body', 'announcement_date']);
 
@@ -152,7 +152,7 @@ new #[Title('Announcement')] class extends Component {
             return;
         }
 
-        $announcement = $this->announcement ?? new Announcement(['building_id' => $this->building?->id, 'owner_id' => $this->owner?->id]);
+        $announcement = $this->announcement ?? new Announcement(['property_id' => $this->building?->id, 'client_id' => $this->client?->id]);
         $isNew = ! $announcement->exists;
 
         DB::transaction(function () use ($announcement, $validated): void {
@@ -203,11 +203,11 @@ new #[Title('Announcement')] class extends Component {
         $this->redirect($this->backUrl(), navigate: true);
     }
 
-    /** Where it was opened from: the owner's page, or the building's Notices tab. */
+    /** Where it was opened from: the client's page, or the building's Notices tab. */
     public function backUrl(): string
     {
-        return $this->owner
-            ? route('admin.owners.edit', $this->owner)
+        return $this->client
+            ? route('admin.clients.show', $this->client)
             : route('admin.buildings.show', ['building' => $this->building, 'tab' => 'announcements']);
     }
 }; ?>
@@ -215,17 +215,17 @@ new #[Title('Announcement')] class extends Component {
 @php($full = $this->photoCount() >= \App\Models\Announcement::MAX_PHOTOS)
 
 <div class="leading-[normal]">
-    <x-top-bar :back="$this->backUrl()" :label="$owner ? $owner->name : $building->name"
+    <x-top-bar :back="$this->backUrl()" :label="$client ? $client->name : $building->name"
                :crumbs="[
-                   ...($owner
-                       ? [[__('Owners'), route('admin.owners.index')], [$owner->name, $this->backUrl()]]
-                       : [[__('Buildings'), route('admin.home')], [$building->name, $this->backUrl()]]),
+                   ...($client
+                       ? [[__('Clients'), route('admin.clients.index')], [$client->name, $this->backUrl()]]
+                       : [[__('Properties'), route('admin.home')], [$building->name, $this->backUrl()]]),
                    [$announcement ? __('Edit announcement') : __('Add announcement'), null],
                ]" />
 
     <div class="flex flex-col gap-5 pt-1">
         <x-page-header :title="$announcement ? __('Edit announcement') : __('Add announcement')"
-                       :description="$owner ? __('Personal: only :name sees it.', ['name' => $owner->name]) : null" />
+                       :description="$client ? __('Personal: only :name sees it.', ['name' => $client->name]) : null" />
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
             <flux:input wire:model="title" :label="__('Title')" required />
@@ -261,7 +261,7 @@ new #[Title('Announcement')] class extends Component {
 
         @if ($announcement)
             <x-delete-action name="delete-announcement" :label="__('Delete announcement')" :heading="__('Delete this announcement?')"
-                             :text="$owner ? __('The owner will no longer see it. This cannot be undone.') : __('Owners will no longer see it. This cannot be undone.')" />
+                             :text="$client ? __('The client will no longer see it. This cannot be undone.') : __('Clients and building contacts will no longer see it. This cannot be undone.')" />
         @endif
     </div>
 </div>

@@ -64,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Livewire actions arrive at its own update endpoint, not the page's route. Re-run the role check
-        // of the page the component came from on every action, so an owner can never trigger an admin
+        // of the page the component came from on every action, so a client can never trigger an admin
         // component's methods (policies inside each action check again).
         Livewire::addPersistentMiddleware([EnsureUserHasRole::class]);
     }

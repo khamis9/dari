@@ -1,27 +1,27 @@
 <?php
 
-use App\Models\Apartment;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Support\Money;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Apartment')] class extends Component {
-    public Apartment $apartment;
+new #[Title('Property')] class extends Component {
+    public Property $property;
 
-    public function mount(Apartment $apartment): void
+    public function mount(Property $property): void
     {
-        // Another owner's apartment does not exist for this owner (404).
-        $this->authorize('view', $apartment);
+        // Another client's property does not exist for this client (404).
+        $this->authorize('view', $property);
 
-        $this->apartment = $apartment->load('building:id,name');
+        $this->property = $property->load('building:id,name,region,location');
     }
 
     #[Computed]
     public function balanceCents(): int
     {
-        return $this->apartment->balanceCents();
+        return $this->property->balanceCents();
     }
 
     /**
@@ -30,17 +30,17 @@ new #[Title('Apartment')] class extends Component {
     #[Computed]
     public function history()
     {
-        $charges = $this->apartment->charges()->with('expense:id,title,expense_date')->get()
+        $charges = $this->property->charges()->with('expense:id,title,expense_date,contract_id')->get()
             ->map(fn ($c) => [
                 'key' => 'charge-'.$c->id,
                 'date' => $c->expense->expense_date,
-                'title' => $c->expense->title,
+                'title' => $c->expense->displayTitle(),
                 'cents' => $c->amount_cents,
-                'href' => route('owner.expenses.show', [$this->apartment, $c->expense_id]),
+                'href' => route('client.expenses.show', [$this->property, $c->expense_id]),
                 'created' => $c->created_at,
             ]);
 
-        $payments = $this->apartment->payments()->get()
+        $payments = $this->property->payments()->get()
             ->map(fn (Payment $p) => [
                 'key' => 'payment-'.$p->id,
                 'date' => $p->payment_date,
@@ -59,8 +59,8 @@ new #[Title('Apartment')] class extends Component {
 @php($balance = $this->balanceCents)
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('owner.home')" :title="__('Apartment')"
-               :crumbs="[[__('Home'), route('owner.home')], [$apartment->building->name.' · '.__('Apartment').' '.$apartment->number, null]]" />
+    <x-top-bar :back="route('client.home')" :title="$property->isUnit() ? $property->type->label() : $property->name"
+               :crumbs="[[__('Home'), route('client.home')], [$property->fullLabel(), null]]" />
 
     {{--
         Desktop (from 1280px): details in a 380px column, the history beside them; 1024-1279px: the two cards side
@@ -69,13 +69,17 @@ new #[Title('Apartment')] class extends Component {
     <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col">
         <section class="flex items-center gap-3.5 lg:rounded-[20px] lg:bg-surface lg:p-5 lg:shadow-hairline">
-            <x-unit-tile variant="ink" :number="$apartment->number" />
+            @if ($property->isUnit())
+                <x-unit-tile variant="ink" :number="$property->name" />
+            @else
+                <x-property-photo :property="$property" class="size-14 shrink-0 rounded-2xl" />
+            @endif
             <div class="min-w-0">
-                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3] lg:text-[21px]"><bdi>{{ $apartment->building->name }}</bdi></h1>
+                <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3] lg:text-[21px]"><bdi>{{ $property->isUnit() ? $property->building->name : $property->name }}</bdi></h1>
                 <p class="mt-[3px] text-[13.5px] text-muted">
-                    {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
-                    @if ($apartment->floor !== null) · {{ __('Floor :floor', ['floor' => $apartment->floor]) }}@endif
-                    · <bdi dir="ltr">{{ Apartment::displayArea($apartment->area) }} m²</bdi>
+                    {{ $property->isUnit() ? $property->label() : $property->type->label() }}
+                    @if ($property->floor !== null) · {{ __('Floor :floor', ['floor' => $property->floor]) }}@endif
+                    @if ($property->area !== null) · <bdi dir="ltr">{{ Property::displayArea($property->area) }} m²</bdi>@endif
                 </p>
             </div>
         </section>

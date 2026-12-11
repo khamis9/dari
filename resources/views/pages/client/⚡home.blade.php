@@ -1,67 +1,82 @@
 <?php
 
 use App\Models\Announcement;
+use App\Models\Property;
 use App\Support\Money;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('My apartments')] class extends Component {
+new #[Title('My properties')] class extends Component {
     #[Computed]
     public function apartments()
     {
-        return Auth::user()->apartments()
+        return Auth::user()->properties()
             ->with('building:id,name,photo_path')
             ->withSum('charges', 'amount_cents')
             ->withSum('payments', 'amount_cents')
-            ->orderBy('building_id')->orderBy('number')
+            ->orderBy('building_id')->orderBy('name')
             ->get();
     }
 
-    /** Latest announcements for this owner: their buildings' and their personal ones. */
+    /** Buildings this client represents: the building contact page opens from here. */
+    #[Computed]
+    public function representing()
+    {
+        return Property::query()->buildings()->where('representative_id', Auth::id())->orderBy('name')->get(['id', 'name']);
+    }
+
+    /** Latest announcements for this client: their buildings' and their personal ones. */
     #[Computed]
     public function announcements()
     {
         return Announcement::query()
             ->visibleTo(Auth::user())
-            ->with('building:id,name')
+            ->with('property:id,name')
             ->orderByDesc('announcement_date')->orderByDesc('id')
             ->limit(10)
             ->get();
     }
 }; ?>
 
-@php($severalBuildings = $this->apartments->pluck('building_id')->unique()->count() > 1)
+@php($severalBuildings = $this->apartments->pluck('building_id')->filter()->unique()->count() > 1)
 
 <div class="flex flex-col gap-[22px] leading-[normal] lg:gap-6">
     <x-greeting :name="auth()->user()->name" class="lg:hidden" />
     <x-greeting :name="auth()->user()->name" desktop class="max-lg:hidden" />
 
-    {{-- Desktop: the apartment cards side by side. --}}
+    {{-- Desktop: the property cards side by side. --}}
     <section class="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:gap-4 xl:grid-cols-3" aria-labelledby="my-apartments">
-        <h2 id="my-apartments" class="sr-only">{{ __('My apartments') }}</h2>
+        <h2 id="my-apartments" class="sr-only">{{ __('My properties') }}</h2>
 
         @if ($this->apartments->isEmpty())
-            <x-empty-state icon="buildings" class="lg:col-span-full">{{ __('No apartments are linked to your account yet.') }}</x-empty-state>
+            <x-empty-state icon="buildings" class="lg:col-span-full">{{ __('No properties are linked to your account yet.') }}</x-empty-state>
         @else
             @foreach ($this->apartments as $apt)
                 @php($balance = $apt->balanceCents())
-                {{-- One black card per apartment: the logo as a watermark cut off by the bottom end corner. --}}
-                <a href="{{ route('owner.apartments.show', $apt) }}" wire:navigate wire:key="apartment-{{ $apt->id }}"
+                {{-- One black card per property: the logo as a watermark cut off by the bottom end corner. --}}
+                <a href="{{ route('client.properties.show', $apt) }}" wire:navigate wire:key="apartment-{{ $apt->id }}"
                    class="pressable relative isolate flex flex-col gap-3.5 overflow-hidden rounded-[22px] bg-ink p-5 text-on-ink ring-1 ring-ink-edge">
                     <img src="/brand/dari/dari-mark-white.svg" alt="" aria-hidden="true" class="pointer-events-none absolute -end-[30px] -bottom-[29px] -z-10 h-auto w-[120px] opacity-[.28] select-none">
 
                     <div class="flex items-center justify-between gap-2.5">
                         <div class="flex min-w-0 items-center gap-2.5">
                             <span class="flex h-11 max-w-24 min-w-11 shrink-0 items-center justify-center rounded-[13px] bg-gold/16 px-1 font-latin text-[15px] font-extrabold text-gold">
-                                <span class="sr-only">{{ __('Apartment') }}</span>
-                                <bdi class="truncate">{{ $apt->number }}</bdi>
+                                @if ($apt->isUnit())
+                                    <span class="sr-only">{{ $apt->type->label() }}</span>
+                                    <bdi class="truncate">{{ $apt->name }}</bdi>
+                                @else
+                                    <x-icon name="home" :size="20" />
+                                @endif
                             </span>
                             <div class="min-w-0">
-                                <p class="truncate text-[15px] font-bold"><bdi>{{ $apt->building->name }}</bdi></p>
+                                <p class="truncate text-[15px] font-bold"><bdi>{{ $apt->isUnit() ? $apt->building->name : $apt->name }}</bdi></p>
                                 <p class="mt-px text-[13px] text-on-ink-muted">
-                                    @if ($apt->floor !== null){{ __('Floor :floor', ['floor' => $apt->floor]) }} · @endif<bdi dir="ltr">{{ \App\Models\Apartment::displayArea($apt->area) }} m²</bdi>
+                                    {{ collect([
+                                        $apt->isUnit() ? null : $apt->type->label(),
+                                        $apt->floor !== null ? __('Floor :floor', ['floor' => $apt->floor]) : null,
+                                    ])->filter()->implode(' · ') }}@if ($apt->area !== null)@if (! $apt->isUnit() || $apt->floor !== null) · @endif<bdi dir="ltr">{{ Property::displayArea($apt->area) }} m²</bdi>@endif
                                 </p>
                             </div>
                         </div>
@@ -84,6 +99,19 @@ new #[Title('My apartments')] class extends Component {
         @endif
     </section>
 
+    {{-- A building's representative: its contact page (announcements, never anyone's money). --}}
+    @foreach ($this->representing as $building)
+        <a href="{{ route('contact.buildings.show', $building) }}" wire:navigate wire:key="representing-{{ $building->id }}" data-test="representative-card"
+           class="pressable flex items-center gap-3 rounded-[18px] bg-surface p-4 shadow-hairline">
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-gold-tint text-gold-text" aria-hidden="true"><x-icon name="buildings" :size="20" /></span>
+            <span class="min-w-0 flex-1">
+                <span class="block text-[12.5px] font-semibold text-muted">{{ __('You are the building representative') }}</span>
+                <span class="block truncate text-[15px] font-bold"><bdi>{{ $building->name }}</bdi></span>
+            </span>
+            <x-icon name="forward" :size="18" class="text-muted" />
+        </a>
+    @endforeach
+
     <x-push-prompt />
 
     <section class="flex flex-col gap-3" aria-labelledby="announcements">
@@ -103,14 +131,14 @@ new #[Title('My apartments')] class extends Component {
                     <x-th key="building">{{ __('Building') }}</x-th>
                 </x-slot:head>
                 @foreach ($this->announcements as $announcement)
-                    @php($where = $announcement->isPersonal() ? __('Just for you') : $announcement->building->name)
-                    <x-tr wire:key="announcement-row-{{ $announcement->id }}" :href="route('owner.announcements.show', $announcement)"
+                    @php($where = $announcement->isPersonal() ? __('Just for you') : $announcement->property->name)
+                    <x-tr wire:key="announcement-row-{{ $announcement->id }}" :href="route('client.announcements.show', $announcement)"
                           :search="implode(' ', [$announcement->title, $announcement->body, $where, $announcement->announcement_date->translatedFormat('j F Y')])"
                           :sort="['date' => $announcement->announcement_date->toDateString().'-'.str_pad((string) $announcement->id, 10, '0', STR_PAD_LEFT), 'title' => $announcement->title, 'building' => $where]">
                         <td class="whitespace-nowrap text-muted">{{ $announcement->announcement_date->translatedFormat('j M Y') }}</td>
                         <td class="font-semibold">
                             <span class="flex items-center gap-2">
-                                <a href="{{ route('owner.announcements.show', $announcement) }}" wire:navigate class="min-w-0 rounded-md hover:underline"><bdi>{{ $announcement->title }}</bdi></a>
+                                <a href="{{ route('client.announcements.show', $announcement) }}" wire:navigate class="min-w-0 rounded-md hover:underline"><bdi>{{ $announcement->title }}</bdi></a>
                                 @if ($announcement->isNew())
                                     <x-new-chip />
                                 @endif
@@ -123,7 +151,7 @@ new #[Title('My apartments')] class extends Component {
             </x-data-table>
 
             @foreach ($this->announcements as $announcement)
-                <a href="{{ route('owner.announcements.show', $announcement) }}" wire:navigate wire:key="announcement-{{ $announcement->id }}"
+                <a href="{{ route('client.announcements.show', $announcement) }}" wire:navigate wire:key="announcement-{{ $announcement->id }}"
                    class="pressable flex flex-col gap-1.5 rounded-[18px] bg-surface p-4 shadow-hairline lg:hidden">
                     <div class="flex items-center justify-between gap-2.5">
                         <p class="min-w-0 text-[15.5px] font-bold wrap-anywhere"><bdi>{{ $announcement->title }}</bdi></p>
@@ -133,7 +161,7 @@ new #[Title('My apartments')] class extends Component {
                     </div>
                     <p class="line-clamp-3 text-[14px] leading-[1.6] text-fg-2 wrap-anywhere" dir="auto">{{ $announcement->body }}</p>
                     <p class="mt-0.5 text-[12.5px] text-muted">
-                        {{ $announcement->announcement_date->translatedFormat('j F Y') }}@if ($announcement->isPersonal()) · {{ __('Just for you') }}@elseif ($severalBuildings) · <bdi>{{ $announcement->building->name }}</bdi>@endif
+                        {{ $announcement->announcement_date->translatedFormat('j F Y') }}@if ($announcement->isPersonal()) · {{ __('Just for you') }}@elseif ($severalBuildings) · <bdi>{{ $announcement->property->name }}</bdi>@endif
                     </p>
                 </a>
             @endforeach

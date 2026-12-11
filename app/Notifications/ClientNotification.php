@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Enums\PropertyType;
+use App\Models\Property;
 use App\Models\User;
 use App\Support\Locales;
 use Illuminate\Bus\Queueable;
@@ -12,15 +14,15 @@ use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 
 /**
- * A notification for an owner (the admin never receives any): saved for the bell and the
- * notifications page, and pushed to each device the owner turned notifications on for. Queued.
+ * A notification for a client (the admin and concierges never receive any): saved for the bell and
+ * the notifications page, and pushed to each device the client turned notifications on for. Queued.
  *
  * The saved notification holds a kind and parameters, never finished text: the list renders it
  * when it is shown, in the language the viewer has then (textFor), so switching language translates
  * the whole list. The phone push is rendered when sent, always in the receiver's saved language
  * (User::preferredLocale()), never the sender's or the app's.
  */
-abstract class OwnerNotification extends Notification implements ShouldQueue
+abstract class ClientNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -31,7 +33,7 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
     abstract public function kind(): string;
 
     /**
-     * What the text needs (amounts in cents, titles, apartment numbers): scalars and arrays only,
+     * What the text needs (amounts in cents, titles, property names): scalars and arrays only,
      * as it is saved as JSON.
      *
      * @return array<string, mixed>
@@ -85,6 +87,40 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
             ->delete();
     }
 
+    /**
+     * How a notification names a property, from what it saved: "apartment 3B", "commercial unit 2",
+     * or a standalone property's name. Saved before properties: a unit number, so an apartment.
+     *
+     * @param  array<string, mixed>  $saved  ['name' => ..., 'kind' => 'apartment'|'commercial'|'named']
+     */
+    public static function propertyLabel(array $saved): string
+    {
+        $name = (string) ($saved['name'] ?? '');
+
+        return match ($saved['kind'] ?? 'apartment') {
+            'named' => $name,
+            'commercial' => __('notification-texts.commercial_unit', ['name' => $name]),
+            default => __('notification-texts.apartment', ['name' => $name]),
+        };
+    }
+
+    /**
+     * What propertyLabel() needs, saved with the notification.
+     *
+     * @return array{name: string, kind: string}
+     */
+    protected static function propertyParams(Property $property): array
+    {
+        return [
+            'name' => $property->name,
+            'kind' => match (true) {
+                ! $property->isUnit() => 'named',
+                $property->type === PropertyType::Commercial => 'commercial',
+                default => 'apartment',
+            },
+        ];
+    }
+
     public static function pushIsConfigured(): bool
     {
         return filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key'));
@@ -106,7 +142,7 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
 
     public function shouldSend(User $notifiable, string $channel): bool
     {
-        return $notifiable->isOwner();
+        return $notifiable->isClient();
     }
 
     /**
@@ -162,7 +198,7 @@ abstract class OwnerNotification extends Notification implements ShouldQueue
             ->dir(Locales::dir($locale))
             ->tag((string) $this->id)
             // Tapping it marks it read, then opens the related page.
-            ->data(['url' => route('owner.notifications.open', (string) $this->id, false)]);
+            ->data(['url' => route('client.notifications.open', (string) $this->id, false)]);
 
         if ($image = $this->image($notifiable)) {
             $message->image($image);

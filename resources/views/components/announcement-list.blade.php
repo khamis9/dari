@@ -1,5 +1,5 @@
 {{--
-    The admin's list of announcements (building page, owner page): each opens its edit form.
+    The admin's list of announcements (building page, client page): each opens its edit form.
     Phones: a list card. Desktop: a table with search and sorting; $query / $card as in x-data-table
     (the building page filters it from its own search box, inside its card).
 --}}

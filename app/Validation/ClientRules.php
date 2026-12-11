@@ -8,9 +8,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
 /**
- * Validation shared by every form that creates or edits an owner account.
+ * Validation shared by every form that creates or edits a client (or concierge) account.
  */
-final class OwnerRules
+final class ClientRules
 {
     /**
      * Phone is required, checked after User::normalizePhone() so "03 123 456" and "+961 3 123456" collide.
@@ -53,7 +53,7 @@ final class OwnerRules
     }
 
     /**
-     * Owners: at least 8 characters, no other rules. The admin keeps the strong default.
+     * Clients and concierges: at least 8 characters, no other rules. The admin keeps the strong default.
      *
      * @return list<string>
      */

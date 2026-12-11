@@ -2,12 +2,16 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ContractType;
+use App\Enums\PropertyType;
+use App\Enums\Region;
 use App\Enums\Role;
+use App\Enums\SplitMode;
 use App\Models\Announcement;
-use App\Models\Apartment;
-use App\Models\Building;
+use App\Models\Contract;
 use App\Models\Expense;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
@@ -27,32 +31,36 @@ class DemoSeed extends Command
 {
     protected $signature = 'demo:seed {--no-wipe : Skip migrate:fresh (the tests run inside a transaction)}';
 
-    protected $description = 'Local only: wipe the database and load realistic demo data (buildings, owners, expenses, payments)';
+    protected $description = 'Local only: wipe the database and load realistic demo data (properties, clients, contracts, expenses, payments)';
 
     private const TZ = 'Asia/Beirut';
 
-    /** Building => [address, photo file, apartments [label, floor, m2, owner key], announcements]. */
+    /** Building => [region, location, cadastral plot, photo file, units [label, floor, m2, client key], announcements]. */
     private function buildings(): array
     {
         return [
             'Sahat Residence' => [
+                'region' => Region::Beirut,
+                'plot' => '1245',
                 'address' => 'Sioufi Street, Achrafieh, Beirut',
                 'photo' => 'building1.jpg',
-                'notes' => 'Generator shared with the neighbouring building. Concierge: Abu Ali.',
+                'notes' => 'Generator shared with the neighbouring building. Shared roof access.',
                 'apartments' => [
                     ['1A', 1, 125, 'Nadine Khoury'], ['1B', 1, 140, 'Elie Abi Nader'],
                     ['2A', 2, 165, 'Georges Haddad'], ['2B', 2, 180, 'Rima Sleiman'],
-                    ['3A', 3, 125, 'Karim Mansour'], ['3B', 3, 140, 'Demo Owner'],
+                    ['3A', 3, 125, 'Karim Mansour'], ['3B', 3, 140, 'Demo Client'],
                     ['4A', 4, 195, 'Maya Fakhoury'], ['4B', 4, 210, 'Antoine Daher'],
                 ],
                 'announcements' => [
-                    [48, 'Annual owners meeting', 'The annual owners meeting is on Sunday at 6 pm in the lobby. We will go over the expenses of the year and the elevator renovation quote. Please attend or send a representative.'],
+                    [48, 'Annual meeting', 'The annual meeting is on Sunday at 6 pm in the lobby. We will go over the expenses of the year and the elevator renovation quote. Please attend or send a representative.'],
                     [27, 'Water tank cleaning', 'The water tank on the roof will be cleaned this Thursday from 9 am to 1 pm. Water will be cut during that time. Please store what you need.'],
                     [11, 'Generator schedule changed', 'Starting this week the generator runs when the public electricity is off, 24 hours a day. Diesel consumption is higher, so expenses will reflect that.'],
                     [1, 'Elevator maintenance tomorrow', 'The elevator will be out of service tomorrow between 10 am and 12 noon for its monthly maintenance. Thank you for your understanding.'],
                 ],
             ],
             'Cedars Building' => [
+                'region' => Region::Baabda,
+                'plot' => '3310',
                 'address' => 'Hazmieh Main Road, Hazmieh, Baabda',
                 'photo' => 'building2.jpg',
                 'notes' => 'Entrance gate code changes every 6 months.',
@@ -68,6 +76,8 @@ class DemoSeed extends Command
                 ],
             ],
             'Marina Tower' => [
+                'region' => Region::Beirut,
+                'plot' => '872',
                 'address' => 'Jnah Waterfront Road, Jnah, Beirut',
                 'photo' => 'building3.jpg',
                 'notes' => 'Two elevators. Roof access only with the concierge.',
@@ -105,6 +115,7 @@ class DemoSeed extends Command
         'Cedars Building|2B' => 25, 'Cedars Building|3A' => 'settled', 'Cedars Building|3B' => 150,
         'Marina Tower|2A' => 'settled', 'Marina Tower|2B' => 40, 'Marina Tower|3A' => 95,
         'Marina Tower|3B' => 'settled', 'Marina Tower|4A' => 70, 'Marina Tower|4B' => 20, 'Marina Tower|5A' => 'settled',
+        'Villa Faqra|' => 120,
     ];
 
     public function handle(): int
@@ -125,7 +136,7 @@ class DemoSeed extends Command
         $demoPhone = config('building.demo.owner_phone');
         if (blank($demoPhone)) {
             $demoPhone = '03000099';
-            $this->warn('DEMO_OWNER_PHONE is empty: Demo Owner gets the fake number 03 000 099, so WhatsApp buttons will not reach you.');
+            $this->warn('DEMO_OWNER_PHONE is empty: Demo Client gets the fake number 03 000 099, so WhatsApp buttons will not reach you.');
         }
 
         mt_srand(2026);
@@ -142,6 +153,7 @@ class DemoSeed extends Command
         config(['queue.default' => 'sync']);
 
         Storage::disk('public')->deleteDirectory('buildings');
+        Storage::disk('public')->deleteDirectory('properties');
         Storage::disk('local')->deleteDirectory('announcements');
 
         $today = Date::now(self::TZ)->startOfDay();
@@ -154,30 +166,40 @@ class DemoSeed extends Command
                 $buildings = [];
 
                 foreach ($this->buildings() as $name => $data) {
-                    $building = Building::create(['name' => $name, 'address' => $data['address'], 'notes' => $data['notes']]);
+                    $building = Property::create([
+                        'type' => PropertyType::Building,
+                        'name' => $name,
+                        'region' => $data['region'],
+                        'location' => $data['address'],
+                        'cadastral_plot' => $data['plot'],
+                        'cadastral_block' => 'B',
+                        'notes' => $data['notes'],
+                    ]);
                     $this->attachPhoto($building, $data['photo']);
 
                     foreach ($data['apartments'] as [$label, $floor, $area, $ownerName]) {
                         if (! isset($owners[$ownerName])) {
-                            $isDemo = $ownerName === 'Demo Owner';
+                            $isDemo = $ownerName === 'Demo Client';
                             $owner = new User([
                                 'name' => $ownerName,
                                 'username' => $isDemo ? 'demo' : str_replace(' ', '.', mb_strtolower($ownerName)),
                                 'phone' => $isDemo ? $demoPhone : sprintf('03000%03d', ++$fakeNumber),
-                                // English for Demo Owner so its notifications read in English on the demo.
+                                // English for Demo Client so its notifications read in English on the demo.
                                 'locale' => $isDemo ? 'en' : null,
                                 'password' => $password,
                             ]);
                             // Active accounts with DEMO_PASSWORD: no setup link needed on the demo.
-                            $owner->forceFill(['role' => Role::Owner, 'password_set_at' => now()])->save();
+                            $owner->forceFill(['role' => Role::Client, 'password_set_at' => now()])->save();
                             $owners[$ownerName] = $owner;
                             $demoOwner = $isDemo ? $owner : $demoOwner;
                         }
 
-                        Apartment::create([
+                        Property::create([
+                            'type' => PropertyType::Apartment,
                             'building_id' => $building->id,
                             'owner_id' => $owners[$ownerName]->id,
-                            'number' => $label,
+                            'name' => $label,
+                            'cadastral_section' => (string) ($floor * 10 + ord($label[1]) - 64),
                             'floor' => $floor,
                             'area' => $area,
                         ]);
@@ -190,7 +212,10 @@ class DemoSeed extends Command
                     $this->seedBuilding($building, $announcements, $today);
                 }
 
+                $villa = $this->seedVilla($owners['Demo Client'], $today);
+                $this->seedContracts($owners, $villa, $today);
                 $this->seedPayments($today);
+                $this->seedContacts($owners, $buildings, $password);
             });
         } finally {
             Date::setTestNow();
@@ -200,19 +225,20 @@ class DemoSeed extends Command
 
         $this->info('Demo data ready.');
         $this->line('Admin:  '.config('building.admin.username').' / (ADMIN_PASSWORD)');
-        $this->line('Owners: demo (phone '.$demoPhone.') and e.g. nadine.khoury, georges.haddad / (DEMO_PASSWORD)');
+        $this->line('Clients: demo (phone '.$demoPhone.') and e.g. nadine.khoury, georges.haddad / (DEMO_PASSWORD)');
+        $this->line('Concierge: concierge / (DEMO_PASSWORD)');
 
         return self::SUCCESS;
     }
 
-    private function attachPhoto(Building $building, string $file): void
+    private function attachPhoto(Property $building, string $file): void
     {
         $path = storage_path('app/demo/'.$file);
         if (! is_file($path)) {
             return;
         }
 
-        $building->photo_path = Storage::disk('public')->putFileAs('buildings', new File($path), 'demo-'.$file);
+        $building->photo_path = Storage::disk('public')->putFileAs('properties', new File($path), 'demo-'.$file);
         $building->save();
     }
 
@@ -222,9 +248,9 @@ class DemoSeed extends Command
      *
      * @param  list<array{0: int, 1: string, 2: string}>  $announcements  [days ago, title, body]
      */
-    private function seedBuilding(Building $building, array $announcements, CarbonInterface $today): void
+    private function seedBuilding(Property $building, array $announcements, CarbonInterface $today): void
     {
-        $apartments = $building->apartments()->count();
+        $apartments = $building->units()->count();
         $scale = 0.55 + 0.45 * $apartments / 7;
         $events = [];
         $start = $today->copy()->subDays(90);
@@ -262,13 +288,13 @@ class DemoSeed extends Command
             Date::setTestNow($date->copy()->setTime(9, 30));
 
             if ($type === 'expense') {
-                $expense = new Expense(['building_id' => $building->id]);
+                $expense = new Expense(['property_id' => $building->id]);
                 $expense->fill(['title' => $title, 'amount_cents' => $cents, 'expense_date' => $date->toDateString(), 'notes' => $text])->save();
                 $expense->recalculateCharges();
                 NewExpense::sendFor($expense);
             } else {
                 $announcement = Announcement::create([
-                    'building_id' => $building->id,
+                    'property_id' => $building->id,
                     'title' => $title,
                     'body' => $text,
                     'announcement_date' => $date->toDateString(),
@@ -281,14 +307,118 @@ class DemoSeed extends Command
     }
 
     /**
+     * A standalone villa that the company manages directly for Demo Client, with its own expenses.
+     */
+    private function seedVilla(User $client, CarbonInterface $today): Property
+    {
+        $villa = Property::create([
+            'type' => PropertyType::Villa,
+            'owner_id' => $client->id,
+            'name' => 'Villa Faqra',
+            'region' => Region::Keserwan,
+            'location' => 'Faqra Club Road, Kfardebian',
+            'cadastral_plot' => '512',
+            'cadastral_section' => '3',
+            'cadastral_block' => 'A',
+            'area' => 420,
+            'notes' => 'Keys with the guard at the club gate.',
+        ]);
+
+        $expenses = [
+            [75, 'Garden maintenance', 18000],
+            [52, 'Pool cleaning', 9500],
+            [30, 'Garden maintenance', 18000],
+            [8, 'Water heater repair', 26500],
+        ];
+
+        foreach ($expenses as [$daysAgo, $title, $cents]) {
+            $date = $today->copy()->subDays($daysAgo);
+            Date::setTestNow($date->copy()->setTime(10, 0));
+            $expense = Expense::create([
+                'property_id' => $villa->id,
+                'title' => $title,
+                'amount_cents' => $cents,
+                'split_mode' => SplitMode::Manual,
+                'expense_date' => $date->toDateString(),
+            ]);
+            $expense->chargeManually([$villa->id => $cents]);
+            NewExpense::sendFor($expense);
+        }
+
+        Date::setTestNow();
+
+        return $villa;
+    }
+
+    /**
+     * Demo Client: a yearly contract with a fee on the villa, renewing in 18 days (so the renewals panel shows).
+     * Others: a one-time contract and a yearly one without a fee. Everyone else has no contract yet.
+     *
+     * @param  array<string, User>  $clients
+     */
+    private function seedContracts(array $clients, Property $villa, CarbonInterface $today): void
+    {
+        $start = $today->copy()->addDays(18)->subYear();
+        Date::setTestNow($start->copy()->setTime(9, 0));
+        $contract = Contract::create([
+            'client_id' => $clients['Demo Client']->id,
+            'type' => ContractType::Yearly,
+            'starts_on' => $start->toDateString(),
+            'renews_on' => $start->copy()->addYear()->toDateString(),
+            'yearly_fee_cents' => 60000,
+            'fee_property_id' => $villa->id,
+        ]);
+        $contract->chargeFee($start);
+        Date::setTestNow();
+
+        Contract::create([
+            'client_id' => $clients['Nadine Khoury']->id,
+            'type' => ContractType::OneTime,
+            'starts_on' => $today->copy()->subDays(200)->toDateString(),
+        ]);
+
+        $start = $today->copy()->subDays(100);
+        Contract::create([
+            'client_id' => $clients['Georges Haddad']->id,
+            'type' => ContractType::Yearly,
+            'starts_on' => $start->toDateString(),
+            'renews_on' => $start->copy()->addYear()->toDateString(),
+        ]);
+    }
+
+    /**
+     * Building contacts: a concierge at Sahat Residence and Marina Tower, and Demo Client as the
+     * representative of Sahat Residence (Fadi Tannous at Cedars Building).
+     *
+     * @param  array<string, User>  $clients
+     * @param  array<string, array{0: Property, 1: array}>  $buildings
+     */
+    private function seedContacts(array $clients, array $buildings, string $password): void
+    {
+        $concierges = [
+            'Sahat Residence' => ['Abu Ali Hamdan', 'concierge', '03000098'],
+            'Marina Tower' => ['Hassan Mrad', 'hassan.mrad', '03000097'],
+        ];
+
+        foreach ($concierges as $buildingName => [$name, $username, $phone]) {
+            $concierge = new User(['name' => $name, 'username' => $username, 'phone' => $phone, 'password' => $password]);
+            $concierge->forceFill(['role' => Role::Concierge, 'password_set_at' => now()])->save();
+            $buildings[$buildingName][0]->forceFill(['concierge_id' => $concierge->id])->save();
+        }
+
+        $buildings['Sahat Residence'][0]->forceFill(['representative_id' => $clients['Demo Client']->id])->save();
+        $buildings['Cedars Building'][0]->forceFill(['representative_id' => $clients['Fadi Tannous']->id])->save();
+    }
+
+    /**
      * Cash payments in 1-3 whole-dollar instalments, so each apartment lands where PAYMENT_PLAN says.
      */
     private function seedPayments(CarbonInterface $today): void
     {
-        $apartments = Apartment::query()->with('building')->withSum('charges', 'amount_cents')->get();
+        $apartments = Property::query()->chargeable()->with('building')->withSum('charges', 'amount_cents')->get();
 
         foreach ($apartments as $apartment) {
-            $plan = self::PAYMENT_PLAN[$apartment->building->name.'|'.$apartment->number] ?? 'settled';
+            $plan = self::PAYMENT_PLAN[($apartment->building?->name ?? $apartment->name).'|'.($apartment->building ? $apartment->name : '')] ?? 'settled';
             $charged = (int) $apartment->charges_sum_amount_cents;
 
             $paid = match (true) {
@@ -312,7 +442,7 @@ class DemoSeed extends Command
                 }
                 Date::setTestNow($date->copy()->setTime(11, 0));
                 Payment::create([
-                    'apartment_id' => $apartment->id,
+                    'property_id' => $apartment->id,
                     'amount_cents' => $amount,
                     'payment_date' => $date->toDateString(),
                     'method' => 'cash',
@@ -324,11 +454,11 @@ class DemoSeed extends Command
         Date::setTestNow();
     }
 
-    /** Demo Owner's notifications are read, except the three newest. */
-    private function markNotificationsRead(User $owner): void
+    /** Demo Client's notifications are read, except the three newest. */
+    private function markNotificationsRead(User $client): void
     {
-        $unread = $owner->notifications()->latest()->limit(3)->pluck('id');
+        $unread = $client->notifications()->latest()->limit(3)->pluck('id');
 
-        $owner->notifications()->whereNotIn('id', $unread)->update(['read_at' => now()]);
+        $client->notifications()->whereNotIn('id', $unread)->update(['read_at' => now()]);
     }
 }

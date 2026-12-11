@@ -5,7 +5,7 @@ use App\Livewire\Concerns\ManagesAccountAccess;
 use App\Models\User;
 use App\Support\AccountSetup;
 use App\Support\WhatsApp;
-use App\Validation\OwnerRules;
+use App\Validation\ClientRules;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -60,9 +60,9 @@ new #[Title('Admin')] class extends Component {
 
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => OwnerRules::phone($this->admin?->id),
-            'username' => OwnerRules::username($this->admin?->id),
-        ], OwnerRules::messages(), [
+            'phone' => ClientRules::phone($this->admin?->id),
+            'username' => ClientRules::username($this->admin?->id),
+        ], ClientRules::messages(), [
             'name' => __('Name'),
             'phone' => __('Phone'),
             'username' => __('Username'),

@@ -4,11 +4,11 @@ namespace App\Support;
 
 use Illuminate\Support\Collection;
 
-/** An apartment's history (charges and payments): helpers shared by the admin and owner apartment pages. */
+/** A property's history (charges and payments): helpers shared by the admin and client property pages. */
 final class History
 {
     /**
-     * Each row (newest first, 'cents' + for a charge, − for a payment) with the apartment's balance
+     * Each row (newest first, 'cents' + for a charge, − for a payment) with the property's balance
      * just after it, as 'after' ("Balance after" in the desktop table).
      *
      * @param  Collection<int, array<string, mixed>>  $rows

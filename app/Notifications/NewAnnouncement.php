@@ -9,25 +9,25 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
 /**
- * A new announcement, for every owner with an apartment in its building, or for the one owner of a
+ * A new announcement, for every client with a unit in its building, or for the one client of a
  * personal announcement. The text is its title; the phone notification shows its first photo.
  */
-class NewAnnouncement extends OwnerNotification
+class NewAnnouncement extends ClientNotification
 {
     public function __construct(public Announcement $announcement) {}
 
     public static function sendFor(Announcement $announcement): void
     {
-        $owners = User::query()
-            ->where('role', Role::Owner)
+        $clients = User::query()
+            ->where('role', Role::Client)
             ->when(
                 $announcement->isPersonal(),
-                fn ($query) => $query->whereKey($announcement->owner_id),
-                fn ($query) => $query->whereHas('apartments', fn ($q) => $q->where('building_id', $announcement->building_id)),
+                fn ($query) => $query->whereKey($announcement->client_id),
+                fn ($query) => $query->whereHas('properties', fn ($q) => $q->where('building_id', $announcement->property_id)),
             )
             ->get();
 
-        Notification::send($owners, new self($announcement));
+        Notification::send($clients, new self($announcement));
     }
 
     /** The announcement is being deleted: its notifications go too. */
@@ -58,7 +58,7 @@ class NewAnnouncement extends OwnerNotification
 
     public function url(): string
     {
-        return route('owner.announcements.show', $this->announcement, false);
+        return route('client.announcements.show', $this->announcement, false);
     }
 
     protected function image(User $notifiable): ?string
@@ -75,6 +75,6 @@ class NewAnnouncement extends OwnerNotification
 
     protected function building(): ?string
     {
-        return $this->announcement->building?->name;
+        return $this->announcement->property?->name;
     }
 }

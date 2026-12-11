@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Apartment;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Support\Money;
 use App\Support\WhatsApp;
 use Livewire\Attributes\Computed;
@@ -9,22 +9,24 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Apartment')] class extends Component {
-    public Apartment $apartment;
+new #[Title('Property')] class extends Component {
+    public Property $property;
 
     /** The payment just saved, for the "Send receipt on WhatsApp" button. */
     #[Locked]
     public ?int $receiptPaymentId = null;
 
-    public function mount(Apartment $apartment): void
+    public function mount(Property $property): void
     {
-        // The admin's view of an apartment (owner's phone, payments to edit): managing rights, not just viewing.
-        $this->authorize('update', $apartment);
+        // The admin's view of a unit or standalone property (client's phone, payments to edit): managing
+        // rights, not just viewing. A building has its own page.
+        $this->authorize('update', $property);
+        abort_if($property->isBuilding(), 404);
 
-        $this->apartment = $apartment->load('building', 'owner');
+        $this->property = $property->load('building', 'owner');
 
         $id = session('receipt_payment_id');
-        if ($id !== null && $apartment->payments()->whereKey($id)->exists()) {
+        if ($id !== null && $property->payments()->whereKey($id)->exists()) {
             $this->receiptPaymentId = (int) $id;
         }
     }
@@ -32,7 +34,7 @@ new #[Title('Apartment')] class extends Component {
     #[Computed]
     public function balanceCents(): int
     {
-        return $this->apartment->balanceCents();
+        return $this->property->balanceCents();
     }
 
     #[Computed]
@@ -46,14 +48,14 @@ new #[Title('Apartment')] class extends Component {
     {
         $payment = $this->receiptPayment;
 
-        return $payment ? WhatsApp::receiptUrl($payment->setRelation('apartment', $this->apartment)) : null;
+        return $payment ? WhatsApp::receiptUrl($payment->setRelation('property', $this->property)) : null;
     }
 
-    /** Only when the owner owes something: no reminder at zero or in credit. */
+    /** Only when the client owes something: no reminder at zero or in credit. */
     #[Computed]
     public function reminderUrl(): ?string
     {
-        return $this->balanceCents > 0 ? WhatsApp::reminderUrl($this->apartment) : null;
+        return $this->balanceCents > 0 ? WhatsApp::reminderUrl($this->property) : null;
     }
 
     /**
@@ -64,18 +66,18 @@ new #[Title('Apartment')] class extends Component {
     #[Computed]
     public function history()
     {
-        $charges = $this->apartment->charges()->with('expense:id,title,expense_date')->get()
+        $charges = $this->property->charges()->with('expense:id,title,expense_date,contract_id')->get()
             ->map(fn ($c) => [
                 'key' => 'charge-'.$c->id,
                 'date' => $c->expense->expense_date,
-                'title' => $c->expense->title,
+                'title' => $c->expense->displayTitle(),
                 'notes' => null,
                 'cents' => $c->amount_cents,
                 'href' => route('admin.expenses.show', $c->expense_id),
                 'created' => $c->created_at,
             ]);
 
-        $payments = $this->apartment->payments()->get()
+        $payments = $this->property->payments()->get()
             ->map(fn (Payment $p) => [
                 'key' => 'payment-'.$p->id,
                 'date' => $p->payment_date,
@@ -94,21 +96,24 @@ new #[Title('Apartment')] class extends Component {
 }; ?>
 @php
     $balance = $this->balanceCents;
-    $owner = $apartment->owner;
+    $owner = $property->owner;
+    $building = $property->building;
+    $crumbs = $building
+        ? [[__('Properties'), route('admin.home')], [$building->name, route('admin.buildings.show', $building)], [$property->label(), null]]
+        : [[__('Properties'), route('admin.home')], [$property->name, null]];
 @endphp
 
 <div class="leading-[normal]">
-    <x-top-bar :back="route('admin.buildings.show', $apartment->building)" :label="$apartment->building->name"
-               :crumbs="[[__('Buildings'), route('admin.home')], [$apartment->building->name, route('admin.buildings.show', $apartment->building)], [__('Apartment').' '.$apartment->number, null]]">
-        <x-button variant="link" size="sm" :href="route('admin.apartments.edit', $apartment)">{{ __('Edit') }}</x-button>
+    <x-top-bar :back="$building ? route('admin.buildings.show', $building) : route('admin.home')" :label="$building?->name ?? __('Properties')" :crumbs="$crumbs">
+        <x-button variant="link" size="sm" :href="route('admin.properties.edit', $property)">{{ __('Edit') }}</x-button>
     </x-top-bar>
 
     {{--
         Desktop (from 1280px): details and actions in a 380px column, the history beside them; 1024-1279px: the two
         cards side by side above the history. On phones one column (the wrapper is display: contents).
     --}}
-    <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col">
+    <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col xl:items-stretch">
         {{-- Just after recording a payment: a card with the payment's icon (as in History) and the receipt button. --}}
         @if ($this->receiptUrl)
             <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline lg:col-span-2" role="status">
@@ -121,18 +126,30 @@ new #[Title('Apartment')] class extends Component {
         @endif
 
         <section class="flex items-center gap-3.5 lg:rounded-[20px] lg:bg-surface lg:p-5 lg:shadow-hairline">
-            <x-unit-tile variant="ink" :number="$apartment->number" />
+            @if ($building)
+                <x-unit-tile variant="ink" :number="$property->name" />
+            @else
+                <x-property-photo :property="$property" class="size-14 shrink-0 rounded-2xl" />
+            @endif
             <div class="min-w-0">
                 <h1 class="text-[22px] font-extrabold wrap-anywhere ltr:tracking-[-0.4px] rtl:font-bold rtl:leading-[1.3] lg:text-[21px]">
-                    @if ($owner)
+                    @if ($building && $owner)
                         <bdi>{{ $owner->name }}</bdi>
                     @else
-                        {{ __('Apartment') }} <bdi>{{ $apartment->number }}</bdi>
+                        <bdi>{{ $property->label() }}</bdi>
                     @endif
                 </h1>
                 <p class="mt-[3px] text-[13.5px] text-muted">
-                    @if ($apartment->floor !== null){{ __('Floor :floor', ['floor' => $apartment->floor]) }} · @endif<bdi dir="ltr">{{ Apartment::displayArea($apartment->area) }} m²</bdi>
-                    · @if ($owner)<bdi dir="ltr">{{ \App\Models\User::displayPhone($owner->phone) }}</bdi>@else{{ __('No owner') }}@endif
+                    @if ($building)
+                        {{ $property->label() }} ·
+                    @else
+                        {{ $property->type->label() }} ·
+                    @endif
+                    @if ($owner)
+                        <a href="{{ route('admin.clients.show', $owner) }}" wire:navigate class="rounded-md font-semibold text-fg-2 hover:underline" data-test="client-link"><bdi>{{ $building ? \App\Models\User::displayPhone($owner->phone) : $owner->name }}</bdi></a>
+                    @else
+                        {{ __('No client') }}
+                    @endif
                 </p>
             </div>
         </section>
@@ -152,15 +169,22 @@ new #[Title('Apartment')] class extends Component {
                 </x-status-chip>
             </div>
 
-            <x-button variant="gold" size="lg" icon="cash" :href="route('admin.payments.create', $apartment)">{{ __('Record cash payment') }}</x-button>
+            <x-button variant="gold" size="lg" icon="cash" :href="route('admin.payments.create', $property)">{{ __('Record cash payment') }}</x-button>
+
+            {{-- A standalone property is managed directly: its expenses are charged to it in full. --}}
+            @if ($property->isStandalone())
+                <x-button size="lg" icon="receipt" :href="route('admin.expenses.create', $property)" data-test="add-expense">{{ __('Add expense') }}</x-button>
+            @endif
 
             @if ($this->reminderUrl)
                 <x-button icon="whatsapp" class="h-12!" :href="$this->reminderUrl" target="_blank" rel="noopener">{{ __('Send WhatsApp reminder') }}</x-button>
             @endif
 
             {{-- Desktop: Edit is here (on phones it is in the top bar). --}}
-            <x-button variant="link" size="sm" :href="route('admin.apartments.edit', $apartment)" class="-my-1 max-lg:hidden">{{ __('Edit apartment') }}</x-button>
+            <x-button variant="link" size="sm" :href="route('admin.properties.edit', $property)" class="-my-1 max-lg:hidden">{{ $building ? __('Edit unit') : __('Edit property') }}</x-button>
         </section>
+
+        <div class="lg:col-span-2 xl:col-span-1">@include('partials.property-details', ['property' => $property])</div>
         </div>
 
         <x-history-table :rows="$this->history" class="max-lg:hidden" />

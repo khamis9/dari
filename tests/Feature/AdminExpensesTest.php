@@ -1,9 +1,8 @@
 <?php
 
-use App\Models\Apartment;
-use App\Models\Building;
 use App\Models\Charge;
 use App\Models\Expense;
+use App\Models\Property;
 use App\Models\User;
 use App\Support\AccountSetup;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -12,17 +11,17 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
-    $this->building = Building::factory()->create();
+    $this->building = Property::factory()->create();
 });
 
-function apartment(Building $building, string $number, string|int|float $area): Apartment
+function apartment(Property $building, string $number, string|int|float $area): Property
 {
-    return Apartment::create(['building_id' => $building->id, 'number' => $number, 'area' => $area]);
+    return Property::create(['type' => 'apartment', 'building_id' => $building->id, 'name' => $number, 'area' => $area]);
 }
 
-function addExpense(Building $building, string $amount, string $title = 'Generator'): Expense
+function addExpense(Property $building, string $amount, string $title = 'Generator'): Expense
 {
-    Livewire::test('pages::admin.expense-form', ['building' => $building])
+    Livewire::test('pages::admin.expense-form', ['property' => $building])
         ->set('title', $title)
         ->set('amount', $amount)
         ->call('save')
@@ -34,8 +33,8 @@ function addExpense(Building $building, string $amount, string $title = 'Generat
 /** @return array<string, int> apartment number => cents */
 function sharesOf(Expense $expense): array
 {
-    return $expense->charges()->with('apartment')->get()
-        ->mapWithKeys(fn (Charge $c) => [$c->apartment->number => $c->amount_cents])->sort()->all();
+    return $expense->charges()->with('property')->get()
+        ->mapWithKeys(fn (Charge $c) => [$c->property->name => $c->amount_cents])->sort()->all();
 }
 
 test('split always sums exactly to the amount', function (int $amount, array $areas) {
@@ -70,7 +69,7 @@ test('admin adds an expense: charges split by area, Arabic digits and decimal co
     apartment($this->building, '2A', 100);
     apartment($this->building, '3A', '100.5');
 
-    Livewire::test('pages::admin.expense-form', ['building' => $this->building])
+    Livewire::test('pages::admin.expense-form', ['property' => $this->building])
         ->assertSet('expense_date', now('Asia/Beirut')->toDateString())
         ->set('title', 'Diesel')
         ->set('amount', '١٠٠,٥٠')
@@ -90,7 +89,7 @@ test('invalid amounts are rejected', function (string $amount) {
     $this->actingAs($this->admin);
     apartment($this->building, '1A', 100);
 
-    Livewire::test('pages::admin.expense-form', ['building' => $this->building])
+    Livewire::test('pages::admin.expense-form', ['property' => $this->building])
         ->set('title', 'X')
         ->set('amount', $amount)
         ->call('save')
@@ -148,8 +147,8 @@ test('charges are a snapshot: changing areas or adding apartments later does not
 test('adding an expense is blocked when the building has no apartments', function () {
     $this->actingAs($this->admin);
 
-    Livewire::test('pages::admin.expense-form', ['building' => $this->building])
-        ->assertSee('This building has no apartments yet.')
+    Livewire::test('pages::admin.expense-form', ['property' => $this->building])
+        ->assertSee('This building has no units yet.')
         ->set('title', 'Diesel')
         ->set('amount', '100')
         ->call('save')
@@ -158,7 +157,7 @@ test('adding an expense is blocked when the building has no apartments', functio
     expect(Expense::count())->toBe(0);
 
     $this->get(route('admin.buildings.show', $this->building))
-        ->assertSee('Add apartments to this building first.')
+        ->assertSee('Add units to this building first.')
         ->assertDontSee(route('admin.expenses.create', $this->building));
 });
 
@@ -166,8 +165,8 @@ test('building page lists expenses newest first and shows apartment balances', f
     $this->actingAs($this->admin);
     apartment($this->building, '1A', 100);
     apartment($this->building, '2A', 300);
-    Expense::create(['building_id' => $this->building->id, 'title' => 'Old', 'amount_cents' => 1000, 'expense_date' => '2026-01-01'])->recalculateCharges();
-    Expense::create(['building_id' => $this->building->id, 'title' => 'New', 'amount_cents' => 2000, 'expense_date' => '2026-06-01'])->recalculateCharges();
+    Expense::create(['property_id' => $this->building->id, 'title' => 'Old', 'amount_cents' => 1000, 'expense_date' => '2026-01-01'])->recalculateCharges();
+    Expense::create(['property_id' => $this->building->id, 'title' => 'New', 'amount_cents' => 2000, 'expense_date' => '2026-06-01'])->recalculateCharges();
 
     $this->get(route('admin.buildings.show', $this->building))
         ->assertOk()
@@ -179,7 +178,7 @@ test('expense detail page shows total, date, notes and each share', function () 
     $this->actingAs($this->admin);
     apartment($this->building, '1A', 100);
     apartment($this->building, '2A', 300);
-    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 123456, 'expense_date' => '2026-03-15', 'notes' => 'Tank refill']);
+    $expense = Expense::create(['property_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 123456, 'expense_date' => '2026-03-15', 'notes' => 'Tank refill']);
     $expense->recalculateCharges();
 
     $this->get(route('admin.expenses.show', $expense))
@@ -189,9 +188,9 @@ test('expense detail page shows total, date, notes and each share', function () 
 });
 
 test('owners cannot reach expense pages', function () {
-    $owner = User::factory()->owner()->create();
+    $owner = User::factory()->client()->create();
     apartment($this->building, '1A', 100);
-    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'X', 'amount_cents' => 100, 'expense_date' => '2026-01-01']);
+    $expense = Expense::create(['property_id' => $this->building->id, 'title' => 'X', 'amount_cents' => 100, 'expense_date' => '2026-01-01']);
 
     $this->actingAs($owner);
     $this->get(route('admin.expenses.create', $this->building))->assertForbidden();
@@ -201,7 +200,7 @@ test('owners cannot reach expense pages', function () {
 
 test('owner passwords need only 8 characters; the admin keeps the strong rule', function () {
     app()->detectEnvironment(fn () => 'production');
-    $owner = User::factory()->owner()->create(['password' => Hash::make('old-password')]);
+    $owner = User::factory()->client()->create(['password' => Hash::make('old-password')]);
     $apt = apartment($this->building, '1A', 100);
 
     // Creating the password from a setup link: 8 characters are enough for an owner.
@@ -234,19 +233,19 @@ test('owner passwords need only 8 characters; the admin keeps the strong rule', 
 test('editing an expense re-splits over the originally charged apartments using saved areas', function () {
     $a = apartment($this->building, '1A', 100);
     $b = apartment($this->building, '2A', 300);
-    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
+    $expense = Expense::create(['property_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
     $expense->recalculateCharges();
 
     $expense->update(['amount_cents' => 2000]);
     $expense->recalculateCharges();
 
-    expect($expense->charges()->pluck('amount_cents', 'apartment_id')->all())->toBe([$a->id => 500, $b->id => 1500]);
+    expect($expense->charges()->pluck('amount_cents', 'property_id')->all())->toBe([$a->id => 500, $b->id => 1500]);
 });
 
 test('an apartment added after an expense is not charged when the expense is edited', function () {
     $a = apartment($this->building, '1A', 100);
     $b = apartment($this->building, '2A', 100);
-    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
+    $expense = Expense::create(['property_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
     $expense->recalculateCharges();
 
     $c = apartment($this->building, '3A', 200);
@@ -254,7 +253,7 @@ test('an apartment added after an expense is not charged when the expense is edi
     $expense->recalculateCharges();
 
     expect($expense->charges()->count())->toBe(2)
-        ->and($expense->charges()->where('apartment_id', $c->id)->exists())->toBeFalse()
+        ->and($expense->charges()->where('property_id', $c->id)->exists())->toBeFalse()
         ->and($expense->charges()->sum('amount_cents'))->toBe(3000)
         ->and($expense->fresh()->total_area)->toBe('200.00');
 });
@@ -262,12 +261,12 @@ test('an apartment added after an expense is not charged when the expense is edi
 test('a changed apartment area is ignored when the expense is edited', function () {
     $a = apartment($this->building, '1A', 100);
     $b = apartment($this->building, '2A', 300);
-    $expense = Expense::create(['building_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
+    $expense = Expense::create(['property_id' => $this->building->id, 'title' => 'Water', 'amount_cents' => 1000, 'expense_date' => '2026-01-01']);
     $expense->recalculateCharges();
 
     $a->update(['area' => 900]);
     $expense->update(['amount_cents' => 4000]);
     $expense->recalculateCharges();
 
-    expect($expense->charges()->pluck('amount_cents', 'apartment_id')->all())->toBe([$a->id => 1000, $b->id => 3000]);
+    expect($expense->charges()->pluck('amount_cents', 'property_id')->all())->toBe([$a->id => 1000, $b->id => 3000]);
 });

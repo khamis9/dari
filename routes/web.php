@@ -25,7 +25,7 @@ Route::middleware('throttle:20,1')->group(function () {
     Route::post('setup-password/{user}', [SetupPasswordController::class, 'store'])->name('password.setup.store');
 });
 
-// The photo of a phone notification: a signed link for one owner, as the session may have expired.
+// The photo of a phone notification: a signed link for one client, as the session may have expired.
 Route::get('push-photos/{photo}/{user}', [AnnouncementPhotoController::class, 'push'])
     ->middleware(['signed:relative', 'throttle:60,1'])->name('announcement-photos.push');
 
@@ -41,33 +41,47 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::livewire('/', 'pages::admin.home')->name('admin.home');
-        Route::livewire('buildings/create', 'pages::admin.building-form')->name('admin.buildings.create');
+        // A building (with its units) or a standalone property; units are added from their building.
+        Route::livewire('properties/create', 'pages::admin.property-form')->name('admin.properties.create');
         Route::livewire('buildings/{building}', 'pages::admin.building')->name('admin.buildings.show');
-        Route::livewire('buildings/{building}/edit', 'pages::admin.building-form')->name('admin.buildings.edit');
-        Route::livewire('buildings/{building}/apartments/create', 'pages::admin.apartment-form')->name('admin.apartments.create');
-        Route::livewire('apartments/{apartment}', 'pages::admin.apartment')->name('admin.apartments.show');
-        Route::livewire('apartments/{apartment}/edit', 'pages::admin.apartment-form')->name('admin.apartments.edit');
-        Route::livewire('apartments/{apartment}/payments/create', 'pages::admin.payment-form')->name('admin.payments.create');
+        Route::livewire('buildings/{building}/units/create', 'pages::admin.property-form')->name('admin.units.create');
+        Route::livewire('properties/{property}', 'pages::admin.property')->name('admin.properties.show');
+        Route::livewire('properties/{property}/edit', 'pages::admin.property-form')->name('admin.properties.edit');
+        Route::livewire('properties/{property}/payments/create', 'pages::admin.payment-form')->name('admin.payments.create');
         Route::livewire('payments/{payment}/edit', 'pages::admin.payment-form')->name('admin.payments.edit');
-        Route::livewire('buildings/{building}/expenses/create', 'pages::admin.expense-form')->name('admin.expenses.create');
+        Route::livewire('properties/{property}/expenses/create', 'pages::admin.expense-form')->name('admin.expenses.create');
         Route::livewire('expenses/{expense}', 'pages::admin.expense')->name('admin.expenses.show');
         Route::livewire('expenses/{expense}/edit', 'pages::admin.expense-form')->name('admin.expenses.edit');
         Route::livewire('buildings/{building}/announcements/create', 'pages::admin.announcement-form')->name('admin.announcements.create');
         Route::livewire('announcements/{announcement}/edit', 'pages::admin.announcement-form')->name('admin.announcements.edit');
-        Route::livewire('owners', 'pages::admin.owners')->name('admin.owners.index');
-        Route::livewire('owners/{owner}/edit', 'pages::admin.owner-form')->name('admin.owners.edit');
-        Route::livewire('owners/{owner}/announcements/create', 'pages::admin.announcement-form')->name('admin.owners.announcements.create');
+        Route::livewire('clients', 'pages::admin.clients')->name('admin.clients.index');
+        Route::livewire('clients/create', 'pages::admin.client-form')->name('admin.clients.create');
+        Route::livewire('clients/{client}', 'pages::admin.client')->name('admin.clients.show');
+        Route::livewire('clients/{client}/edit', 'pages::admin.client-form')->name('admin.clients.edit');
+        Route::livewire('clients/{client}/announcements/create', 'pages::admin.announcement-form')->name('admin.clients.announcements.create');
     });
 
-    Route::middleware('role:owner')->prefix('my')->group(function () {
-        Route::livewire('/', 'pages::owner.home')->name('owner.home');
-        Route::livewire('apartments/{apartment}', 'pages::owner.apartment')->name('owner.apartments.show');
-        Route::livewire('apartments/{apartment}/expenses/{expense}', 'pages::owner.expense')->name('owner.expenses.show');
-        Route::livewire('announcements/{announcement}', 'pages::owner.announcement')->name('owner.announcements.show');
-        Route::livewire('notifications', 'pages::owner.notifications')->name('owner.notifications.index');
-        Route::get('notifications/{notification}', OpenNotificationController::class)->name('owner.notifications.open');
-        Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('owner.push-subscriptions.store');
-        Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('owner.push-subscriptions.destroy');
+    Route::middleware('role:client')->prefix('my')->group(function () {
+        Route::livewire('/', 'pages::client.home')->name('client.home');
+        Route::livewire('properties/{property}', 'pages::client.property')->name('client.properties.show');
+        Route::livewire('properties/{property}/expenses/{expense}', 'pages::client.expense')->name('client.expenses.show');
+        Route::livewire('announcements/{announcement}', 'pages::client.announcement')->name('client.announcements.show');
+        Route::livewire('notifications', 'pages::client.notifications')->name('client.notifications.index');
+        Route::get('notifications/{notification}', OpenNotificationController::class)->name('client.notifications.open');
+        Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('client.push-subscriptions.store');
+        Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('client.push-subscriptions.destroy');
+
+        // Links from before properties (notifications on phones): the unit kept its id.
+        Route::get('apartments/{id}', fn (string $id) => redirect()->route('client.properties.show', $id, 301))->whereNumber('id');
+        Route::get('apartments/{id}/expenses/{expense}', fn (string $id, string $expense) => redirect()->route('client.expenses.show', [$id, $expense], 301))
+            ->whereNumber(['id', 'expense']);
+    });
+
+    // Building contacts: a concierge, or a client who is a building's representative.
+    Route::middleware('role:concierge,client')->prefix('building')->group(function () {
+        Route::livewire('/', 'pages::contact.home')->name('contact.home');
+        Route::livewire('{building}', 'pages::contact.building')->name('contact.buildings.show');
+        Route::livewire('{building}/announcements/{announcement}', 'pages::client.announcement')->name('contact.announcements.show');
     });
 });
 

@@ -35,7 +35,7 @@ class AnnouncementPhoto extends Model
      */
     public static function rules(): array
     {
-        return ['required', ...array_values(array_diff(Building::photoRules(), ['nullable']))];
+        return ['required', ...array_values(array_diff(Property::photoRules(), ['nullable']))];
     }
 
     /** Relative URL, checked against the logged-in user. */

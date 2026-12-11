@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserHasRole
 {
     /**
-     * Usage: ->middleware('role:admin') or ->middleware('role:admin,owner').
+     * Usage: ->middleware('role:admin') or ->middleware('role:concierge,client').
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {

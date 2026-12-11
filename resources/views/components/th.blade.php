@@ -1,6 +1,6 @@
 {{--
     A column header of x-data-table. With $key it sorts by that column (an arrow shows the order).
-    $sorted: for a table sorted on the server (Livewire: the owners list), 'asc' / 'desc' / null, and the
+    $sorted: for a table sorted on the server (Livewire: the clients list), 'asc' / 'desc' / null, and the
     click calls wire:click="sortBy('key')" instead.
 --}}
 @props(['key' => null, 'end' => false, 'server' => false, 'sorted' => null])

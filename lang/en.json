@@ -1,7 +1,15 @@
 {
     "Settled (filter)": "Settled",
     "Invited (filter)": "Invited",
+    "Renewal due (filter)": "Renewal due",
     "WhatsApp (link)": "WhatsApp",
-    "Apartment (add button)": "Apartment",
-    "Share (of an expense)": "Share"
+    "Unit (add button)": "Unit",
+    "Share (of an expense)": "Share",
+    "Commercial (plural)": "Commercial",
+    "Beirut (governorate)": "Beirut",
+    "Akkar (governorate)": "Akkar",
+    "Nabatieh (governorate)": "Nabatieh",
+    "Plot (cadastral)": "Plot (عقار)",
+    "Section (cadastral)": "Section (القسم)",
+    "Block (cadastral)": "Block (بلوك)"
 }
