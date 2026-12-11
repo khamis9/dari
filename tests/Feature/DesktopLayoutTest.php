@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->building = Property::factory()->create(['name' => 'Sahat Residence']);
 });
 
-test('admin pages have the sidebar with Buildings, Owners and Settings, the current one marked', function () {
+test('admin pages have the sidebar with Properties, Clients, Rentals and Settings, the current one marked', function () {
     $this->actingAs($this->admin);
 
     $html = $this->get(route('admin.clients.index'))->assertOk()->getContent();
@@ -34,7 +34,7 @@ test('admin pages have the sidebar with Buildings, Owners and Settings, the curr
         ->toContain('data-test="sidebar-user-button"');
 
     $items = MainNav::items($this->admin);
-    expect(array_column($items, 'label'))->toBe(['Properties', 'Clients', 'Settings']);
+    expect(array_column($items, 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Settings']);
 
     // On the clients page only "Clients" is current: in the sidebar and in the phone tab bar.
     $this->get(route('admin.clients.index'));

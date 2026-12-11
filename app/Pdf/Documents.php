@@ -4,6 +4,7 @@ namespace App\Pdf;
 
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\RentPayment;
 use App\Models\User;
 use App\Support\Locales;
 use App\Support\Statement;
@@ -13,8 +14,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
 /**
- * The two PDFs, receipt voucher and account statement, and the links to them: one for the logged-in
- * admin or client, and a signed one that expires, to send on WhatsApp (it opens without logging in).
+ * The two PDFs, receipt voucher (for a payment or a rent payment) and account statement, and the links
+ * to them: one for the logged-in admin, client or tenant, and a signed one that expires, to send on WhatsApp (it opens without logging in).
  * Both documents carry English and Arabic side by side, whoever opens them.
  */
 class Documents
@@ -26,6 +27,14 @@ class Documents
         $payment->loadMissing('property.building', 'property.owner');
 
         return $this->renderer->render('pdf.receipt', ['payment' => $payment], 'Receipt voucher '.$payment->receiptNumber());
+    }
+
+    /** A tenant's rent payment: the same voucher, for the rent of one installment's period. */
+    public function rentReceipt(RentPayment $payment): string
+    {
+        $payment->loadMissing('lease.property.building', 'installment');
+
+        return $this->renderer->render('pdf.receipt', ['rentPayment' => $payment], 'Receipt voucher '.$payment->receiptNumber());
     }
 
     public function statement(Statement $statement): string
@@ -42,6 +51,17 @@ class Documents
     public static function sharedReceiptUrl(Payment $payment): string
     {
         return URL::temporarySignedRoute('documents.shared.receipt', self::linkExpiry(), ['payment' => $payment]);
+    }
+
+    /** Download for the logged-in admin or tenant. */
+    public static function rentReceiptUrl(RentPayment $payment): string
+    {
+        return route('documents.rent-receipt', $payment);
+    }
+
+    public static function sharedRentReceiptUrl(RentPayment $payment): string
+    {
+        return URL::temporarySignedRoute('documents.shared.rent-receipt', self::linkExpiry(), ['rentPayment' => $payment]);
     }
 
     public static function statementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to): string

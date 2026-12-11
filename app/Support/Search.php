@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Search as you type, for the clients list and the admin's global search. Every word typed must match
+ * Search as you type, for the clients and rentals lists and the admin's global search. Every word typed must match
  * something about the row, in any order. Arabic-Indic digits work like Latin ones.
  */
 final class Search
@@ -64,6 +64,76 @@ final class Search
         self::everyWord($query, self::clean($search), fn (Builder $q, string $like) => $q->where('name', 'like', $like)
             ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like))
             ->orWhereHas('owner', fn (Builder $o) => $o->where('name', 'like', $like)));
+    }
+
+    /**
+     * Tenants by name or username; a number typed alone matches the phone, however it is spaced.
+     *
+     * @param  Builder<User>  $query
+     */
+    public static function tenants(Builder $query, string $search): void
+    {
+        $search = self::clean($search);
+
+        if ($phones = self::phones($search)) {
+            $query->where(function (Builder $q) use ($phones): void {
+                foreach ($phones as $phone) {
+                    $q->orWhere('phone', 'like', "%{$phone}%");
+                }
+            });
+
+            return;
+        }
+
+        self::everyWord($query, $search, fn (Builder $q, string $like) => $q->where('name', 'like', $like)
+            ->orWhere('username', 'like', $like));
+    }
+
+    /**
+     * Leases by tenant (name or phone), property, unit number or building: "sahat 2a", "nadine", "03 123 456".
+     *
+     * @param  Builder<\App\Models\Lease>  $query
+     */
+    public static function leases(Builder $query, string $search): void
+    {
+        $search = self::clean($search);
+
+        if ($phones = self::phones($search)) {
+            $query->where(function (Builder $q) use ($phones, $search): void {
+                $q->whereHas('tenant', function (Builder $t) use ($phones): void {
+                    $t->where(function (Builder $t) use ($phones): void {
+                        foreach ($phones as $phone) {
+                            $t->orWhere('phone', 'like', "%{$phone}%");
+                        }
+                    });
+                })->orWhereHas('property', fn (Builder $p) => $p->where('name', 'like', "%{$search}%"));
+            });
+
+            return;
+        }
+
+        self::everyWord($query, $search, fn (Builder $q, string $like) => $q
+            ->whereHas('tenant', fn (Builder $t) => $t->where('name', 'like', $like))
+            ->orWhereHas('property', fn (Builder $p) => $p->where('name', 'like', $like)
+                ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like))));
+    }
+
+    /**
+     * The phone digits to look for when only a number was typed ("+961 3 123 456" also finds 03123456), else [].
+     *
+     * @return list<string>
+     */
+    private static function phones(string $search): array
+    {
+        $digits = preg_replace('/\D/', '', $search);
+
+        if (preg_match('/^[\d\s+()\-.\/]+$/', $search) !== 1 || strlen($digits) < 2) {
+            return [];
+        }
+
+        $digits = preg_replace('/^00/', '', $digits);
+
+        return array_values(array_filter([$digits, str_starts_with($digits, '961') ? substr($digits, 3) : null]));
     }
 
     /**

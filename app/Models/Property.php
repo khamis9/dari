@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
@@ -247,11 +248,11 @@ class Property extends Model
     }
 
     /**
-     * Charges and payments keep a property's money history: it cannot be deleted while it has any.
+     * Charges, payments and leases keep a property's money history: it cannot be deleted while it has any.
      */
     public function hasMoneyHistory(): bool
     {
-        return $this->charges()->exists() || $this->payments()->exists();
+        return $this->charges()->exists() || $this->payments()->exists() || $this->leases()->exists();
     }
 
     /**
@@ -395,6 +396,26 @@ class Property extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
+    }
+
+    /**
+     * Its leases when the company rents it out for its client, renewals included.
+     *
+     * @return HasMany<Lease, $this>
+     */
+    public function leases(): HasMany
+    {
+        return $this->hasMany(Lease::class);
+    }
+
+    /**
+     * Rent collected for it, from all its leases.
+     *
+     * @return HasManyThrough<RentPayment, Lease, $this>
+     */
+    public function rentPayments(): HasManyThrough
+    {
+        return $this->hasManyThrough(RentPayment::class, Lease::class);
     }
 
     /**

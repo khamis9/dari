@@ -1,16 +1,17 @@
 @php
     // Top-level screens show the app header (and, for the admin, the bottom tab bar). Detail screens
     // open on phones with their own top bar (back, title, action) instead, as in the approved mockups.
-    $isTopLevel = request()->routeIs('admin.home', 'admin.clients.index', 'client.home', 'contact.home', 'profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.index');
+    $isTopLevel = request()->routeIs('admin.home', 'admin.clients.index', 'admin.rentals.index', 'client.home', 'tenant.home', 'contact.home', 'profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.index');
     // Clients' tab bar also shows on the notifications page, which keeps its own top bar.
     $hasTabBar = auth()->user()->isAdmin()
         ? $isTopLevel
-        : request()->routeIs('client.home', 'client.notifications.index', 'contact.home', 'profile.edit', 'security.edit', 'appearance.edit');
+        : request()->routeIs('client.home', 'tenant.home', 'client.notifications.index', 'contact.home', 'profile.edit', 'security.edit', 'appearance.edit');
     // Desktop (lg and up): lists, dashboards and two-column pages use the full content width (1280px);
     // forms, settings and single items to read stay a comfortable centred column.
     $isWide = request()->routeIs(
         'admin.home', 'admin.buildings.show', 'admin.properties.show', 'admin.expenses.show', 'admin.clients.index', 'admin.clients.show',
-        'client.home', 'client.properties.show', 'client.notifications.index', 'contact.home', 'contact.buildings.show',
+        'admin.rentals.index', 'admin.leases.show', 'admin.tenants.show',
+        'client.home', 'tenant.home', 'tenant.leases.show', 'client.properties.show', 'client.notifications.index', 'contact.home', 'contact.buildings.show',
     );
 @endphp
 <!DOCTYPE html>
@@ -35,8 +36,8 @@
                 'max-lg:pt-2' => $isTopLevel,
             ])>
                 {{-- Desktop admin: global search at the top end of every page. The home has it in its own header,
-                     and the clients list has its own search. --}}
-                @if (auth()->user()->isAdmin() && ! request()->routeIs('admin.home', 'admin.clients.index'))
+                     and the clients and rentals lists have their own search. --}}
+                @if (auth()->user()->isAdmin() && ! request()->routeIs('admin.home', 'admin.clients.index', 'admin.rentals.index'))
                     <div class="mb-4 flex justify-end max-lg:hidden">
                         <div class="w-[360px]"><livewire:global-search /></div>
                     </div>

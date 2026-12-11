@@ -16,6 +16,12 @@ new #[Title('My properties')] class extends Component {
             ->with('building:id,name,photo_path')
             ->withSum('charges', 'amount_cents')
             ->withSum('payments', 'amount_cents')
+            // Rent collected for it this year, when the company rents it out (separate from the balance).
+            ->withCount('leases')
+            ->withSum(['rentPayments as rent_this_year' => fn ($q) => $q->whereBetween('rent_payments.payment_date', [
+                \App\Models\Lease::today()->startOfYear()->toDateString(),
+                \App\Models\Lease::today()->endOfYear()->toDateString(),
+            ])], 'rent_payments.amount_cents')
             ->orderBy('building_id')->orderBy('name')
             ->get();
     }
@@ -94,6 +100,13 @@ new #[Title('My properties')] class extends Component {
                             {{ $balance > 0 ? __('Due') : ($balance < 0 ? __('Credit') : __('Settled')) }}
                         </x-status-chip>
                     </div>
+
+                    @if ($apt->leases_count > 0)
+                        <p class="-mt-1 flex items-center justify-between gap-2 text-[13px] text-on-ink-muted" data-test="rent-collected-line">
+                            {{ __('Rent collected this year') }}
+                            <bdi dir="ltr" class="font-latin font-bold text-gold">{{ Money::format((int) $apt->rent_this_year) }}</bdi>
+                        </p>
+                    @endif
                 </a>
             @endforeach
         @endif

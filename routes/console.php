@@ -28,6 +28,12 @@ Schedule::command('notifications:contract-renewals')
     ->dailyAt('09:00')
     ->timezone('Asia/Beirut');
 
+// Every morning, Beirut time: tenants are reminded of rent due within 7 days, rent overdue (once per
+// installment) and their lease's renewal 60 and 30 days before it.
+Schedule::command('notifications:rent-reminders')
+    ->dailyAt('09:00')
+    ->timezone('Asia/Beirut');
+
 // Every night, Beirut time: the database and all uploaded files, in storage/app/private/backups, 14 days kept.
 Schedule::command('backup:database')
     ->dailyAt(config('building.backup.at'))

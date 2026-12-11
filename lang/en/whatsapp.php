@@ -18,4 +18,11 @@ return [
     'receipt_pdf' => "Receipt voucher :number\n:place\nAmount received: :amount\nDate: :date\n\nThe receipt (PDF, link valid for :days days):\n:link\n\nThank you.\n:app",
     'statement' => "Hello :name,\nYour account statement from :from to :to\n:place\n\nThe statement (PDF, link valid for :days days):\n:link\n\n:app",
     'statement_all' => 'All your properties',
+    'rent_due' => "Hello :name,\nRent for:\n:place\nAmount: :amount\nDue on: :date\nThank you.\n:app",
+    'rent_overdue' => "Hello :name,\nRent for:\n:place\nAmount still due: :amount\nIt was due on :date. We kindly ask you to pay at your earliest convenience. Thank you.\n:app",
+    'lease_renewal' => "Hello :name,\nYour lease of:\n:place\nrenews on :date. Please contact us to agree on the renewal.\nThank you.\n:app",
+    'rent_receipt' => "Rent receipt\n:place\nPeriod: :period\nAmount received: :amount\nDate: :date\n:remaining\nThank you.\n:app",
+    'rent_receipt_pdf' => "Receipt voucher :number\nRent for:\n:place\nPeriod: :period\nAmount received: :amount\nDate: :date\n\nThe receipt (PDF, link valid for :days days):\n:link\n\nThank you.\n:app",
+    'rent_remaining' => 'Still due for this period: :amount',
+    'rent_paid' => 'This period is fully paid.',
 ];

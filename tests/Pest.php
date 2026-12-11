@@ -48,3 +48,36 @@ function something()
 {
     // ..
 }
+
+/**
+ * A lease with its rents and generated schedule (rentals tests): $rents is the rent of each lease year in cents.
+ *
+ * @param  array<string, mixed>  $attributes  property_id and tenant_id at least
+ * @param  list<int>  $rents
+ */
+function makeLease(array $attributes, array $rents = [240000]): App\Models\Lease
+{
+    $lease = App\Models\Lease::create($attributes + [
+        'starts_on' => '2026-01-01',
+        'ends_on' => '2026-12-31',
+        'renews_on' => $attributes['ends_on'] ?? '2026-12-31',
+        'frequency_months' => 1,
+    ]);
+
+    $lease->saveRents(array_combine(range(1, count($rents)), $rents));
+    $lease->generateInstallments();
+
+    return $lease->fresh();
+}
+
+/** A rent payment against one installment, as the admin records it. */
+function payRent(App\Models\RentInstallment $installment, int $cents, string $date = '2026-01-05'): App\Models\RentPayment
+{
+    return App\Models\RentPayment::create([
+        'lease_id' => $installment->lease_id,
+        'rent_installment_id' => $installment->id,
+        'amount_cents' => $cents,
+        'payment_date' => $date,
+        'method' => 'cash',
+    ]);
+}

@@ -6,7 +6,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Notifications')] class extends Component {
-    /** The client's own notifications, newest first. */
+    /** The client's or tenant's own notifications, newest first. */
     #[Computed]
     public function notifications()
     {
@@ -29,7 +29,7 @@ new #[Title('Notifications')] class extends Component {
 
 <div class="leading-[normal]">
     {{-- The screen's action sits on the end side of the top bar, like "Edit" on other detail screens. --}}
-    <x-top-bar :back="route('client.home')" :back-label="__('My properties')" class="lg:hidden">
+    <x-top-bar :back="auth()->user()->isTenant() ? route('tenant.home') : route('client.home')" :back-label="auth()->user()->isTenant() ? __('Home') : __('My properties')" class="lg:hidden">
         @if ($this->unreadCount > 0)
             <x-button variant="link" size="sm" icon="check" wire:click="markAllAsRead" class="px-3" data-test="mark-all-read">{{ __('Mark all as read') }}</x-button>
         @endif
@@ -62,6 +62,8 @@ new #[Title('Notifications')] class extends Component {
                             'announcement' => ['megaphone', __('Announcement')],
                             'expense' => ['receipt', __('Expense')],
                             'renewal' => ['note', __('Contract')],
+                            'rent' => ['cash', __('Rent')],
+                            'lease' => ['key', __('Lease')],
                             default => ['clock', __('Balance')],
                         };
                         $text = \App\Notifications\ClientNotification::textFor($notification);
@@ -102,6 +104,8 @@ new #[Title('Notifications')] class extends Component {
                             'announcement' => ['megaphone', __('Announcement')],
                             'expense' => ['receipt', __('Expense')],
                             'renewal' => ['note', __('Contract')],
+                            'rent' => ['cash', __('Rent')],
+                            'lease' => ['key', __('Lease')],
                             default => ['clock', __('Balance')],
                         };
                     @endphp

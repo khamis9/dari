@@ -14,7 +14,7 @@ use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 
 /**
- * A notification for a client (the admin and concierges never receive any): saved for the bell and
+ * A notification for a client or a tenant (the admin and concierges never receive any): saved for the bell and
  * the notifications page, and pushed to each device the client turned notifications on for. Queued.
  *
  * The saved notification holds a kind and parameters, never finished text: the list renders it
@@ -29,7 +29,7 @@ abstract class ClientNotification extends Notification implements ShouldQueue
     /** A notification whose announcement or expense was deleted before it went out is dropped. */
     public bool $deleteWhenMissingModels = true;
 
-    /** What it is about: announcement, expense or balance. Picks the icon and label in the list. */
+    /** What it is about: announcement, expense, balance, renewal, rent or lease. Picks the icon and label in the list. */
     abstract public function kind(): string;
 
     /**
@@ -142,7 +142,7 @@ abstract class ClientNotification extends Notification implements ShouldQueue
 
     public function shouldSend(User $notifiable, string $channel): bool
     {
-        return $notifiable->isClient();
+        return $notifiable->receivesNotifications();
     }
 
     /**

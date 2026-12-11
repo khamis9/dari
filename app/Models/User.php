@@ -238,7 +238,7 @@ class User extends Authenticatable implements HasLocalePreference
 
     /**
      * A free username built from a phone: "client03123456", then "client03123456-2", ...
-     * A concierge's starts with "concierge". (Accounts made before clients were called clients keep
+     * A concierge's starts with "concierge", a tenant's with "tenant". (Accounts made before clients were called clients keep
      * their "owner…" usernames.)
      * It starts with letters so login never mistakes it for a phone number.
      */
@@ -321,6 +321,17 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->role === Role::Concierge;
     }
 
+    public function isTenant(): bool
+    {
+        return $this->role === Role::Tenant;
+    }
+
+    /** Clients and tenants: the users who receive notifications (in-app and push). */
+    public function receivesNotifications(): bool
+    {
+        return $this->isClient() || $this->isTenant();
+    }
+
     /**
      * Concierge or representative of at least one building: may open the building contact pages.
      */
@@ -345,6 +356,16 @@ class User extends Authenticatable implements HasLocalePreference
     public function properties(): HasMany
     {
         return $this->hasMany(Property::class, 'owner_id');
+    }
+
+    /**
+     * A tenant's leases (each renewal is a lease of its own).
+     *
+     * @return HasMany<Lease, $this>
+     */
+    public function leases(): HasMany
+    {
+        return $this->hasMany(Lease::class, 'tenant_id');
     }
 
     /**

@@ -77,6 +77,13 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function tenant(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Tenant,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

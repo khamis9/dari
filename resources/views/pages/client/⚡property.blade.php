@@ -19,6 +19,19 @@ new #[Title('Property')] class extends Component {
         $this->property = $property->load('building:id,name,region,location');
     }
 
+    /**
+     * Rent the company collected from the property's tenants, newest first. Separate from the balance:
+     * no commission, and it never pays the client's expenses.
+     */
+    #[Computed]
+    public function rentPayments()
+    {
+        return $this->property->rentPayments()
+            ->with('installment:id,period_from,period_to', 'lease:id,tenant_id', 'lease.tenant:id,name')
+            ->orderByDesc('payment_date')->orderByDesc('rent_payments.id')
+            ->get();
+    }
+
     #[Computed]
     public function balanceCents(): int
     {
@@ -102,6 +115,40 @@ new #[Title('Property')] class extends Component {
         </section>
 
         <div class="lg:col-span-2 xl:col-span-1"><livewire:account-statement :property="$property" wire:key="statement-{{ $property->id }}" /></div>
+
+        {{-- Rented out by the company: the rent collected for this property, apart from the balance. --}}
+        @if ($this->rentPayments->isNotEmpty())
+            @php($thisYear = $this->rentPayments->filter(fn ($p) => $p->payment_date->year === \App\Models\Lease::today()->year))
+            <section class="flex flex-col gap-3 rounded-[22px] bg-surface p-5 shadow-hairline lg:col-span-2 xl:col-span-1" aria-labelledby="rent-collected" data-test="rent-collected">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 id="rent-collected" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Rent collected') }}</h2>
+                        <p class="mt-1 text-[13px] text-muted">{{ __('Rent from your tenants, collected by us for you.') }}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 border-t border-line pt-3 text-[13px]">
+                    <div>
+                        <p class="text-muted">{{ __('This year') }}</p>
+                        <p class="mt-0.5 font-latin text-[17px] font-bold text-ok" data-test="rent-this-year"><bdi dir="ltr">{{ Money::format($thisYear->sum('amount_cents')) }}</bdi></p>
+                    </div>
+                    <div>
+                        <p class="text-muted">{{ __('In total') }}</p>
+                        <p class="mt-0.5 font-latin text-[17px] font-bold" data-test="rent-total"><bdi dir="ltr">{{ Money::format($this->rentPayments->sum('amount_cents')) }}</bdi></p>
+                    </div>
+                </div>
+                <ul class="-mb-1 divide-y divide-line border-t border-line">
+                    @foreach ($this->rentPayments->take(12) as $payment)
+                        <li wire:key="rent-payment-{{ $payment->id }}" class="flex items-center justify-between gap-3 py-2.5" data-test="rent-collected-row">
+                            <div class="min-w-0">
+                                <p class="truncate text-[14px] font-semibold">{{ $payment->payment_date->translatedFormat('j M Y') }} · <bdi>{{ $payment->lease->tenant->name }}</bdi></p>
+                                <p class="mt-0.5 truncate text-[12.5px] text-muted">{{ __('For :period', ['period' => $payment->installment->period_from->translatedFormat('j M Y').' – '.$payment->installment->period_to->translatedFormat('j M Y')]) }}</p>
+                            </div>
+                            <p class="shrink-0 font-latin text-[15px] font-bold text-ok"><bdi dir="ltr">{{ Money::format($payment->amount_cents) }}</bdi></p>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
         </div>
 
         <x-history-table :rows="$this->history" class="max-lg:hidden" />

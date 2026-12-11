@@ -8,6 +8,8 @@ enum Role: string
     case Client = 'client';
     /** A building contact who is not a client: sees the building's announcements, never any money. */
     case Concierge = 'concierge';
+    /** Rents a property the company manages for its client: sees their lease, rent schedule, payments and receipts. */
+    case Tenant = 'tenant';
 
     /**
      * Where this role lands after login.
@@ -18,6 +20,7 @@ enum Role: string
             self::Admin => '/admin',
             self::Client => '/my',
             self::Concierge => '/building',
+            self::Tenant => '/rent',
         };
     }
 }

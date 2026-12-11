@@ -3,6 +3,7 @@
 use App\Enums\PropertyType;
 use App\Models\Announcement;
 use App\Models\Contract;
+use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Support\AdminSummary;
@@ -78,6 +79,28 @@ new #[Title('Properties')] class extends Component {
         return Contract::query()->due()->with('client:id,name')->orderBy('renews_on')->get();
     }
 
+    /** Leases with rent overdue or due within 7 days, the most urgent first. */
+    #[Computed]
+    public function rentDue()
+    {
+        return Lease::query()
+            ->whereHas('installments', fn ($q) => $q->unpaid()->whereDate('due_on', '<=', Lease::today()->addDays(Lease::DUE_SOON_DAYS)->toDateString()))
+            ->with(['tenant:id,name,phone,locale', 'property.building:id,name', 'installments' => fn ($q) => $q->withSum('payments', 'amount_cents')])
+            ->get()
+            ->sortBy(fn (Lease $lease) => $lease->nextDueInstallment()?->due_on->toDateString())
+            ->values();
+    }
+
+    /** Leases renewing within 60 days (or past their renewal date), not renewed yet. */
+    #[Computed]
+    public function leaseRenewals()
+    {
+        return Lease::query()->renewalDue()
+            ->with('tenant:id,name,phone,locale', 'property.building:id,name', 'nextLease:id,previous_lease_id')
+            ->orderBy('renews_on')
+            ->get();
+    }
+
     #[Computed]
     public function summary(): AdminSummary
     {
@@ -142,6 +165,24 @@ new #[Title('Properties')] class extends Component {
             </div>
         </div>
     </section>
+
+    {{-- Phones: rent to collect and leases to renew, above the grid (desktop: panels further down). --}}
+    @if ($this->rentDue->isNotEmpty())
+        <section class="rounded-[20px] bg-surface px-4 py-3.5 shadow-hairline lg:hidden" aria-labelledby="rent-due" data-test="rent-due">
+            <h2 id="rent-due" class="flex items-center gap-2 text-[16px] font-bold">
+                <x-icon name="cash" :size="18" class="text-owes" />{{ __('Rent due') }}
+            </h2>
+            @include('partials.rent-due-list', ['leases' => $this->rentDue])
+        </section>
+    @endif
+    @if ($this->leaseRenewals->isNotEmpty())
+        <section class="rounded-[20px] bg-surface px-4 py-3.5 shadow-hairline lg:hidden" aria-labelledby="lease-renewals" data-test="lease-renewals">
+            <h2 id="lease-renewals" class="flex items-center gap-2 text-[16px] font-bold">
+                <x-icon name="key" :size="18" class="text-owes" />{{ __('Lease renewals') }}
+            </h2>
+            @include('partials.lease-renewals-list', ['leases' => $this->leaseRenewals])
+        </section>
+    @endif
 
     {{-- Phones: yearly contracts to renew, above the grid (desktop: a panel further down). --}}
     @if ($this->renewals->isNotEmpty())
@@ -253,6 +294,27 @@ new #[Title('Properties')] class extends Component {
         </section>
 
         <div class="flex flex-col gap-4">
+        @if ($this->rentDue->isNotEmpty())
+            <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="rent-due-desktop" data-test="rent-due-desktop">
+                <div class="mb-1 flex items-center justify-between gap-3">
+                    <h2 id="rent-due-desktop" class="flex items-center gap-2 text-[17px] font-bold">
+                        <x-icon name="cash" :size="18" class="text-owes" />{{ __('Rent due') }}
+                    </h2>
+                    <a href="{{ route('admin.rentals.index') }}" wire:navigate class="inline-flex items-center gap-1 rounded-md text-[13.5px] font-semibold text-fg hover:underline">
+                        {{ __('Rentals') }}<x-icon name="forward" :size="15" class="text-muted" />
+                    </a>
+                </div>
+                @include('partials.rent-due-list', ['leases' => $this->rentDue])
+            </section>
+        @endif
+        @if ($this->leaseRenewals->isNotEmpty())
+            <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="lease-renewals-desktop" data-test="lease-renewals-desktop">
+                <h2 id="lease-renewals-desktop" class="mb-1 flex items-center gap-2 text-[17px] font-bold">
+                    <x-icon name="key" :size="18" class="text-owes" />{{ __('Lease renewals') }}
+                </h2>
+                @include('partials.lease-renewals-list', ['leases' => $this->leaseRenewals])
+            </section>
+        @endif
         @if ($this->renewals->isNotEmpty())
             <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="renewals-due-desktop" data-test="renewals-desktop">
                 <h2 id="renewals-due-desktop" class="mb-1 flex items-center gap-2 text-[17px] font-bold">

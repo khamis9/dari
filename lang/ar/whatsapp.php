@@ -19,4 +19,11 @@ return [
     'receipt_pdf' => "سند قبض رقم \u{200E}:number\n:place\nالمبلغ المستلم: \u{200E}:amount\nالتاريخ: :date\n\nسند القبض (PDF، الرابط صالح لمدة :days أيام):\n:link\n\nشكرًا لك.\n:app",
     'statement' => "مرحبًا :name،\nكشف حسابك من :from إلى :to\n:place\n\nكشف الحساب (PDF، الرابط صالح لمدة :days أيام):\n:link\n\n:app",
     'statement_all' => 'جميع عقاراتك',
+    'rent_due' => "مرحبًا :name،\nإيجار:\n:place\nالمبلغ: \u{200E}:amount\nتاريخ الاستحقاق: :date\nشكرًا لك.\n:app",
+    'rent_overdue' => "مرحبًا :name،\nإيجار:\n:place\nالمبلغ المتبقي: \u{200E}:amount\nكان مستحقًا بتاريخ :date. نرجو منك التكرّم بتسديده في أقرب وقت ممكن. شكرًا لك.\n:app",
+    'lease_renewal' => "مرحبًا :name،\nيتجدّد عقد إيجار:\n:place\nبتاريخ :date. نرجو التواصل معنا للاتفاق على التجديد.\nشكرًا لك.\n:app",
+    'rent_receipt' => "إيصال إيجار\n:place\nالفترة: :period\nالمبلغ المستلم: \u{200E}:amount\nالتاريخ: :date\n:remaining\nشكرًا لك.\n:app",
+    'rent_receipt_pdf' => "سند قبض رقم \u{200E}:number\nإيجار:\n:place\nالفترة: :period\nالمبلغ المستلم: \u{200E}:amount\nالتاريخ: :date\n\nسند القبض (PDF، الرابط صالح لمدة :days أيام):\n:link\n\nشكرًا لك.\n:app",
+    'rent_remaining' => "المتبقي عن هذه الفترة: \u{200E}:amount",
+    'rent_paid' => 'هذه الفترة مسدَّدة بالكامل.',
 ];

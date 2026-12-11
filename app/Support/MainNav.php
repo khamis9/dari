@@ -21,6 +21,11 @@ final class MainNav
                 ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
             ],
+            $user->isTenant() => [
+                ['Home', 'home', 'tenant.home', ['tenant.*']],
+                ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
+                ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
+            ],
             $user->isConcierge() => [
                 ['Home', 'home', 'contact.home', ['contact.*']],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
@@ -28,6 +33,7 @@ final class MainNav
             default => [
                 ['Properties', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.units.*', 'admin.properties.*', 'admin.expenses.*', 'admin.payments.*', 'admin.receipts.*', 'admin.announcements.*']],
                 ['Clients', 'users', 'admin.clients.index', ['admin.clients.*']],
+                ['Rentals', 'key', 'admin.rentals.index', ['admin.rentals.*', 'admin.leases.*', 'admin.tenants.*', 'admin.rent-payments.*']],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*']],
             ],
         };
@@ -42,7 +48,7 @@ final class MainNav
                 'active' => request()->routeIs(...$patterns),
             ];
 
-            // Owners' Notifications carry the unread count (gold badge).
+            // Clients' and tenants' Notifications carry the unread count (gold badge).
             if (($section[4] ?? null) === 'unread') {
                 $unread = $user->unreadNotifications()->count();
                 $item['badge'] = $unread;

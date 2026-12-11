@@ -35,16 +35,18 @@ Route::middleware(['signed', 'throttle:30,1'])->prefix('d')->name('documents.sha
     Route::get('receipts/{payment}', [DocumentController::class, 'sharedReceipt'])->name('receipt');
     Route::get('statements/properties/{property}', [DocumentController::class, 'sharedPropertyStatement'])->name('statements.property');
     Route::get('statements/clients/{client}', [DocumentController::class, 'sharedClientStatement'])->name('statements.client');
+    Route::get('rent-receipts/{rentPayment}', [DocumentController::class, 'sharedRentReceipt'])->name('rent-receipt');
 });
 
 Route::middleware('auth')->group(function () {
     Route::get('announcement-photos/{photo}', [AnnouncementPhotoController::class, 'show'])->name('announcement-photos.show');
 
-    // PDFs for the logged-in admin (any) or client (their own only).
+    // PDFs for the logged-in admin (any), client or tenant (their own only).
     Route::middleware('throttle:60,1')->prefix('documents')->name('documents.')->group(function () {
         Route::get('receipts/{payment}', [DocumentController::class, 'receipt'])->name('receipt');
         Route::get('statements/properties/{property}', [DocumentController::class, 'propertyStatement'])->name('statements.property');
         Route::get('statements/clients/{client}', [DocumentController::class, 'clientStatement'])->name('statements.client');
+        Route::get('rent-receipts/{rentPayment}', [DocumentController::class, 'rentReceipt'])->name('rent-receipt');
     });
 
     // After logging in with a temporary password: required before anything else.
@@ -76,6 +78,18 @@ Route::middleware('auth')->group(function () {
         Route::livewire('clients/{client}', 'pages::admin.client')->name('admin.clients.show');
         Route::livewire('clients/{client}/edit', 'pages::admin.client-form')->name('admin.clients.edit');
         Route::livewire('clients/{client}/announcements/create', 'pages::admin.announcement-form')->name('admin.clients.announcements.create');
+
+        // Rentals: clients' properties the company rents out. A lease, its rent schedule and payments, its tenant.
+        Route::livewire('rentals', 'pages::admin.rentals')->name('admin.rentals.index');
+        Route::livewire('rentals/create', 'pages::admin.lease-form')->name('admin.leases.create');
+        Route::livewire('leases/{lease}', 'pages::admin.lease')->name('admin.leases.show');
+        Route::livewire('leases/{lease}/edit', 'pages::admin.lease-form')->name('admin.leases.edit');
+        Route::livewire('leases/{renewing}/renew', 'pages::admin.lease-form')->name('admin.leases.renew');
+        Route::livewire('rent-installments/{installment}/payments/create', 'pages::admin.rent-payment-form')->name('admin.rent-payments.create');
+        Route::livewire('rent-payments/{rentPayment}/edit', 'pages::admin.rent-payment-form')->name('admin.rent-payments.edit');
+        Route::livewire('tenants/create', 'pages::admin.tenant-form')->name('admin.tenants.create');
+        Route::livewire('tenants/{tenant}', 'pages::admin.tenant')->name('admin.tenants.show');
+        Route::livewire('tenants/{tenant}/edit', 'pages::admin.tenant-form')->name('admin.tenants.edit');
     });
 
     Route::middleware('role:client')->prefix('my')->group(function () {
@@ -83,15 +97,25 @@ Route::middleware('auth')->group(function () {
         Route::livewire('properties/{property}', 'pages::client.property')->name('client.properties.show');
         Route::livewire('properties/{property}/expenses/{expense}', 'pages::client.expense')->name('client.expenses.show');
         Route::livewire('announcements/{announcement}', 'pages::client.announcement')->name('client.announcements.show');
-        Route::livewire('notifications', 'pages::client.notifications')->name('client.notifications.index');
-        Route::get('notifications/{notification}', OpenNotificationController::class)->name('client.notifications.open');
-        Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('client.push-subscriptions.store');
-        Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('client.push-subscriptions.destroy');
 
         // Links from before properties (notifications on phones): the unit kept its id.
         Route::get('apartments/{id}', fn (string $id) => redirect()->route('client.properties.show', $id, 301))->whereNumber('id');
         Route::get('apartments/{id}/expenses/{expense}', fn (string $id, string $expense) => redirect()->route('client.expenses.show', [$id, $expense], 301))
             ->whereNumber(['id', 'expense']);
+    });
+
+    // Notifications and phone push: clients and tenants (the names stay client.* for links already sent).
+    Route::middleware('role:client,tenant')->prefix('my')->group(function () {
+        Route::livewire('notifications', 'pages::client.notifications')->name('client.notifications.index');
+        Route::get('notifications/{notification}', OpenNotificationController::class)->name('client.notifications.open');
+        Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('client.push-subscriptions.store');
+        Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('client.push-subscriptions.destroy');
+    });
+
+    // Tenants: their leases, rent schedule, payments and receipts.
+    Route::middleware('role:tenant')->prefix('rent')->group(function () {
+        Route::livewire('/', 'pages::tenant.home')->name('tenant.home');
+        Route::livewire('leases/{lease}', 'pages::tenant.lease')->name('tenant.leases.show');
     });
 
     // Building contacts: a concierge, or a client who is a building's representative.

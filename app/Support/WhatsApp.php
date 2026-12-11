@@ -4,8 +4,11 @@ namespace App\Support;
 
 use App\Enums\PropertyType;
 use App\Models\Contract;
+use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\RentInstallment;
+use App\Models\RentPayment;
 use App\Models\User;
 use App\Pdf\Documents;
 use Carbon\CarbonImmutable;
@@ -13,7 +16,7 @@ use DateTimeInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * wa.me links with a prefilled message, always in the receiver's saved language (Arabic by default),
+ * wa.me links with a prefilled message (to a client or a tenant), always in the receiver's saved language (Arabic by default),
  * whatever language the admin who sends it is using.
  */
 class WhatsApp
@@ -175,6 +178,84 @@ class WhatsApp
     }
 
     /**
+     * A rent reminder to the tenant: the oldest overdue installment (what is left of it), or else the next one
+     * due. Null when everything is paid. Needs the lease's installments with withSum('payments', 'amount_cents').
+     */
+    public static function rentReminderUrl(Lease $lease): ?string
+    {
+        $installment = $lease->installments->sortBy('sequence')->first(fn (RentInstallment $i) => $i->isOverdue())
+            ?? $lease->nextDueInstallment();
+
+        if ($installment === null) {
+            return null;
+        }
+
+        $tenant = $lease->tenant;
+        $locale = $tenant->preferredLocale();
+
+        return self::link($tenant, __($installment->isOverdue() ? 'whatsapp.rent_overdue' : 'whatsapp.rent_due', [
+            'name' => $tenant->firstName(),
+            'place' => self::placeLines($lease->property, $locale),
+            'amount' => Money::format($installment->remainingCents()),
+            'date' => self::date($installment->due_on, $locale),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
+    /** The lease renews soon (or should have): ask the tenant to agree on the renewal. */
+    public static function leaseRenewalUrl(Lease $lease): string
+    {
+        $tenant = $lease->tenant;
+        $locale = $tenant->preferredLocale();
+
+        return self::link($tenant, __('whatsapp.lease_renewal', [
+            'name' => $tenant->firstName(),
+            'place' => self::placeLines($lease->property, $locale),
+            'date' => self::date($lease->renews_on, $locale),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
+    /** A rent payment's receipt, as text: the period, the amount and what is still due for that period. */
+    public static function rentReceiptUrl(RentPayment $payment): string
+    {
+        $payment->loadMissing('lease.tenant', 'lease.property.building', 'installment');
+        $tenant = $payment->lease->tenant;
+        $locale = $tenant->preferredLocale();
+        $remaining = $payment->installment->remainingCents();
+
+        return self::link($tenant, __('whatsapp.rent_receipt', [
+            'place' => self::placeLines($payment->lease->property, $locale),
+            'period' => self::period($payment->installment, $locale),
+            'amount' => Money::format($payment->amount_cents),
+            'date' => self::date($payment->payment_date, $locale),
+            'remaining' => $remaining > 0
+                ? __('whatsapp.rent_remaining', ['amount' => Money::format($remaining)], $locale)
+                : __('whatsapp.rent_paid', [], $locale),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
+    /** A rent payment's receipt voucher as a PDF: a signed link that expires. */
+    public static function rentReceiptPdfUrl(RentPayment $payment): string
+    {
+        $payment->loadMissing('lease.tenant', 'lease.property.building', 'installment');
+        $tenant = $payment->lease->tenant;
+        $locale = $tenant->preferredLocale();
+
+        return self::link($tenant, __('whatsapp.rent_receipt_pdf', [
+            'number' => $payment->receiptNumber(),
+            'place' => self::placeLines($payment->lease->property, $locale),
+            'period' => self::period($payment->installment, $locale),
+            'amount' => Money::format($payment->amount_cents),
+            'date' => self::date($payment->payment_date, $locale),
+            'link' => Documents::sharedRentReceiptUrl($payment),
+            'days' => Documents::linkDays(),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
+    /**
      * Invitation with the one-time link where the user creates their own password.
      */
     public static function inviteUrl(User $to, string $setupLink): string
@@ -217,6 +298,12 @@ class WhatsApp
             'building' => $property->building->name,
             'unit' => $property->name,
         ], $locale);
+    }
+
+    /** "1 January 2027 – 31 March 2027". */
+    private static function period(RentInstallment $installment, string $locale): string
+    {
+        return self::date($installment->period_from, $locale).' – '.self::date($installment->period_to, $locale);
     }
 
     private static function date(DateTimeInterface $date, string $locale): string

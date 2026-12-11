@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Role;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\Search;
@@ -8,7 +9,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 /*
-| The admin's global search: clients, properties (buildings and standalone ones) and units, grouped
+| The admin's global search: clients, properties (buildings and standalone ones), units, tenants and leases, grouped
 | by type, as you type. On the admin home (phones and desktop) and at the top of the other admin pages
 | on desktop.
 */
@@ -54,6 +55,15 @@ new class extends Component {
             ->with('building:id,name', 'owner:id,name')
             ->orderBy('building_id')->orderBy('name')->limit(self::LIMIT + 1)->get();
 
+        $tenants = User::where('role', Role::Tenant)
+            ->tap(fn ($q) => Search::tenants($q, $this->query))
+            ->orderBy('name')->limit(self::LIMIT + 1)->get();
+
+        $leases = Lease::query()
+            ->tap(fn ($q) => Search::leases($q, $this->query))
+            ->with('tenant:id,name', 'property:id,type,building_id,name', 'property.building:id,name')
+            ->orderByDesc('starts_on')->limit(self::LIMIT + 1)->get();
+
         $groups = [
             ['key' => 'clients', 'label' => __('Clients'), 'found' => $clients, 'row' => fn (User $client): array => [
                 'url' => route('admin.clients.show', $client), 'icon' => 'users',
@@ -72,6 +82,15 @@ new class extends Component {
                 'url' => route('admin.properties.show', $unit), 'icon' => 'home',
                 'title' => $unit->label(),
                 'detail' => "\u{2068}{$unit->building->name}\u{2069} · \u{2068}".($unit->owner?->name ?? __('No client'))."\u{2069}",
+            ]],
+            ['key' => 'tenants', 'label' => __('Tenants'), 'found' => $tenants, 'row' => fn (User $tenant): array => [
+                'url' => route('admin.tenants.show', $tenant), 'icon' => 'users',
+                'title' => $tenant->name, 'detail' => "\u{2066}".User::displayPhone($tenant->phone)."\u{2069}",
+            ]],
+            ['key' => 'leases', 'label' => __('Leases'), 'found' => $leases, 'row' => fn (Lease $lease): array => [
+                'url' => route('admin.leases.show', $lease), 'icon' => 'key',
+                'title' => $lease->property->fullLabel(),
+                'detail' => "\u{2068}{$lease->tenant->name}\u{2069} · ".$lease->starts_on->translatedFormat('j M Y').' – '.$lease->ends_on->translatedFormat('j M Y'),
             ]],
         ];
 
@@ -104,7 +123,7 @@ new class extends Component {
      x-on:keydown.arrow-down.prevent="if (open) { move(1) } else { open = true; setTimeout(() => move(1), 50) }"
      x-on:keydown.arrow-up.prevent="move(-1)"
      x-on:keydown.enter="if ($event.target.matches('input')) { $event.preventDefault(); links()[0]?.click() }">
-    <x-search-input size="lg" wire:model.live.debounce.250ms="query" :placeholder="__('Search clients, properties, units')" />
+    <x-search-input size="lg" wire:model.live.debounce.250ms="query" :placeholder="__('Search clients, properties, tenants')" />
 
     @if (trim($query) !== '')
         {{-- A menu floating over the page: thick glass. --}}

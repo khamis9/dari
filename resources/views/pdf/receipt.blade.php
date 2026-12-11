@@ -2,36 +2,50 @@
     Receipt voucher (سند قبض) for one cash payment, English and Arabic side by side: number, date, amount
     in figures and in words, received from, for (description, property and period), department.
     Who collected it is never printed (it is kept in the app).
+    Either $payment (a client's payment on a property) or $rentPayment (a tenant's rent): both come from the
+    same voucher book.
 --}}
 @php
     use App\Pdf\Documents;
     use App\Support\AmountInWords;
     use App\Support\Money;
 
-    $property = $payment->property;
-    $date = Documents::dates($payment->payment_date);
+    if (isset($rentPayment)) {
+        // Rent: received from the tenant, for the installment's period, in the rental department.
+        $voucher = $rentPayment;
+        $property = $rentPayment->lease->property;
+        $for = Documents::t('Rent');
+        $period = [Documents::dates($rentPayment->installment->period_from), Documents::dates($rentPayment->installment->period_to)];
+        $department = Documents::t('Rental management');
+    } else {
+        $voucher = $payment;
+        $property = $payment->property;
+        $for = $payment->description !== null ? [$payment->description, null] : Documents::t('Payment on account');
+        $period = $payment->period_from && $payment->period_to
+            ? [Documents::dates($payment->period_from), Documents::dates($payment->period_to)]
+            : null;
+        $department = Documents::t('Third-party property management');
+    }
+
+    $date = Documents::dates($voucher->payment_date);
     $place = Documents::both(fn () => $property->fullLabel());
-    $for = $payment->description !== null ? [$payment->description, null] : Documents::t('Payment on account');
-    $period = $payment->period_from && $payment->period_to
-        ? [Documents::dates($payment->period_from), Documents::dates($payment->period_to)]
-        : null;
 
     // One line of the form: English label, the value, Arabic label.
     $rows = [
-        ['Received from', [$payment->received_from ?? '—', null]],
+        ['Received from', [$voucher->received_from ?? '—', null]],
         ['For', $for],
         ['Property', $place[0] === $place[1] ? [$place[0], null] : $place],
     ];
     if ($period) {
         $rows[] = ['Period', [$period[0][0].' – '.$period[1][0], $period[0][1].' – '.$period[1][1]]];
     }
-    $rows[] = ['Department', Documents::t('Third-party property management')];
+    $rows[] = ['Department', $department];
     $rows[] = ['Payment method', Documents::t('Cash')];
 @endphp
 
 @extends('pdf.layout', [
     'title' => Documents::t('Receipt voucher'),
-    'number' => e(__('No.', [], 'en')).' <b class="num">'.e($payment->receiptNumber()).'</b> <span class="ar">'.e(__('No.', [], 'ar')).'</span>',
+    'number' => e(__('No.', [], 'en')).' <b class="num">'.e($voucher->receiptNumber()).'</b> <span class="ar">'.e(__('No.', [], 'ar')).'</span>',
 ])
 
 @section('content')
@@ -78,14 +92,14 @@
         </tr>
         <tr>
             <td colspan="2" style="text-align: center; padding-top: 1mm;">
-                <span class="figure num">{{ Money::format($payment->amount_cents) }}</span> <span class="currency">USD</span>
+                <span class="figure num">{{ Money::format($voucher->amount_cents) }}</span> <span class="currency">USD</span>
             </td>
         </tr>
         <tr>
-            <td colspan="2" class="words">{{ AmountInWords::english($payment->amount_cents) }}</td>
+            <td colspan="2" class="words">{{ AmountInWords::english($voucher->amount_cents) }}</td>
         </tr>
         <tr>
-            <td colspan="2" class="words-ar" dir="rtl">{{ AmountInWords::arabic($payment->amount_cents) }}</td>
+            <td colspan="2" class="words-ar" dir="rtl">{{ AmountInWords::arabic($voucher->amount_cents) }}</td>
         </tr>
     </table>
 </div>

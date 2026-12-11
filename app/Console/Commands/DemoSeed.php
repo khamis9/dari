@@ -10,8 +10,10 @@ use App\Enums\SplitMode;
 use App\Models\Announcement;
 use App\Models\Contract;
 use App\Models\Expense;
+use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\RentPayment;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
@@ -220,7 +222,11 @@ class DemoSeed extends Command
                 $this->seedContracts($owners, $villa, $today);
                 $this->seedPayments($today);
                 $this->seedContacts($owners, $buildings, $password);
+                $this->seedLeases($villa, $password, $today);
             });
+
+            // The tenants' rent and renewal reminders, as the daily command sends them.
+            Artisan::call('notifications:rent-reminders');
         } finally {
             Date::setTestNow();
             // The admin was only "logged in" to collect the demo payments.
@@ -233,6 +239,7 @@ class DemoSeed extends Command
         $this->line('Admin:  '.config('building.admin.username').' / (ADMIN_PASSWORD)');
         $this->line('Clients: demo (phone '.$demoPhone.') and e.g. nadine.khoury, georges.haddad / (DEMO_PASSWORD)');
         $this->line('Concierge: concierge / (DEMO_PASSWORD)');
+        $this->line('Tenant: tenant / (DEMO_PASSWORD)');
 
         return self::SUCCESS;
     }
@@ -455,6 +462,101 @@ class DemoSeed extends Command
                     'notes' => mt_rand(0, 3) === 0 ? 'Paid in cash to the manager' : null,
                 ]);
             }
+        }
+
+        Date::setTestNow();
+    }
+
+    /**
+     * Rentals:
+     * - Demo Tenant (login "tenant") rents Sahat Residence 3B monthly: a lease renewed from last year's, the
+     *   rent going up in year 2, and this month's rent only partly paid.
+     * - Omar Itani rents Marina Tower 3A every 3 months, year 2 dearer, the next rent due in 5 days.
+     * - Lina Sabbagh rents Villa Faqra, paid yearly, renewing in 40 days.
+     */
+    private function seedLeases(Property $villa, string $password, CarbonInterface $today): void
+    {
+        $tenant = function (string $name, string $username, string $phone, ?string $locale) use ($password): User {
+            $user = new User(['name' => $name, 'username' => $username, 'phone' => $phone, 'locale' => $locale, 'password' => $password]);
+            $user->forceFill(['role' => Role::Tenant, 'password_set_at' => now()])->save();
+
+            return $user;
+        };
+
+        $unit = fn (string $building, string $label): Property => Property::query()
+            ->where('name', $label)
+            ->whereHas('building', fn ($q) => $q->where('name', $building))
+            ->firstOrFail();
+
+        $demo = $tenant('Demo Tenant', 'tenant', '03000096', 'en');
+        $apartment = $unit('Sahat Residence', '3B');
+        $start = $today->copy()->startOfMonth()->subMonths(10);
+
+        $earlier = $this->lease($apartment, $demo, $start->copy()->subYear(), $start->copy()->subDay(), 1, [1 => 900000]);
+        $current = $this->lease($apartment, $demo, $start, $start->copy()->addYears(2)->subDay(), 1, [1 => 960000, 2 => 1020000],
+            notes: 'Key handed over at signing. Parking spot 3.', previous: $earlier);
+        $this->payInstallments($earlier, $today);
+        $this->payInstallments($current, $today, partLast: 40000);
+
+        $omar = $tenant('Omar Itani', 'omar.itani', '03000095', null);
+        $start = $today->copy()->addDays(5)->subMonths(15);
+        $quarterly = $this->lease($unit('Marina Tower', '3A'), $omar, $start, $start->copy()->addYears(2)->subDay(), 3, [1 => 1200000, 2 => 1320000],
+            notes: 'Pays at the office.');
+        $this->payInstallments($quarterly, $today);
+
+        $lina = $tenant('Lina Sabbagh', 'lina.sabbagh', '03000094', null);
+        $end = $today->copy()->addDays(40);
+        $yearly = $this->lease($villa, $lina, $end->copy()->subYear()->addDay(), $end, 12, [1 => 1800000], notes: 'Summer lease, furnished.');
+        $this->payInstallments($yearly, $today);
+    }
+
+    /** @param  array<int, int>  $rents  year number => yearly rent in cents */
+    private function lease(Property $property, User $tenant, CarbonInterface $start, CarbonInterface $end, int $frequency, array $rents, ?string $notes = null, ?Lease $previous = null): Lease
+    {
+        $signed = $start->copy()->subDays(12);
+        Date::setTestNow($signed->copy()->setTime(10, 0));
+
+        $lease = Lease::create([
+            'property_id' => $property->id,
+            'tenant_id' => $tenant->id,
+            'previous_lease_id' => $previous?->id,
+            'starts_on' => $start->toDateString(),
+            'ends_on' => $end->toDateString(),
+            'signed_on' => $signed->toDateString(),
+            'renews_on' => $end->toDateString(),
+            'frequency_months' => $frequency,
+            'notes' => $notes,
+        ]);
+        $lease->saveRents($rents);
+        $lease->generateInstallments();
+
+        Date::setTestNow();
+
+        return $lease;
+    }
+
+    /**
+     * Pays every installment due before today in full, a few days after its due date, except the last one when
+     * $partLast is given: only that much of it is paid.
+     */
+    private function payInstallments(Lease $lease, CarbonInterface $today, ?int $partLast = null): void
+    {
+        $due = $lease->installments()->whereDate('due_on', '<=', $today->toDateString())->get();
+
+        foreach ($due as $i => $installment) {
+            $last = $i === $due->count() - 1;
+            $amount = $last && $partLast !== null ? $partLast : $installment->amount_cents;
+            $date = $installment->due_on->copy()->addDays(mt_rand(0, 4));
+            $date = $date->gt($today) ? $today->copy() : $date;
+
+            Date::setTestNow($date->copy()->setTime(12, 0));
+            RentPayment::create([
+                'lease_id' => $lease->id,
+                'rent_installment_id' => $installment->id,
+                'amount_cents' => $amount,
+                'payment_date' => $date->toDateString(),
+                'method' => 'cash',
+            ]);
         }
 
         Date::setTestNow();

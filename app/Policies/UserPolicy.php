@@ -25,6 +25,16 @@ class UserPolicy
         return $model->isClient() ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /** Tenant accounts: managed by the admin from Rentals, never through a client's or an admin's id. */
+    public function manageTenant(User $user, User $model): Response
+    {
+        if (! $user->isAdmin()) {
+            return Response::deny();
+        }
+
+        return $model->isTenant() ? Response::allow() : Response::denyAsNotFound();
+    }
+
     /** A client's account statement (all their properties): the admin, or that client. */
     public function viewStatement(User $user, User $client): Response
     {

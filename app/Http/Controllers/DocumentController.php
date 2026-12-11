@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\RentPayment;
 use App\Models\User;
 use App\Pdf\Documents;
 use App\Support\Statement;
@@ -14,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Receipt vouchers and account statements as PDF files.
- * - For the logged-in user: the admin opens any; a client only their own (anyone else's is a 404).
+ * - For the logged-in user: the admin opens any; a client or a tenant only their own (anyone else's is a 404).
  *   Downloaded as a file.
  * - Shared on WhatsApp: a signed link that expires (config building.documents.link_days), for whoever
  *   receives it, without logging in. Shown in the browser.
@@ -28,6 +29,13 @@ class DocumentController extends Controller
         Gate::authorize('view', $payment);
 
         return $this->pdf($this->documents->receipt($payment), $payment->receiptFileName(), download: true);
+    }
+
+    public function rentReceipt(RentPayment $rentPayment): Response
+    {
+        Gate::authorize('view', $rentPayment);
+
+        return $this->pdf($this->documents->rentReceipt($rentPayment), $rentPayment->receiptFileName(), download: true);
     }
 
     public function propertyStatement(Request $request, Property $property): Response
@@ -48,6 +56,11 @@ class DocumentController extends Controller
     public function sharedReceipt(Payment $payment): Response
     {
         return $this->pdf($this->documents->receipt($payment), $payment->receiptFileName(), download: false);
+    }
+
+    public function sharedRentReceipt(RentPayment $rentPayment): Response
+    {
+        return $this->pdf($this->documents->rentReceipt($rentPayment), $rentPayment->receiptFileName(), download: false);
     }
 
     public function sharedPropertyStatement(Request $request, Property $property): Response
