@@ -67,4 +67,21 @@ return [
         'mysqldump' => env('BACKUP_MYSQLDUMP', 'mysqldump'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Documents (receipt vouchers and account statements)
+    |--------------------------------------------------------------------------
+    |
+    | The PDF footer: the company's address (in English and Arabic) and phone.
+    | A line left empty is left off. PDF links sent on WhatsApp work this many days.
+    |
+    */
+
+    'documents' => [
+        'address_en' => env('COMPANY_ADDRESS_EN', 'Beirut, Lebanon'),
+        'address_ar' => env('COMPANY_ADDRESS_AR', 'بيروت، لبنان'),
+        'phone' => env('COMPANY_PHONE'),
+        'link_days' => (int) env('DOCUMENT_LINK_DAYS', 7),
+    ],
+
 ];

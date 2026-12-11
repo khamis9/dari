@@ -25,6 +25,16 @@ class UserPolicy
         return $model->isClient() ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /** A client's account statement (all their properties): the admin, or that client. */
+    public function viewStatement(User $user, User $client): Response
+    {
+        if (! $client->isClient()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->isAdmin() || $user->id === $client->id ? Response::allow() : Response::denyAsNotFound();
+    }
+
     /**
      * Admin accounts (Settings > Admins): any admin manages every admin, never through a client id.
      */

@@ -2,6 +2,7 @@
 
 use App\Models\Payment;
 use App\Models\Property;
+use App\Pdf\Documents;
 use App\Support\Money;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -25,7 +26,7 @@ new #[Title('Property')] class extends Component {
     }
 
     /**
-     * Charges and payments together, newest first. Only charges open a detail page.
+     * Charges and payments together, newest first. A charge opens its detail page, a payment its receipt (PDF).
      */
     #[Computed]
     public function history()
@@ -40,13 +41,16 @@ new #[Title('Property')] class extends Component {
                 'created' => $c->created_at,
             ]);
 
+        // A payment opens its receipt voucher (PDF).
         $payments = $this->property->payments()->get()
             ->map(fn (Payment $p) => [
                 'key' => 'payment-'.$p->id,
                 'date' => $p->payment_date,
                 'title' => __('Payment'),
+                'meta' => __('Receipt :number', ['number' => $p->receiptNumber()]),
                 'cents' => -$p->amount_cents,
-                'href' => null,
+                'href' => Documents::receiptUrl($p),
+                'download' => true,
                 'created' => $p->created_at,
             ]);
 
@@ -96,6 +100,8 @@ new #[Title('Property')] class extends Component {
                 {{ $balance > 0 ? __('Due') : ($balance < 0 ? __('Credit') : __('Settled')) }}
             </x-status-chip>
         </section>
+
+        <div class="lg:col-span-2 xl:col-span-1"><livewire:account-statement :property="$property" wire:key="statement-{{ $property->id }}" /></div>
         </div>
 
         <x-history-table :rows="$this->history" class="max-lg:hidden" />
@@ -109,18 +115,21 @@ new #[Title('Property')] class extends Component {
                 <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                     @foreach ($this->history as $row)
                         <li wire:key="{{ $row['key'] }}">
-                            <{{ $row['href'] ? 'a' : 'div' }} @if ($row['href']) href="{{ $row['href'] }}" wire:navigate @endif
+                            <{{ $row['href'] ? 'a' : 'div' }} @if ($row['href']) href="{{ $row['href'] }}" @if (empty($row['download'])) wire:navigate @else download @endif @endif
                                @class(['flex items-center gap-3 py-[13px]', 'pressable' => $row['href']])>
                                 <x-history-icon :payment="$row['cents'] < 0" />
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $row['title'] }}</bdi></p>
                                     <p class="mt-0.5 text-[12.5px] text-muted">{{ $row['date']->translatedFormat('j M Y') }}</p>
+                                    @if (! empty($row['meta']))
+                                        <p class="mt-0.5 text-[12.5px] text-muted"><bdi>{{ $row['meta'] }}</bdi></p>
+                                    @endif
                                 </div>
                                 <p @class(['shrink-0 font-latin text-[15px] font-bold', 'text-ok' => $row['cents'] < 0])>
                                     <bdi dir="ltr">{{ $row['cents'] < 0 ? '−'.Money::format(-$row['cents']) : '+'.Money::format($row['cents']) }}</bdi>
                                 </p>
                                 @if ($row['href'])
-                                    <x-icon name="forward" :size="16" class="-me-1 text-muted" />
+                                    <x-icon :name="empty($row['download']) ? 'forward' : 'download'" :size="16" class="-me-1 text-muted" />
                                 @else
                                     <span class="-me-1 w-4 shrink-0" aria-hidden="true"></span>
                                 @endif

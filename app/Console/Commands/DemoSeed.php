@@ -19,6 +19,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Http\File;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -149,6 +150,9 @@ class DemoSeed extends Command
         // The admin, from ADMIN_* in .env (the same seeder as production).
         Artisan::call('db:seed', ['--force' => true]);
 
+        // Payments are collected by the admin: a payment records whoever is logged in when it is saved.
+        Auth::setUser(User::where('role', Role::Admin)->firstOrFail());
+
         // Notifications are queued: send them now, so no worker is needed and the demo data is complete.
         config(['queue.default' => 'sync']);
 
@@ -219,6 +223,8 @@ class DemoSeed extends Command
             });
         } finally {
             Date::setTestNow();
+            // The admin was only "logged in" to collect the demo payments.
+            Auth::forgetUser();
         }
 
         $this->markNotificationsRead($demoOwner);

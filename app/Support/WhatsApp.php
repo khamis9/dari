@@ -7,6 +7,8 @@ use App\Models\Contract;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\User;
+use App\Pdf\Documents;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 
@@ -41,6 +43,68 @@ class WhatsApp
             'balance' => self::balanceLine($property->balanceCents(), $locale),
             'app' => __(config('app.name'), [], $locale),
         ], $locale));
+    }
+
+    /**
+     * The receipt voucher as a PDF: a signed link that expires, for the client. Null without a client.
+     */
+    public static function receiptPdfUrl(Payment $payment): ?string
+    {
+        $property = $payment->property;
+        $client = $property->owner;
+
+        if ($client === null) {
+            return null;
+        }
+
+        $locale = $client->preferredLocale();
+
+        return self::link($client, __('whatsapp.receipt_pdf', [
+            'number' => $payment->receiptNumber(),
+            'place' => self::placeLines($property, $locale),
+            'amount' => Money::format($payment->amount_cents),
+            'date' => self::date($payment->payment_date, $locale),
+            'link' => Documents::sharedReceiptUrl($payment),
+            'days' => Documents::linkDays(),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale));
+    }
+
+    /**
+     * An account statement as a PDF (signed link that expires), from the admin to the client: one property's,
+     * or all the client's properties. Null when the property has no client.
+     */
+    public static function statementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to): ?string
+    {
+        $client = $subject instanceof Property ? $subject->owner : $subject;
+
+        if ($client === null) {
+            return null;
+        }
+
+        return self::link($client, self::statementText($client, $subject, $from, $to, $client->preferredLocale()));
+    }
+
+    /**
+     * A client sends their own statement on (to anyone they pick in WhatsApp): the same message, in their
+     * current language.
+     */
+    public static function statementShareUrl(User $client, Property|User $subject, CarbonImmutable $from, CarbonImmutable $to): string
+    {
+        return 'https://wa.me/?text='.rawurlencode(self::statementText($client, $subject, $from, $to, app()->getLocale()));
+    }
+
+    private static function statementText(User $client, Property|User $subject, CarbonImmutable $from, CarbonImmutable $to, string $locale): string
+    {
+        return __('whatsapp.statement', [
+            'name' => $client->firstName(),
+            'from' => self::date($from, $locale),
+            'to' => self::date($to, $locale),
+            'place' => $subject instanceof Property ? self::placeLines($subject, $locale) : __('whatsapp.statement_all', [], $locale),
+            'link' => Documents::sharedStatementUrl($subject, $from, $to),
+            'days' => Documents::linkDays(),
+            'app' => __(config('app.name'), [], $locale),
+        ], $locale);
     }
 
     public static function reminderUrl(Property $property): ?string

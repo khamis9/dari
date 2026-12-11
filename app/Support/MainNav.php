@@ -26,7 +26,7 @@ final class MainNav
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
             ],
             default => [
-                ['Properties', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.units.*', 'admin.properties.*', 'admin.expenses.*', 'admin.payments.*', 'admin.announcements.*']],
+                ['Properties', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.units.*', 'admin.properties.*', 'admin.expenses.*', 'admin.payments.*', 'admin.receipts.*', 'admin.announcements.*']],
                 ['Clients', 'users', 'admin.clients.index', ['admin.clients.*']],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*']],
             ],

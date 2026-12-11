@@ -15,4 +15,7 @@ return [
     'invite' => "Hello :name,\nYour account on :app is ready. Open this link to create your password (valid for :days days, works once):\n:link\nThen log in with your phone number :phone and your password.\n:app",
     'renewal' => "Hello :name,\nYour yearly contract with :app renews on :date.:fee\nThank you.\n:app",
     'renewal_fee' => 'Yearly fee: :amount',
+    'receipt_pdf' => "Receipt voucher :number\n:place\nAmount received: :amount\nDate: :date\n\nThe receipt (PDF, link valid for :days days):\n:link\n\nThank you.\n:app",
+    'statement' => "Hello :name,\nYour account statement from :from to :to\n:place\n\nThe statement (PDF, link valid for :days days):\n:link\n\n:app",
+    'statement_all' => 'All your properties',
 ];

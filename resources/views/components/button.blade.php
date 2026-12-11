@@ -3,7 +3,7 @@
     - gold: the main money actions (Add expense, Record cash payment); ink text and icon.
     - black: everything else; white text, gold icon.
     - link: ink text without a background, for Edit, Cancel and back.
-    Renders a link when it has an href (wire:navigate unless it opens a new tab), else a button.
+    Renders a link when it has an href (wire:navigate unless it opens a new tab or downloads a file), else a button.
 --}}
 @props([
     'variant' => 'black',
@@ -42,7 +42,8 @@
         default => 'text-gold',
     };
 
-    $navigate = $href !== null && ! $attributes->has('target');
+    // A new tab or a file download is a plain link.
+    $navigate = $href !== null && ! $attributes->has('target') && ! $attributes->has('download');
 @endphp
 
 @if ($href !== null)

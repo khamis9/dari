@@ -1,7 +1,8 @@
 {{--
     Desktop history of a property (admin and client property pages): charges and payments in one table,
     newest first, with the balance after each one. Search, a Charges / Payments filter, and sorting.
-    $rows: the page's history rows (date, title, notes?, cents: + charge / − payment, href?, after).
+    $rows: the page's history rows (date, title, notes?, meta? (receipt number, collector), cents: + charge / − payment,
+    href?, download? (href is a file: a plain link), after).
 --}}
 @props(['rows'])
 
@@ -35,15 +36,18 @@
             </x-slot:head>
             @foreach ($rows as $index => $row)
                 @php($payment = $row['cents'] < 0)
-                <x-tr wire:key="{{ $row['key'] }}-row" :href="$row['href']" data-kind="{{ $payment ? 'payment' : 'charge' }}"
-                      :search="implode(' ', [$row['title'], $row['notes'] ?? null, $row['date']->translatedFormat('j M Y'), \App\Support\Money::format(abs($row['cents']))])"
+                <x-tr wire:key="{{ $row['key'] }}-row" :href="$row['href']" :navigate="empty($row['download'])" data-kind="{{ $payment ? 'payment' : 'charge' }}"
+                      :search="implode(' ', [$row['title'], $row['notes'] ?? null, $row['meta'] ?? null, $row['date']->translatedFormat('j M Y'), \App\Support\Money::format(abs($row['cents']))])"
                       :sort="['date' => count($rows) - $index, 'title' => $row['title'], 'type' => $payment ? __('Payment') : __('Charge'), 'amount' => $row['cents']]">
                     <td class="whitespace-nowrap text-muted">{{ $row['date']->translatedFormat('j M Y') }}</td>
                     <td>
                         @if ($row['href'])
-                            <a href="{{ $row['href'] }}" wire:navigate class="rounded-md font-semibold hover:underline"><bdi>{{ $row['title'] }}</bdi></a>
+                            <a href="{{ $row['href'] }}" @if (empty($row['download'])) wire:navigate @else download @endif class="rounded-md font-semibold hover:underline"><bdi>{{ $row['title'] }}</bdi></a>
                         @else
                             <span class="font-semibold"><bdi>{{ $row['title'] }}</bdi></span>
+                        @endif
+                        @if (! empty($row['meta']))
+                            <p class="mt-0.5 text-[12.5px] text-muted"><bdi>{{ $row['meta'] }}</bdi></p>
                         @endif
                         @if (! empty($row['notes']))
                             <p class="mt-0.5 line-clamp-1 text-[12.5px] text-muted wrap-anywhere" dir="auto">{{ $row['notes'] }}</p>

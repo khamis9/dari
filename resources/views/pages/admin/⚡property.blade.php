@@ -51,6 +51,15 @@ new #[Title('Property')] class extends Component {
         return $payment ? WhatsApp::receiptUrl($payment->setRelation('property', $this->property)) : null;
     }
 
+    /** The same receipt as a PDF: a signed link that expires. */
+    #[Computed]
+    public function receiptPdfUrl(): ?string
+    {
+        $payment = $this->receiptPayment;
+
+        return $payment ? WhatsApp::receiptPdfUrl($payment->setRelation('property', $this->property)) : null;
+    }
+
     /** Only when the client owes something: no reminder at zero or in credit. */
     #[Computed]
     public function reminderUrl(): ?string
@@ -77,11 +86,14 @@ new #[Title('Property')] class extends Component {
                 'created' => $c->created_at,
             ]);
 
-        $payments = $this->property->payments()->get()
+        $payments = $this->property->payments()->with('collectedBy:id,name')->get()
             ->map(fn (Payment $p) => [
                 'key' => 'payment-'.$p->id,
                 'date' => $p->payment_date,
                 'title' => $p->method === 'cash' ? __('Cash payment') : __('Payment'),
+                // The collection log: receipt number and the admin who collected it.
+                'meta' => __('Receipt :number', ['number' => $p->receiptNumber()]).' · '
+                    .($p->collectedBy ? __('Collected by :name', ['name' => $p->collectedBy->name]) : __('Collector not recorded')),
                 'notes' => $p->notes,
                 'cents' => -$p->amount_cents,
                 'href' => route('admin.payments.edit', $p),
@@ -119,9 +131,16 @@ new #[Title('Property')] class extends Component {
             <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline lg:col-span-2" role="status">
                 <p class="flex items-center gap-3 text-[15px] font-bold">
                     <x-history-icon payment />
-                    <span>{!! __('Payment saved: :amount.', ['amount' => '<bdi dir="ltr" class="font-latin">'.e(Money::format($this->receiptPayment->amount_cents)).'</bdi>']) !!}</span>
+                    <span class="min-w-0">
+                        <span class="block">{!! __('Payment saved: :amount.', ['amount' => '<bdi dir="ltr" class="font-latin">'.e(Money::format($this->receiptPayment->amount_cents)).'</bdi>']) !!}</span>
+                        <span class="mt-0.5 block text-[13px] font-medium text-muted" data-test="receipt-number">{!! __('Receipt :number', ['number' => '<bdi dir="ltr" class="font-latin">'.e($this->receiptPayment->receiptNumber()).'</bdi>']) !!}</span>
+                    </span>
                 </p>
+                @if ($this->receiptPdfUrl)
+                    <x-button icon="whatsapp" :href="$this->receiptPdfUrl" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-button>
+                @endif
                 <x-button icon="whatsapp" :href="$this->receiptUrl" target="_blank" rel="noopener">{{ __('Send receipt on WhatsApp') }}</x-button>
+                <x-button variant="link" size="sm" icon="download" :href="\App\Pdf\Documents::receiptUrl($this->receiptPayment)" download class="-my-1">{{ __('Download receipt PDF') }}</x-button>
             </section>
         @endif
 
@@ -184,6 +203,8 @@ new #[Title('Property')] class extends Component {
             <x-button variant="link" size="sm" :href="route('admin.properties.edit', $property)" class="-my-1 max-lg:hidden">{{ $building ? __('Edit unit') : __('Edit property') }}</x-button>
         </section>
 
+        <div class="lg:col-span-2 xl:col-span-1"><livewire:account-statement :property="$property" wire:key="statement-{{ $property->id }}" /></div>
+
         <div class="lg:col-span-2 xl:col-span-1">@include('partials.property-details', ['property' => $property])</div>
         </div>
 
@@ -203,6 +224,9 @@ new #[Title('Property')] class extends Component {
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $row['title'] }}</bdi></p>
                                     <p class="mt-0.5 text-[12.5px] text-muted">{{ $row['date']->translatedFormat('j M Y') }}</p>
+                                    @if (! empty($row['meta']))
+                                        <p class="mt-0.5 text-[12.5px] text-muted" data-test="history-meta"><bdi>{{ $row['meta'] }}</bdi></p>
+                                    @endif
                                     @if ($row['notes'])
                                         <p class="mt-0.5 line-clamp-2 text-[12.5px] text-muted wrap-anywhere" dir="auto">{{ $row['notes'] }}</p>
                                     @endif

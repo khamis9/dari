@@ -3,6 +3,7 @@
 use App\Http\Controllers\AnnouncementPhotoController;
 use App\Http\Controllers\Auth\CreatePasswordController;
 use App\Http\Controllers\Auth\SetupPasswordController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\OpenNotificationController;
@@ -29,8 +30,22 @@ Route::middleware('throttle:20,1')->group(function () {
 Route::get('push-photos/{photo}/{user}', [AnnouncementPhotoController::class, 'push'])
     ->middleware(['signed:relative', 'throttle:60,1'])->name('announcement-photos.push');
 
+// Receipt vouchers and account statements sent on WhatsApp: signed links that expire, no login needed.
+Route::middleware(['signed', 'throttle:30,1'])->prefix('d')->name('documents.shared.')->group(function () {
+    Route::get('receipts/{payment}', [DocumentController::class, 'sharedReceipt'])->name('receipt');
+    Route::get('statements/properties/{property}', [DocumentController::class, 'sharedPropertyStatement'])->name('statements.property');
+    Route::get('statements/clients/{client}', [DocumentController::class, 'sharedClientStatement'])->name('statements.client');
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('announcement-photos/{photo}', [AnnouncementPhotoController::class, 'show'])->name('announcement-photos.show');
+
+    // PDFs for the logged-in admin (any) or client (their own only).
+    Route::middleware('throttle:60,1')->prefix('documents')->name('documents.')->group(function () {
+        Route::get('receipts/{payment}', [DocumentController::class, 'receipt'])->name('receipt');
+        Route::get('statements/properties/{property}', [DocumentController::class, 'propertyStatement'])->name('statements.property');
+        Route::get('statements/clients/{client}', [DocumentController::class, 'clientStatement'])->name('statements.client');
+    });
 
     // After logging in with a temporary password: required before anything else.
     Route::get('password/create', [CreatePasswordController::class, 'show'])->name('password.create');
@@ -49,6 +64,8 @@ Route::middleware('auth')->group(function () {
         Route::livewire('properties/{property}/edit', 'pages::admin.property-form')->name('admin.properties.edit');
         Route::livewire('properties/{property}/payments/create', 'pages::admin.payment-form')->name('admin.payments.create');
         Route::livewire('payments/{payment}/edit', 'pages::admin.payment-form')->name('admin.payments.edit');
+        // The collection log: every receipt, with who collected it.
+        Route::livewire('receipts', 'pages::admin.receipts')->name('admin.receipts.index');
         Route::livewire('properties/{property}/expenses/create', 'pages::admin.expense-form')->name('admin.expenses.create');
         Route::livewire('expenses/{expense}', 'pages::admin.expense')->name('admin.expenses.show');
         Route::livewire('expenses/{expense}/edit', 'pages::admin.expense-form')->name('admin.expenses.edit');

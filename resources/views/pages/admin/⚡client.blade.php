@@ -134,6 +134,8 @@ new #[Title('Client')] class extends Component {
                 @endif
             </section>
 
+            <livewire:account-statement :client="$client" wire:key="statement-{{ $client->id }}" />
+
             {{-- Contract: yearly (renewal date, optional fee charged to one property) or one-time. --}}
             <section class="flex flex-col gap-3.5 rounded-[22px] bg-surface p-5 shadow-hairline" aria-labelledby="contract" data-test="contract">
                 <div class="flex items-center justify-between gap-3">

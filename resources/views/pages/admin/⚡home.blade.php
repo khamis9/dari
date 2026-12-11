@@ -131,10 +131,11 @@ new #[Title('Properties')] class extends Component {
             <x-amount :cents="$summary->outstandingCents" cents-class="text-[22px] text-on-ink-muted" />
         </p>
         <div class="mt-4 grid grid-cols-2 gap-3 border-t border-gold/30 pt-3.5">
-            <div>
-                <p class="text-[12px] text-on-ink-muted">{{ __('Collected in :month', ['month' => $summary->month->translatedFormat('F')]) }}</p>
+            {{-- Opens the collection log (every receipt, who collected it). --}}
+            <a href="{{ route('admin.receipts.index') }}" wire:navigate class="-m-1.5 rounded-xl p-1.5 transition-colors hover:bg-white/5" data-test="collected-link">
+                <p class="flex items-center gap-1 text-[12px] text-on-ink-muted">{{ __('Collected in :month', ['month' => $summary->month->translatedFormat('F')]) }}<x-icon name="forward" :size="13" /></p>
                 <p class="mt-0.5 font-latin text-[17px] font-bold text-gold"><bdi dir="ltr">{{ \App\Support\Money::format($summary->collectedThisMonthCents) }}</bdi></p>
-            </div>
+            </a>
             <div>
                 <p class="text-[12px] text-on-ink-muted">{{ __('Properties owing') }}</p>
                 <p class="mt-0.5 text-[17px] font-bold text-gold">{{ __(':owing of :total', ['owing' => $summary->propertiesOwing, 'total' => $summary->propertiesTotal]) }}</p>
@@ -216,7 +217,12 @@ new #[Title('Properties')] class extends Component {
     {{-- Desktop: what happened lately, side by side under the properties. --}}
     <div class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-4 max-lg:hidden">
         <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="latest-payments" data-test="latest-payments">
-            <h2 id="latest-payments" class="mb-2.5 text-[17px] font-bold">{{ __('Latest payments') }}</h2>
+            <div class="mb-2.5 flex items-center justify-between gap-3">
+                <h2 id="latest-payments" class="text-[17px] font-bold">{{ __('Latest payments') }}</h2>
+                <a href="{{ route('admin.receipts.index') }}" wire:navigate class="inline-flex items-center gap-1 rounded-md text-[13.5px] font-semibold text-fg hover:underline" data-test="all-receipts">
+                    {{ __('All receipts') }}<x-icon name="forward" :size="15" class="text-muted" />
+                </a>
+            </div>
             @if ($this->latestPayments->isEmpty())
                 <p class="border-t border-line pt-3 text-[14px] text-muted">{{ __('Nothing here yet.') }}</p>
             @else

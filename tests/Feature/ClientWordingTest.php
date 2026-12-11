@@ -26,8 +26,9 @@ function translatedValues(): array
 }
 
 test('no translation says owner', function () {
+    // ملاك (owners), but not inside أملاك (holdings: "إدارة أملاك الغير", third-party property management).
     $owner = collect(translatedValues())
-        ->filter(fn ($value) => is_string($value) && preg_match('/\bowners?\b|مالك|المالك|ملاك/iu', $value) === 1);
+        ->filter(fn ($value) => is_string($value) && preg_match('/\bowners?\b|مالك|المالك|(?<!أ)ملاك/iu', $value) === 1);
 
     expect($owner->all())->toBe([]);
 });

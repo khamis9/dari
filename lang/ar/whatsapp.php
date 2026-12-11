@@ -16,4 +16,7 @@ return [
     'invite' => "مرحبًا :name،\nحسابك على :app جاهز. افتح هذا الرابط لإنشاء كلمة المرور الخاصة بك (صالح لمدة :days أيام، ولمرة واحدة فقط):\n:link\nبعدها سجّل الدخول برقم هاتفك \u{200E}:phone وكلمة المرور.\n:app",
     'renewal' => "مرحبًا :name،\nيتجدّد عقدك السنوي مع :app بتاريخ :date.:fee\nشكرًا لك.\n:app",
     'renewal_fee' => "الرسم السنوي: \u{200E}:amount",
+    'receipt_pdf' => "سند قبض رقم \u{200E}:number\n:place\nالمبلغ المستلم: \u{200E}:amount\nالتاريخ: :date\n\nسند القبض (PDF، الرابط صالح لمدة :days أيام):\n:link\n\nشكرًا لك.\n:app",
+    'statement' => "مرحبًا :name،\nكشف حسابك من :from إلى :to\n:place\n\nكشف الحساب (PDF، الرابط صالح لمدة :days أيام):\n:link\n\n:app",
+    'statement_all' => 'جميع عقاراتك',
 ];

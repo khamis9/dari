@@ -2,7 +2,9 @@
 
 use App\Models\Property;
 use App\Models\Payment;
+use App\Pdf\Documents;
 use App\Support\Money;
+use App\Support\WhatsApp;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
@@ -17,6 +19,11 @@ new #[Title('Payment')] class extends Component {
     public string $payment_date = '';
     public string $notes = '';
 
+    /** What it is for, printed on the receipt ("Payment on account" when empty), and the period it covers. */
+    public string $description = '';
+    public string $period_from = '';
+    public string $period_to = '';
+
     public function mount(?Property $property = null, ?Payment $payment = null): void
     {
         $payment?->exists ? $this->authorize('update', $payment) : $this->authorize('recordPayment', $property);
@@ -27,6 +34,9 @@ new #[Title('Payment')] class extends Component {
             $this->amount = Money::toInput($payment->amount_cents);
             $this->payment_date = $payment->payment_date->toDateString();
             $this->notes = (string) $payment->notes;
+            $this->description = (string) $payment->description;
+            $this->period_from = (string) $payment->period_from?->toDateString();
+            $this->period_to = (string) $payment->period_to?->toDateString();
         } else {
             $this->property = $property;
             // The manager works in Beirut: "today" is his day, not UTC's.
@@ -68,10 +78,16 @@ new #[Title('Payment')] class extends Component {
             }],
             'payment_date' => ['required', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:200'],
+            'period_from' => ['nullable', 'required_with:period_to', 'date_format:Y-m-d'],
+            'period_to' => ['nullable', 'required_with:period_from', 'date_format:Y-m-d', 'after_or_equal:period_from'],
         ], [], [
             'amount' => __('Amount (USD)'),
             'payment_date' => __('Date'),
             'notes' => __('Notes'),
+            'description' => __('For (on the receipt)'),
+            'period_from' => __('Period from'),
+            'period_to' => __('Period to'),
         ]);
 
         $payment = DB::transaction(function () use ($cents): Payment {
@@ -80,6 +96,9 @@ new #[Title('Payment')] class extends Component {
                 'amount_cents' => $cents,
                 'payment_date' => $this->payment_date,
                 'notes' => trim($this->notes) === '' ? null : trim($this->notes),
+                'description' => trim($this->description) === '' ? null : trim($this->description),
+                'period_from' => $this->period_from === '' ? null : $this->period_from,
+                'period_to' => $this->period_to === '' ? null : $this->period_to,
             ])->save();
 
             return $payment;
@@ -117,6 +136,33 @@ new #[Title('Payment')] class extends Component {
             </x-slot:description>
         </x-page-header>
 
+        {{-- The receipt voucher of this payment: its number, who collected it (only here, never on the PDF), the PDF. --}}
+        @if ($payment)
+            @php($payment->loadMissing('collectedBy:id,name'))
+            <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline" data-test="receipt">
+                <div class="flex items-center gap-3">
+                    <x-history-icon payment />
+                    <div class="min-w-0">
+                        <p class="text-[15px] font-bold">{!! __('Receipt :number', ['number' => '<bdi dir="ltr" class="font-latin">'.e($payment->receiptNumber()).'</bdi>']) !!}</p>
+                        <p class="mt-0.5 text-[13px] text-muted" data-test="collected-by">
+                            @if ($payment->collectedBy)
+                                {!! __('Collected by :name', ['name' => '<bdi>'.e($payment->collectedBy->name).'</bdi>']) !!}
+                            @else
+                                {{ __('Collector not recorded') }}
+                            @endif
+                            · <bdi>{{ $payment->created_at?->timezone(Payment::RECEIPT_TIMEZONE)->translatedFormat('j M Y, H:i') }}</bdi>
+                        </p>
+                    </div>
+                </div>
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                    <x-button icon="download" :href="Documents::receiptUrl($payment)" download data-test="receipt-download">{{ __('Download PDF') }}</x-button>
+                    @if ($pdfLink = WhatsApp::receiptPdfUrl($payment->fresh(['property.owner', 'property.building'])))
+                        <x-button icon="whatsapp" :href="$pdfLink" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-button>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
             <div class="grid grid-cols-2 gap-3">
                 <flux:input wire:model="amount" :label="__('Amount (USD)')" inputmode="decimal" required dir="ltr" placeholder="0.00" />
@@ -130,7 +176,14 @@ new #[Title('Payment')] class extends Component {
                 </x-button>
             @endif
 
-            <flux:textarea wire:model="notes" :label="__('Notes')" rows="3" />
+            <flux:input wire:model="description" :label="__('For (on the receipt)')" :placeholder="__('Payment on account')" maxlength="200" data-test="payment-description" />
+
+            <div class="grid grid-cols-2 gap-3">
+                <flux:input wire:model="period_from" :label="__('Period from')" type="date" dir="ltr" class="min-w-0" />
+                <flux:input wire:model="period_to" :label="__('Period to')" type="date" dir="ltr" class="min-w-0" />
+            </div>
+
+            <flux:textarea wire:model="notes" :label="__('Notes')" :description="__('Only you see the notes: they are not on the receipt.')" rows="3" />
 
             <div class="flex items-center gap-2 pt-1">
                 <x-button type="submit" variant="gold" class="flex-1">{{ __('Save') }}</x-button>

@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureAccountIsUsable
 {
     /** Routes open while a new password is still required. */
-    private const ALLOWED_DURING_CHANGE = ['password.create', 'password.create.store', 'logout', 'locale.update', 'manifest'];
+    private const ALLOWED_DURING_CHANGE = ['password.create', 'password.create.store', 'logout', 'locale.update', 'manifest', 'documents.shared.*'];
 
     public function handle(Request $request, Closure $next): Response
     {

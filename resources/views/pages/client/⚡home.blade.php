@@ -167,4 +167,9 @@ new #[Title('My properties')] class extends Component {
             @endforeach
         @endif
     </section>
+
+    {{-- All their properties in one statement. --}}
+    @if ($this->apartments->isNotEmpty())
+        <div class="lg:max-w-[560px]"><livewire:account-statement :client="auth()->user()" /></div>
+    @endif
 </div>
