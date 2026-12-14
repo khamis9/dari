@@ -102,6 +102,9 @@
         @case('scale')
             <path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-2.5 6.5a2.6 2.6 0 0 0 5 0zM19 7l-2.5 6.5a2.6 2.6 0 0 0 5 0z"/>
             @break
+        @case('chart')
+            <path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>
+            @break
         @case('calendar')
             <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>
             @break

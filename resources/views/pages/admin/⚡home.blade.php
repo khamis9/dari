@@ -180,6 +180,11 @@ new #[Title('Properties')] class extends Component {
                 <p class="mt-0.5 text-[17px] font-bold text-gold">{{ __(':owing of :total', ['owing' => $summary->propertiesOwing, 'total' => $summary->propertiesTotal]) }}</p>
             </div>
         </div>
+        {{-- Every other figure (desktop: "Dashboard" in the sidebar). --}}
+        <a href="{{ route('admin.dashboard') }}" wire:navigate class="-mx-1.5 -mb-2 mt-2 flex min-h-11 items-center justify-between gap-3 rounded-xl px-1.5 text-[13.5px] font-semibold transition-colors hover:bg-white/5" data-test="dashboard-link">
+            <span class="flex items-center gap-2"><x-icon name="chart" :size="17" class="text-gold" />{{ __('Dashboard') }}</span>
+            <x-icon name="forward" :size="15" class="text-on-ink-muted" />
+        </a>
     </section>
 
     {{-- Phones: services to do or pay, above the grid (desktop: a panel further down). --}}

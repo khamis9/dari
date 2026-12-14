@@ -26,7 +26,8 @@
     @if ($rows->isEmpty())
         <x-empty-state icon="clock" class="rounded-none shadow-none">{{ __('Nothing here yet.') }}</x-empty-state>
     @else
-        <x-data-table query="q" kind="kind" :card="false" :label="__('History')">
+        {{-- Tighter than other tables: from 1280px it shares the page with a 380px column, and five columns must fit. --}}
+        <x-data-table query="q" kind="kind" :card="false" :label="__('History')" class="[&_td]:px-2.5 [&_th]:px-2.5 [&_tr>:first-child]:ps-5 [&_tr>:last-child]:pe-5">
             <x-slot:head>
                 <x-th key="date">{{ __('Date') }}</x-th>
                 <x-th key="title">{{ __('Description') }}</x-th>

@@ -84,7 +84,7 @@ new #[Title('Property')] class extends Component {
         by side above the history. On phones one column (the wrapper is display: contents).
     --}}
     <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col">
+        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col xl:items-stretch">
         <section class="flex items-center gap-3.5 lg:rounded-[20px] lg:bg-surface lg:p-5 lg:shadow-hairline">
             @if ($property->isUnit())
                 <x-unit-tile variant="ink" :number="$property->name" />
@@ -141,7 +141,7 @@ new #[Title('Property')] class extends Component {
                         <li wire:key="rent-payment-{{ $payment->id }}" class="flex items-center justify-between gap-3 py-2.5" data-test="rent-collected-row">
                             <div class="min-w-0">
                                 <p class="truncate text-[14px] font-semibold">{{ $payment->payment_date->translatedFormat('j M Y') }} · <bdi>{{ $payment->lease->tenant->name }}</bdi></p>
-                                <p class="mt-0.5 truncate text-[12.5px] text-muted">{{ __('For :period', ['period' => $payment->installment->period_from->translatedFormat('j M Y').' – '.$payment->installment->period_to->translatedFormat('j M Y')]) }}</p>
+                                <p class="mt-0.5 text-[12.5px] text-muted">{{ __('For :period', ['period' => $payment->installment->period_from->translatedFormat('j M Y').' – '.$payment->installment->period_to->translatedFormat('j M Y')]) }}</p>
                             </div>
                             <p class="shrink-0 font-latin text-[15px] font-bold text-ok"><bdi dir="ltr">{{ Money::format($payment->amount_cents) }}</bdi></p>
                         </li>

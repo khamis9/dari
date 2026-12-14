@@ -4,12 +4,12 @@
     $isTopLevel = request()->routeIs('admin.home', 'admin.clients.index', 'admin.rentals.index', 'admin.maintenance.index', 'admin.services.index', 'client.home', 'tenant.home', 'contact.home', 'maintenance.index', 'profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.index', 'admin.notification-settings.edit');
     // Clients' tab bar also shows on the notifications page, which keeps its own top bar.
     $hasTabBar = auth()->user()->isAdmin()
-        ? $isTopLevel || request()->routeIs('admin.notifications.index')
+        ? $isTopLevel || request()->routeIs('admin.notifications.index', 'admin.dashboard')
         : request()->routeIs('client.home', 'tenant.home', 'client.notifications.index', 'contact.home', 'maintenance.index', 'profile.edit', 'security.edit', 'appearance.edit');
     // Desktop (lg and up): lists, dashboards and two-column pages use the full content width (1280px);
     // forms, settings and single items to read stay a comfortable centred column.
     $isWide = request()->routeIs(
-        'admin.home', 'admin.buildings.show', 'admin.properties.show', 'admin.expenses.show', 'admin.clients.index', 'admin.clients.show',
+        'admin.home', 'admin.dashboard', 'admin.buildings.show', 'admin.properties.show', 'admin.expenses.show', 'admin.clients.index', 'admin.clients.show',
         'admin.rentals.index', 'admin.leases.show', 'admin.tenants.show', 'admin.maintenance.index', 'admin.maintenance.show',
         'admin.services.index', 'admin.services.show', 'admin.tracking.index', 'admin.petty-cash.index', 'admin.petty-cash.holder',
         'client.home', 'tenant.home', 'tenant.leases.show', 'client.properties.show', 'client.notifications.index', 'admin.notifications.index', 'contact.home', 'contact.buildings.show', 'maintenance.index',

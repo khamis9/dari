@@ -61,6 +61,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::livewire('/', 'pages::admin.home')->name('admin.home');
+        // Every figure across the company, filtered by region and client (?region=&client=).
+        Route::livewire('dashboard', 'pages::admin.dashboard')->name('admin.dashboard');
         // The admin's own notifications and phone push (the same list and controllers as clients').
         Route::livewire('notifications', 'pages::client.notifications')->name('admin.notifications.index');
         Route::get('notifications/{notification}', OpenNotificationController::class)->name('admin.notifications.open');

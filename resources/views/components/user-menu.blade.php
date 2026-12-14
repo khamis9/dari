@@ -34,6 +34,13 @@
         <flux:menu.separator />
 
         {{-- The design's line icons, not Flux's solid ones. --}}
+        {{-- Admins on phones: the Dashboard is not in the tab bar (desktop: in the sidebar). --}}
+        @if ($variant === 'header' && $user->isAdmin())
+            <flux:menu.item :href="route('admin.dashboard')" wire:navigate data-test="menu-dashboard">
+                <x-slot:icon><x-icon name="chart" :size="18" class="me-2.5 text-muted" /></x-slot:icon>
+                {{ __('Dashboard') }}
+            </flux:menu.item>
+        @endif
         <flux:menu.item :href="route('profile.edit')" wire:navigate>
             <x-slot:icon><x-icon name="settings" :size="18" class="me-2.5 text-muted" /></x-slot:icon>
             {{ __('Settings') }}

@@ -54,7 +54,7 @@ new #[Title('My lease')] class extends Component {
                :crumbs="[[__('Home'), route('tenant.home')], [$property->fullLabel(), null]]" />
 
     <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col">
+        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col xl:items-stretch">
             <section class="flex items-center gap-3.5 lg:rounded-[20px] lg:bg-surface lg:p-5 lg:shadow-hairline">
                 @if ($property->isUnit())
                     <x-unit-tile variant="ink" :number="$property->name" />
