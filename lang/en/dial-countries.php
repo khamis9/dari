@@ -99,7 +99,6 @@ return [
     'HU' => 'Hungary',
     'ID' => 'Indonesia',
     'IE' => 'Ireland',
-    'IL' => 'Israel',
     'IM' => 'Isle of Man',
     'IN' => 'India',
     'IO' => 'British Indian Ocean Territory',

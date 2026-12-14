@@ -4,6 +4,7 @@
 | Every country's dial code and the digit counts its numbers can have (after the dial code, without the trunk
 | prefix), for the phone country picker and its validation. Taken from Google's libphonenumber metadata
 | (libphonenumber-js 1.x, metadata.max.json). Names are in lang/{locale}/dial-countries.php.
+| Israel is left out on purpose: keep it out if the list is generated again.
 */
 
 return [
@@ -105,7 +106,6 @@ return [
     'HU' => ['code' => '36', 'lengths' => [8, 9], 'trunk' => '06', 'main' => true],
     'ID' => ['code' => '62', 'lengths' => [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], 'trunk' => '0', 'main' => true],
     'IE' => ['code' => '353', 'lengths' => [7, 8, 9, 10], 'trunk' => '0', 'main' => true],
-    'IL' => ['code' => '972', 'lengths' => [7, 8, 9, 10, 11, 12], 'trunk' => '0', 'main' => true],
     'IM' => ['code' => '44', 'lengths' => [7, 9, 10], 'trunk' => '0', 'area' => '74576|(?:16|7[56])24'],
     'IN' => ['code' => '91', 'lengths' => [8, 9, 10, 11, 12, 13], 'trunk' => '0', 'main' => true],
     'IO' => ['code' => '246', 'lengths' => [7], 'main' => true],

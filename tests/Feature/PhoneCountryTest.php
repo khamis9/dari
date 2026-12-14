@@ -30,6 +30,7 @@ test('the country is read from the number, shared codes by area code', function 
     ['79161234567', 'RU'],
     ['77011234567', 'KZ'],
     ['9991234567', null],
+    'Israel is not in the list' => ['972501234567', null],
 ]);
 
 test('a number of the right length for its country is accepted and stored as before', function (string $typed, string $stored) {
