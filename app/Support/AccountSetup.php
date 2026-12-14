@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Enums\Role;
 use App\Models\User;
-use App\Notifications\Admin\AccountReady;
 use App\Validation\ClientRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -73,8 +72,6 @@ class AccountSetup
             'must_change_password' => false,
             'setup_token' => null,
         ])->save();
-
-        AccountReady::sendFor($user);
     }
 
     public static function deactivate(User $user): void

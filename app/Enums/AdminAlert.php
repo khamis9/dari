@@ -14,7 +14,6 @@ enum AdminAlert: string
     case Payment = 'payment';
     case RentOverdue = 'rent_overdue';
     case Renewal = 'renewal';
-    case Account = 'account';
 
     /** The switch's name in Settings. */
     public function label(): string
@@ -24,7 +23,6 @@ enum AdminAlert: string
             self::Payment => __('Payments recorded'),
             self::RentOverdue => __('Overdue rent'),
             self::Renewal => __('Renewals in 30 days'),
-            self::Account => __('New accounts set up'),
         };
     }
 
@@ -35,7 +33,6 @@ enum AdminAlert: string
             self::Payment => __('Another admin records a payment or a rent payment.'),
             self::RentOverdue => __('A rent installment passes its due date unpaid.'),
             self::Renewal => __('A lease or a client contract renews soon.'),
-            self::Account => __('A client, tenant or concierge creates their password.'),
         };
     }
 
@@ -47,7 +44,6 @@ enum AdminAlert: string
             self::Payment => __('Payment'),
             self::RentOverdue => __('Rent'),
             self::Renewal => __('Renewal'),
-            self::Account => __('Account'),
         };
     }
 
@@ -58,7 +54,6 @@ enum AdminAlert: string
             self::Payment => 'cash',
             self::RentOverdue => 'clock',
             self::Renewal => 'note',
-            self::Account => 'users',
         };
     }
 }

@@ -7,9 +7,9 @@
         @php($late = $lease->daysToRenewal() < 0)
         <li wire:key="lease-renewal-{{ $lease->id }}" class="flex items-center gap-1" data-test="lease-renewal-row">
             <a href="{{ route('admin.leases.show', $lease) }}" wire:navigate class="pressable flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 py-2.5">
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1">
                     <span class="block truncate text-[14.5px] font-semibold"><bdi>{{ $lease->tenant->name }}</bdi></span>
-                    <span class="block truncate text-[12.5px] text-muted"><bdi>{{ $lease->property->fullLabel() }}</bdi></span>
+                    <x-place :property="$lease->property" class="line-clamp-2 text-[12.5px] text-muted wrap-anywhere" />
                 </span>
                 <span @class(['shrink-0 text-end text-[13px]', 'font-bold text-owes' => $late || $lease->daysToRenewal() <= 30, 'text-muted' => ! $late && $lease->daysToRenewal() > 30])>
                     {{ $late ? __('Overdue since :date', ['date' => $lease->renews_on->translatedFormat('j M Y')]) : __('Renews :date', ['date' => $lease->renews_on->translatedFormat('j M Y')]) }}

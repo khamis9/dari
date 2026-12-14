@@ -10,9 +10,9 @@
         @endphp
         <li wire:key="rent-due-{{ $lease->id }}" class="flex items-center gap-1" data-test="rent-due-row">
             <a href="{{ route('admin.leases.show', $lease) }}" wire:navigate class="pressable flex min-h-12 min-w-0 flex-1 items-center justify-between gap-3 py-2.5">
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1">
                     <span class="block truncate text-[14.5px] font-semibold"><bdi>{{ $lease->tenant->name }}</bdi></span>
-                    <span class="block truncate text-[12.5px] text-muted"><bdi>{{ $lease->property->fullLabel() }}</bdi></span>
+                    <x-place :property="$lease->property" class="line-clamp-2 text-[12.5px] text-muted wrap-anywhere" />
                 </span>
                 <span @class(['shrink-0 text-end text-[13px]', 'font-bold text-owes' => $overdue > 0, 'text-muted' => $overdue === 0])>
                     <bdi dir="ltr" class="block font-latin font-bold">{{ \App\Support\Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>

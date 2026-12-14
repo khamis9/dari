@@ -125,7 +125,7 @@ new #[Title('Maintenance')] class extends Component {
                       :sort="['date' => $item->id, 'property' => MaintenanceRequest::placeLabel($item->property), 'category' => $item->category->label(), 'priority' => $item->priority->rank(), 'status' => $item->status->step(), 'assigned' => $item->assigned_to, 'cost' => $item->cost_cents]">
                     <td class="whitespace-nowrap text-muted">{{ $date->translatedFormat('j M Y') }}</td>
                     <td>
-                        <a href="{{ route('admin.maintenance.show', $item) }}" wire:navigate class="rounded-md font-semibold hover:underline"><bdi>{{ MaintenanceRequest::placeLabel($item->property) }}</bdi></a>
+                        <a href="{{ route('admin.maintenance.show', $item) }}" wire:navigate class="rounded-md font-semibold hover:underline"><x-place :property="$item->property" common /></a>
                         <bdi class="mt-0.5 block w-fit text-[12.5px] text-muted">{{ $item->requester?->name ?? __('Deleted account') }}</bdi>
                     </td>
                     <td class="whitespace-nowrap text-fg-2"><span class="flex items-center gap-2"><x-icon :name="$item->category->icon()" :size="16" class="text-gold-text" />{{ $item->category->label() }}</span></td>
@@ -154,7 +154,7 @@ new #[Title('Maintenance')] class extends Component {
                                 <p class="min-w-0 truncate text-[15.5px] font-bold">{{ $item->category->label() }}</p>
                                 <x-maintenance-chip :status="$item->status" />
                             </div>
-                            <p class="mt-1 truncate text-[13px] font-semibold text-fg-2"><bdi>{{ MaintenanceRequest::placeLabel($item->property) }}</bdi></p>
+                            <x-place :property="$item->property" common class="mt-1 block truncate text-[13px] font-semibold text-fg-2" />
                             <p class="mt-1 line-clamp-2 text-[14px] leading-[1.6] text-fg-2 wrap-anywhere" dir="auto">{{ $item->description }}</p>
                             <div class="mt-1.5 flex items-center justify-between gap-3 text-[12.5px] text-muted">
                                 <p class="flex min-w-0 items-center gap-1.5">

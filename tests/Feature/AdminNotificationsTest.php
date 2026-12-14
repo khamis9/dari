@@ -6,7 +6,6 @@ use App\Models\MaintenanceRequest;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\User;
-use App\Notifications\Admin\AccountReady;
 use App\Notifications\Admin\ContractRenewalDue;
 use App\Notifications\Admin\LeaseRenewalDue;
 use App\Notifications\AppNotification;
@@ -42,6 +41,11 @@ function adminTexts(User $admin, string $locale = 'en'): array
     app()->setLocale('en');
 
     return $texts;
+}
+
+function renewing(User $client): Contract
+{
+    return $client->contract()->create(['type' => 'yearly', 'starts_on' => '2025-04-10', 'renews_on' => '2026-04-10']);
 }
 
 test('a new maintenance request reaches every active admin, in their own language', function () {
@@ -142,40 +146,23 @@ test('a client contract renewal is told once per renewal date', function () {
     expect($this->admin->notifications()->where('type', ContractRenewalDue::class)->count())->toBe(2);
 });
 
-test('a finished account setup is told to the admins; an admin setting up is not', function (string $role, string $text) {
-    $user = User::factory()->{$role}()->create(['name' => 'Sami']);
-    AccountSetup::temporaryPassword($user);
-
-    AccountSetup::complete($user, 'new-password-123');
-
-    expect(adminTexts($this->admin))->toBe([$text])
-        ->and($this->gone->notifications()->count())->toBe(0);
-
-    AccountSetup::complete($this->other, 'New-password-123!');
-    expect($this->admin->notifications()->count())->toBe(1);
-})->with([
-    ['client', 'Client Sami finished setting up their account'],
-    ['tenant', 'Tenant Sami finished setting up their account'],
-    ['concierge', 'Concierge Sami finished setting up their account'],
-]);
-
 test('each admin switches each type off and on in Settings; all are on by default', function () {
     $component = Livewire::actingAs($this->admin)->test('pages::settings.notifications');
     foreach (AdminAlert::cases() as $alert) {
         $component->assertSet('alerts.'.$alert->value, true);
     }
 
-    $component->set('alerts.account', false)->assertHasNoErrors();
-    expect($this->admin->fresh()->muted_alerts)->toBe(['account']);
+    $component->set('alerts.renewal', false)->assertHasNoErrors();
+    expect($this->admin->fresh()->muted_alerts)->toBe(['renewal']);
 
     auth()->logout();
-    AccountReady::sendFor($this->client);
+    ContractRenewalDue::sendFor(renewing($this->client));
     expect($this->admin->notifications()->count())->toBe(0)
         ->and($this->other->notifications()->count())->toBe(1);
 
     Livewire::actingAs($this->admin->fresh())->test('pages::settings.notifications')
-        ->assertSet('alerts.account', false)
-        ->set('alerts.account', true);
+        ->assertSet('alerts.renewal', false)
+        ->set('alerts.renewal', true);
     expect($this->admin->fresh()->muted_alerts)->toBeNull();
 });
 
@@ -188,21 +175,21 @@ test('push goes to admins with a subscribed device and opens the admin route', f
     $this->other->updatePushSubscription('https://push.example.com/a', 'key', 'token');
     Notification::fake();
 
-    AccountReady::sendFor($this->client);
+    ContractRenewalDue::sendFor(renewing($this->client));
 
-    Notification::assertSentTo($this->other, AccountReady::class, function (AccountReady $n, array $channels) {
+    Notification::assertSentTo($this->other, ContractRenewalDue::class, function (ContractRenewalDue $n, array $channels) {
         $message = $n->toWebPush($this->other)->toArray();
 
         return $channels === ['database', WebPushChannel::class]
-            && $message['title'] === 'داري · الحساب'
+            && $message['title'] === 'داري · التجديد'
             && $message['lang'] === 'ar'
             && str_contains($message['data']['url'], '/admin/notifications/');
     });
-    Notification::assertSentTo($this->admin, AccountReady::class, fn (AccountReady $n, array $channels) => $channels === ['database']);
+    Notification::assertSentTo($this->admin, ContractRenewalDue::class, fn (ContractRenewalDue $n, array $channels) => $channels === ['database']);
 });
 
 test('the bell shows the unread count; the list and its links are the admin\'s own', function () {
-    AccountReady::sendFor($this->client);
+    ContractRenewalDue::sendFor(renewing($this->client));
     auth()->logout();
     $theirs = $this->other->notifications()->sole();
     $mine = $this->admin->notifications()->sole();
@@ -214,7 +201,7 @@ test('the bell shows the unread count; the list and its links are the admin\'s o
 
     $this->get(route('admin.notifications.index'))
         ->assertOk()
-        ->assertSee('Client Nadine Khoury finished setting up their account')
+        ->assertSee('The contract of Nadine Khoury renews on 10 April 2026')
         ->assertSee(route('admin.notifications.open', $mine->id), false);
 
     $this->get(route('admin.notifications.open', $theirs->id))->assertNotFound();

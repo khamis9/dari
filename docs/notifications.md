@@ -24,7 +24,6 @@ each type off in Settings > Notifications (`users.muted_alerts` keeps what is of
 | Payments recorded | A payment or rent payment is recorded (not edited): amount, property, who collected it | The property or lease |
 | Overdue rent | Daily rent command, once per installment | The lease |
 | Renewals in 30 days | Daily rent and contract commands, once per renewal date | The lease or client |
-| New accounts set up | A client, tenant or concierge creates their password | Their page (a concierge: their building) |
 
 Admins open them at `/admin/notifications` (bell in the phone header and at the top of desktop pages); the
 "Turn on notifications" card is on the admin home. Deleting a payment, lease or request deletes its notifications.

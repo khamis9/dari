@@ -657,12 +657,10 @@
     "Payments recorded": "الدفعات المسجلة",
     "Overdue rent": "الإيجار المتأخر",
     "Renewals in 30 days": "التجديدات خلال 30 يومًا",
-    "New accounts set up": "الحسابات الجديدة المكتملة",
     "A client, tenant or concierge sends a request.": "عندما يرسل عميل أو مستأجر أو ناطور طلبًا.",
     "Another admin records a payment or a rent payment.": "عندما يسجّل مشرف آخر دفعة أو دفعة إيجار.",
     "A rent installment passes its due date unpaid.": "عندما يمرّ موعد استحقاق دفعة إيجار دون تسديد.",
     "A lease or a client contract renews soon.": "عندما يقترب تجديد عقد إيجار أو عقد عميل.",
-    "A client, tenant or concierge creates their password.": "عندما ينشئ عميل أو مستأجر أو ناطور كلمة مروره.",
     "Notification settings": "إعدادات الإشعارات",
     "Choose what you are notified about, in the app and on your phone.": "اختر الإشعارات التي تصلك، في التطبيق وعلى الهاتف.",
     "Get notified about new requests, payments, overdue rent and renewals": "تلقَّ إشعارات بالطلبات الجديدة والدفعات والإيجار المتأخر والتجديدات"

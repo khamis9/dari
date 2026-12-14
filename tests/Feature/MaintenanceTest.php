@@ -108,7 +108,7 @@ describe('sending a request', function () {
 
         $this->get(route('maintenance.show', $request))->assertOk()
             ->assertSee('Water under the sink')->assertSee('Submitted')->assertSee($request->photos->first()->url());
-        $this->get(route('maintenance.index'))->assertOk()->assertSee('Apartment 2A');
+        $this->get(route('maintenance.index'))->assertOk()->assertSeeText('Apartment 2A');
     });
 
     test('the property must be one of theirs, and the form complete', function () {

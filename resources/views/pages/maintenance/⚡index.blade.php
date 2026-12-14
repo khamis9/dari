@@ -63,7 +63,7 @@ new #[Title('Maintenance')] class extends Component {
                                 <p class="min-w-0 truncate text-[15.5px] font-bold">{{ $item->category->label() }}</p>
                                 <x-maintenance-chip :status="$item->status" />
                             </div>
-                            <p class="mt-1 truncate text-[13px] font-semibold text-fg-2"><bdi>{{ MaintenanceRequest::placeLabel($item->property) }}</bdi></p>
+                            <x-place :property="$item->property" common class="mt-1 block truncate text-[13px] font-semibold text-fg-2" />
                             <p class="mt-1 line-clamp-2 text-[14px] leading-[1.6] text-fg-2 wrap-anywhere" dir="auto">{{ $item->description }}</p>
                             <p class="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted">
                                 <span>{{ $item->created_at->timezone('Asia/Beirut')->translatedFormat('j F Y') }}</span>
