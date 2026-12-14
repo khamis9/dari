@@ -7,9 +7,9 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- Tab bar (components/admin-nav): kept across wire:navigate with @persist ---------- */
 
-// The slide (200ms in app.css): the page changes once the circle has arrived, because
-// wire:navigate takes the persisted bar out of the page while swapping, which would cut it short.
-const SLIDE_MS = 200;
+// A Web Animation, not a CSS transition: the page loads while the circle slides, and wire:navigate takes
+// the persisted bar out of the page to swap it, which cancels a transition but not an animation.
+const SLIDE = { duration: 200, easing: 'ease-out' };
 
 const tabBar = () => document.querySelector('[data-test="tab-bar"]');
 
@@ -53,19 +53,27 @@ const placeIndicator = () => {
         return;
     }
 
+    const width = `${pill.offsetWidth}px`;
+    const transform = `translate(${pill.offsetLeft}px, ${pill.offsetTop}px)`;
+    const target = `${width} ${transform}`;
+
     // Appearing (first load, or from a page with no tab current): it is simply there, no slide.
     const jump = !bar.classList.contains('tabs-ready') || !indicator.dataset.placed;
 
-    if (jump) indicator.style.transition = 'none';
-
-    indicator.style.width = `${pill.offsetWidth}px`;
-    indicator.style.transform = `translate(${pill.offsetLeft}px, ${pill.offsetTop}px)`;
-    indicator.dataset.placed = 'true';
     bar.classList.add('tabs-ready');
 
-    if (jump) {
-        void indicator.offsetWidth;
-        indicator.style.transition = '';
+    // Already there, or on its way: the new page asks again, and the slide carries on.
+    if (!jump && indicator.dataset.placed === target) return;
+
+    // Read before cancelling: a slide under way continues from where the circle is.
+    const { width: fromWidth, transform: fromTransform } = getComputedStyle(indicator);
+
+    indicator.getAnimations().forEach((animation) => animation.cancel());
+    Object.assign(indicator.style, { width, transform });
+    indicator.dataset.placed = target;
+
+    if (!jump && !reducedMotion.matches) {
+        indicator.animate([{ width: fromWidth, transform: fromTransform }, { width, transform }], SLIDE);
     }
 };
 
@@ -109,15 +117,8 @@ const syncTabBar = () => {
     });
 };
 
-let pendingTab = null;
-let slid = false;
-
-// A tap on a tab: slide first, then change the page.
+// A tap on a tab: the circle sets off and the page starts loading, both at once.
 document.addEventListener('alpine:navigate', (event) => {
-    if (slid) return;
-
-    clearTimeout(pendingTab);
-
     const bar = tabBar();
     const { url, history } = event.detail;
 
@@ -125,17 +126,10 @@ document.addEventListener('alpine:navigate', (event) => {
 
     const link = tabLinks(bar).find((a) => a.href === url.href);
 
-    if (!link || link.hasAttribute('aria-current')) return;
+    if (!link) return;
 
-    event.preventDefault();
     setCurrent(bar, link);
     placeIndicator();
-
-    pendingTab = setTimeout(() => {
-        slid = true;
-        window.Livewire.navigate(url.href);
-        slid = false;
-    }, SLIDE_MS);
 });
 
 document.addEventListener('alpine:navigating', (event) => {
@@ -195,10 +189,7 @@ const navigationDone = () => {
     finish();
 };
 
-document.addEventListener('alpine:navigate', (event) => {
-    // Prevented: the tab bar is sliding first, and navigates again in a moment.
-    if (event.defaultPrevented) return;
-
+document.addEventListener('alpine:navigate', () => {
     if (navigation === null) start();
     clearTimeout(navigation);
     // A page that never arrives (offline) must not leave the bar running.
