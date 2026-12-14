@@ -7,7 +7,8 @@
 
 <nav aria-label="{{ __('Main') }}" data-test="tab-bar"
     {{ $attributes->class('glass-thick glass-edge fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 grid grid-cols-3 rounded-[24px] p-1.5 leading-[normal]') }}
-    @if (count($items) !== 3) style="grid-template-columns: repeat({{ count($items) }}, minmax(0, 1fr))" @endif>
+    {{-- Four or five sections: equal columns, but a long label ("Maintenance") takes the width it needs. --}}
+    @if (count($items) !== 3) style="grid-template-columns: repeat({{ count($items) }}, minmax(max-content, 1fr))" @endif>
     @foreach ($items as $item)
         <a href="{{ $item['href'] }}" wire:navigate @if ($item['active']) aria-current="page" @endif
             @if (! empty($item['aria'])) aria-label="{{ $item['aria'] }}" @endif

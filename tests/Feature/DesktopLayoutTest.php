@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->building = Property::factory()->create(['name' => 'Sahat Residence']);
 });
 
-test('admin pages have the sidebar with Properties, Clients, Rentals and Settings, the current one marked', function () {
+test('admin pages have the sidebar with Properties, Clients, Rentals, Maintenance and Settings, the current one marked', function () {
     $this->actingAs($this->admin);
 
     $html = $this->get(route('admin.clients.index'))->assertOk()->getContent();
@@ -34,7 +34,7 @@ test('admin pages have the sidebar with Properties, Clients, Rentals and Setting
         ->toContain('data-test="sidebar-user-button"');
 
     $items = MainNav::items($this->admin);
-    expect(array_column($items, 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Settings']);
+    expect(array_column($items, 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Maintenance', 'Settings']);
 
     // On the clients page only "Clients" is current: in the sidebar and in the phone tab bar.
     $this->get(route('admin.clients.index'));
@@ -46,7 +46,7 @@ test('admin pages have the sidebar with Properties, Clients, Rentals and Setting
     expect(collect(MainNav::items($this->admin))->firstWhere('active', true)['label'])->toBe('Properties');
 });
 
-test('owners get Home, Notifications (with the unread count) and Settings in the sidebar', function () {
+test('owners get Home, Maintenance, Notifications (with the unread count) and Settings in the sidebar', function () {
     $owner = User::factory()->client()->create();
     $apartment = Property::create(['type' => 'apartment', 'building_id' => $this->building->id, 'owner_id' => $owner->id, 'name' => '3', 'area' => 100]);
     $owner->notify(new BalanceReminder([['id' => $apartment->id, 'name' => '3', 'cents' => 1000]]));
@@ -55,8 +55,8 @@ test('owners get Home, Notifications (with the unread count) and Settings in the
     $html = $this->get(route('client.home'))->assertOk()->getContent();
 
     $items = MainNav::items($owner);
-    expect(array_column($items, 'label'))->toBe(['Home', 'Notifications', 'Settings'])
-        ->and($items[1]['badge'])->toBe(1);
+    expect(array_column($items, 'label'))->toBe(['Home', 'Maintenance', 'Notifications', 'Settings'])
+        ->and($items[2]['badge'])->toBe(1);
 
     // The badge in the sidebar and in the phone tab bar.
     expect($html)->toContain('data-test="sidebar"')

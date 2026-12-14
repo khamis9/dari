@@ -1,11 +1,11 @@
 {{--
-    One photo set of the announcement form: thumbnails (3 per row, each with a remove button) and a
+    One photo set of a form (announcements, maintenance): thumbnails (3 per row, each with a remove button) and a
     small black button to add more. The native file input is hidden behind it, as its text is not translated.
 --}}
-@props(['kind', 'label', 'saved', 'uploads', 'full' => false])
+@props(['kind', 'label', 'saved', 'uploads', 'full' => false, 'hideLabel' => false])
 
 <div class="flex flex-col gap-2.5" data-test="photos-{{ $kind }}">
-    <p @class(['text-[14px] font-semibold', 'sr-only' => $kind === 'gallery'])>{{ $label }}</p>
+    <p @class(['text-[14px] font-semibold', 'sr-only' => $hideLabel || $kind === 'gallery'])>{{ $label }}</p>
 
     @if ($saved->isNotEmpty() || count($uploads))
         <ul class="grid grid-cols-3 gap-2">

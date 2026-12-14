@@ -18,6 +18,8 @@ return [
     'rent_due_soon' => 'Rent of :amount for :property is due on :date',
     'rent_overdue' => 'Rent of :amount for :property was due on :date and is not paid yet',
     'lease_renewal' => 'Your lease of :property renews on :date',
+    'maintenance_title' => 'Maintenance',
+    'maintenance_status' => 'Your maintenance request for :property: :status',
     'apartment' => 'apartment :name',
     'commercial_unit' => 'commercial unit :name',
     'list_separator' => ', ',

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Lease;
+use App\Models\MaintenanceRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -92,7 +94,7 @@ final class Search
     /**
      * Leases by tenant (name or phone), property, unit number or building: "sahat 2a", "nadine", "03 123 456".
      *
-     * @param  Builder<\App\Models\Lease>  $query
+     * @param  Builder<Lease>  $query
      */
     public static function leases(Builder $query, string $search): void
     {
@@ -116,6 +118,31 @@ final class Search
             ->whereHas('tenant', fn (Builder $t) => $t->where('name', 'like', $like))
             ->orWhereHas('property', fn (Builder $p) => $p->where('name', 'like', $like)
                 ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like))));
+    }
+
+    /**
+     * Maintenance requests by what they say, property, unit number, building, who sent them (name or phone)
+     * or who they are assigned to.
+     *
+     * @param  Builder<MaintenanceRequest>  $query
+     */
+    public static function maintenance(Builder $query, string $search): void
+    {
+        $search = self::clean($search);
+        $phones = self::phones($search);
+
+        $query->where(function (Builder $any) use ($search, $phones): void {
+            $any->where(fn (Builder $text) => self::everyWord($text, $search, fn (Builder $q, string $like) => $q
+                ->where('description', 'like', $like)
+                ->orWhere('assigned_to', 'like', $like)
+                ->orWhereHas('requester', fn (Builder $r) => $r->where('name', 'like', $like))
+                ->orWhereHas('property', fn (Builder $p) => $p->where('name', 'like', $like)
+                    ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like)))));
+
+            foreach ($phones as $phone) {
+                $any->orWhereHas('requester', fn (Builder $r) => $r->where('phone', 'like', "%{$phone}%"));
+            }
+        });
     }
 
     /**

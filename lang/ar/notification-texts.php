@@ -19,6 +19,8 @@ return [
     'rent_due_soon' => "إيجار \u{200E}:amount عن :property مستحق بتاريخ :date",
     'rent_overdue' => "إيجار \u{200E}:amount عن :property كان مستحقًا بتاريخ :date ولم يُسدَّد بعد",
     'lease_renewal' => 'يتجدّد عقد إيجار :property بتاريخ :date',
+    'maintenance_title' => 'الصيانة',
+    'maintenance_status' => 'طلب الصيانة عن :property: :status',
     'apartment' => 'الشقة :name',
     'commercial_unit' => 'المحل :name',
     'list_separator' => '، ',

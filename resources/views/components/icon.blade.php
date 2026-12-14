@@ -87,6 +87,15 @@
         @case('key')
             <circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3M16.5 6.5l3 3M14 9l2 2"/>
             @break
+        @case('wrench')
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z"/>
+            @break
+        @case('bolt')
+            <path d="M13 3L5 13.5h6L10 21l9-11h-6.5z"/>
+            @break
+        @case('drop')
+            <path d="M12 3.5s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0c0-4.4 6.5-11 6.5-11z"/>
+            @break
         @case('ban')
             <circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>
             @break

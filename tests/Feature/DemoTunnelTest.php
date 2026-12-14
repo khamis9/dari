@@ -52,6 +52,7 @@ it('needs a demo password', function () {
 
 it('seeds consistent demo data through the real services', function () {
     Storage::fake('public');
+    Storage::fake('local');
     config([
         'building.admin' => ['name' => 'Admin', 'username' => 'boss', 'phone' => '03111222', 'password' => 'secret-pass'],
         'building.demo' => ['owner_phone' => '03 555 666', 'password' => 'demo-pass'],

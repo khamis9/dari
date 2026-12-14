@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\CreatePasswordController;
 use App\Http\Controllers\Auth\SetupPasswordController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MaintenancePhotoController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\OpenNotificationController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -40,6 +41,7 @@ Route::middleware(['signed', 'throttle:30,1'])->prefix('d')->name('documents.sha
 
 Route::middleware('auth')->group(function () {
     Route::get('announcement-photos/{photo}', [AnnouncementPhotoController::class, 'show'])->name('announcement-photos.show');
+    Route::get('maintenance-photos/{photo}', MaintenancePhotoController::class)->name('maintenance-photos.show');
 
     // PDFs for the logged-in admin (any), client or tenant (their own only).
     Route::middleware('throttle:60,1')->prefix('documents')->name('documents.')->group(function () {
@@ -90,6 +92,11 @@ Route::middleware('auth')->group(function () {
         Route::livewire('tenants/create', 'pages::admin.tenant-form')->name('admin.tenants.create');
         Route::livewire('tenants/{tenant}', 'pages::admin.tenant')->name('admin.tenants.show');
         Route::livewire('tenants/{tenant}/edit', 'pages::admin.tenant-form')->name('admin.tenants.edit');
+
+        // Maintenance: the requests, each with its follow-up, and its cost charged as an expense.
+        Route::livewire('maintenance', 'pages::admin.maintenance')->name('admin.maintenance.index');
+        Route::livewire('maintenance/{maintenanceRequest}', 'pages::admin.maintenance-request')->name('admin.maintenance.show');
+        Route::livewire('maintenance/{maintenanceRequest}/charge', 'pages::admin.expense-form')->name('admin.maintenance.charge');
     });
 
     Route::middleware('role:client')->prefix('my')->group(function () {
@@ -104,12 +111,19 @@ Route::middleware('auth')->group(function () {
             ->whereNumber(['id', 'expense']);
     });
 
-    // Notifications and phone push: clients and tenants (the names stay client.* for links already sent).
-    Route::middleware('role:client,tenant')->prefix('my')->group(function () {
+    // Notifications and phone push: clients, tenants and concierges (the names stay client.* for links already sent).
+    Route::middleware('role:client,tenant,concierge')->prefix('my')->group(function () {
         Route::livewire('notifications', 'pages::client.notifications')->name('client.notifications.index');
         Route::get('notifications/{notification}', OpenNotificationController::class)->name('client.notifications.open');
         Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('client.push-subscriptions.store');
         Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('client.push-subscriptions.destroy');
+    });
+
+    // Maintenance requests, for those who send them: clients (representatives too), tenants and concierges.
+    Route::middleware('role:client,tenant,concierge')->prefix('maintenance')->name('maintenance.')->group(function () {
+        Route::livewire('/', 'pages::maintenance.index')->name('index');
+        Route::livewire('create', 'pages::maintenance.create')->name('create');
+        Route::livewire('{maintenanceRequest}', 'pages::maintenance.show')->name('show');
     });
 
     // Tenants: their leases, rent schedule, payments and receipts.

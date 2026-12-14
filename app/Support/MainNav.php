@@ -18,22 +18,27 @@ final class MainNav
         $sections = match (true) {
             $user->isClient() => [
                 ['Home', 'home', 'client.home', ['client.home', 'client.properties.*', 'client.expenses.*', 'client.announcements.*', 'contact.*']],
+                ['Maintenance', 'wrench', 'maintenance.index', ['maintenance.*']],
                 ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
             ],
             $user->isTenant() => [
                 ['Home', 'home', 'tenant.home', ['tenant.*']],
+                ['Maintenance', 'wrench', 'maintenance.index', ['maintenance.*']],
                 ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
             ],
             $user->isConcierge() => [
                 ['Home', 'home', 'contact.home', ['contact.*']],
+                ['Maintenance', 'wrench', 'maintenance.index', ['maintenance.*']],
+                ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
             ],
             default => [
                 ['Properties', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.units.*', 'admin.properties.*', 'admin.expenses.*', 'admin.payments.*', 'admin.receipts.*', 'admin.announcements.*']],
                 ['Clients', 'users', 'admin.clients.index', ['admin.clients.*']],
                 ['Rentals', 'key', 'admin.rentals.index', ['admin.rentals.*', 'admin.leases.*', 'admin.tenants.*', 'admin.rent-payments.*']],
+                ['Maintenance', 'wrench', 'admin.maintenance.index', ['admin.maintenance.*']],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*']],
             ],
         };
@@ -48,7 +53,7 @@ final class MainNav
                 'active' => request()->routeIs(...$patterns),
             ];
 
-            // Clients' and tenants' Notifications carry the unread count (gold badge).
+            // Notifications (everyone but the admin) carry the unread count (gold badge).
             if (($section[4] ?? null) === 'unread') {
                 $unread = $user->unreadNotifications()->count();
                 $item['badge'] = $unread;

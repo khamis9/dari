@@ -11,10 +11,13 @@ use App\Models\Announcement;
 use App\Models\Contract;
 use App\Models\Expense;
 use App\Models\Lease;
+use App\Models\MaintenancePhoto;
+use App\Models\MaintenanceRequest;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\RentPayment;
 use App\Models\User;
+use App\Notifications\MaintenanceStatusChanged;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
 use Carbon\CarbonInterface;
@@ -161,6 +164,7 @@ class DemoSeed extends Command
         Storage::disk('public')->deleteDirectory('buildings');
         Storage::disk('public')->deleteDirectory('properties');
         Storage::disk('local')->deleteDirectory('announcements');
+        Storage::disk(MaintenancePhoto::DISK)->deleteDirectory(MaintenancePhoto::FOLDER);
 
         $today = Date::now(self::TZ)->startOfDay();
         $owners = [];
@@ -223,6 +227,7 @@ class DemoSeed extends Command
                 $this->seedPayments($today);
                 $this->seedContacts($owners, $buildings, $password);
                 $this->seedLeases($villa, $password, $today);
+                $this->seedMaintenance($owners['Demo Client'], $villa, $today);
             });
 
             // The tenants' rent and renewal reminders, as the daily command sends them.
@@ -560,6 +565,71 @@ class DemoSeed extends Command
         }
 
         Date::setTestNow();
+    }
+
+    /**
+     * Maintenance requests at every stage, from a client, a tenant and the concierge; the finished ones have
+     * before and after photos, and the generator's cost was charged to Sahat Residence by area.
+     */
+    private function seedMaintenance(User $client, Property $villa, CarbonInterface $today): void
+    {
+        $sahat = Property::query()->buildings()->where('name', 'Sahat Residence')->firstOrFail();
+        $apartment = $sahat->units()->where('name', '3B')->firstOrFail();
+        $concierge = User::where('username', 'concierge')->firstOrFail();
+        $tenant = User::where('username', 'tenant')->firstOrFail();
+
+        $requests = [
+            [40, $villa, $client, 'fixing', 'low', 'The garden gate does not close all the way.', 'closed', 'Abu Ali', null],
+            [21, $sahat, $concierge, 'electrical', 'urgent', 'The generator does not start by itself when the electricity cuts.', 'completed', 'Generator Service Co.', 24000],
+            [9, $apartment, $tenant, 'sanitary', 'normal', 'The kitchen tap leaks, the cabinet under it is always wet.', 'in_progress', 'Elias, plumber', 4500],
+            [3, $sahat, $client, 'other', 'normal', 'The lobby intercom rings but nobody can be heard.', 'assigned', 'Intercom technician', null],
+            [2, $villa, $client, 'electrical', 'low', 'Two lights by the pool are out.', 'received', null, null],
+            [0, $apartment, $tenant, 'electrical', 'urgent', 'The breaker trips every time the water heater is on.', 'submitted', null, null],
+        ];
+
+        foreach ($requests as [$daysAgo, $property, $requester, $category, $priority, $description, $status, $assignee, $cents]) {
+            Date::setTestNow($today->copy()->subDays($daysAgo)->setTime(8, 40));
+
+            $request = MaintenanceRequest::create([
+                'property_id' => $property->id,
+                'requester_id' => $requester->id,
+                'category' => $category,
+                'priority' => $priority,
+                'description' => $description,
+                'assigned_to' => $assignee,
+                'cost_cents' => $cents,
+                'notes' => $cents === null ? null : 'Invoice kept at the office.',
+            ]);
+
+            if ($status !== 'submitted') {
+                $request->update(['status' => $status]);
+                MaintenanceStatusChanged::sendFor($request);
+            }
+            if (in_array($status, ['completed', 'closed', 'in_progress'], true)) {
+                $this->attachWorkPhotos($request, $status === 'in_progress' ? ['before'] : ['before', 'after']);
+            }
+            if ($status === 'completed') {
+                $expense = Expense::create(['property_id' => $property->id, 'title' => 'Generator repair', 'amount_cents' => $cents, 'expense_date' => now()->toDateString()]);
+                $expense->recalculateCharges();
+                NewExpense::sendFor($expense);
+                $request->expense()->associate($expense)->save();
+            }
+        }
+
+        Date::setTestNow();
+    }
+
+    /** @param  list<string>  $kinds */
+    private function attachWorkPhotos(MaintenanceRequest $request, array $kinds): void
+    {
+        foreach ($kinds as $position => $kind) {
+            $file = storage_path('app/demo/building'.($position + 1).'.jpg');
+
+            if (is_file($file)) {
+                $path = Storage::disk(MaintenancePhoto::DISK)->putFile(MaintenancePhoto::FOLDER, new File($file));
+                $request->photos()->create(['kind' => $kind, 'path' => $path, 'position' => $position + 1]);
+            }
+        }
     }
 
     /** Demo Client's notifications are read, except the three newest. */

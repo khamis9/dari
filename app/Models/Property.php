@@ -56,12 +56,15 @@ class Property extends Model
     public const PHOTO_MAX_KB = 5120;
 
     /**
-     * Announcements are deleted one by one, so their photo files go too. A unit that changes hands
+     * Announcements and maintenance requests are deleted one by one, so their photo files go too. A unit that changes hands
      * or goes takes its building's representative role with it if that client owns nothing else there.
      */
     protected static function booted(): void
     {
-        static::deleting(fn (Property $property) => $property->announcements()->get()->each->delete());
+        static::deleting(function (Property $property): void {
+            $property->announcements()->get()->each->delete();
+            $property->maintenanceRequests()->get()->each->delete();
+        });
 
         static::saved(function (Property $property): void {
             if ($property->building_id !== null && $property->wasChanged('owner_id')) {
@@ -333,6 +336,35 @@ class Property extends Model
     }
 
     /**
+     * Where $user may ask for maintenance: a client's own properties and the buildings they represent, a
+     * concierge's buildings (both with their units), a tenant's rented properties.
+     *
+     * @param  Builder<Property>  $query
+     */
+    #[Scope]
+    protected function reportableBy(Builder $query, User $user): void
+    {
+        if ($user->isTenant()) {
+            $query->whereIn('id', $user->leases()->current()->select('property_id'));
+
+            return;
+        }
+
+        if (! $user->isClient() && ! $user->isConcierge()) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $buildings = fn () => Property::query()->contactFor($user)->select('id');
+
+        $query->where(fn (Builder $q) => $q
+            ->whereIn('id', $buildings())
+            ->orWhereIn('building_id', $buildings())
+            ->when($user->isClient(), fn (Builder $own) => $own->orWhere('owner_id', $user->id)));
+    }
+
+    /**
      * @return BelongsTo<Property, $this>
      */
     public function building(): BelongsTo
@@ -416,6 +448,14 @@ class Property extends Model
     public function rentPayments(): HasManyThrough
     {
         return $this->hasManyThrough(RentPayment::class, Lease::class);
+    }
+
+    /**
+     * @return HasMany<MaintenanceRequest, $this>
+     */
+    public function maintenanceRequests(): HasMany
+    {
+        return $this->hasMany(MaintenanceRequest::class);
     }
 
     /**

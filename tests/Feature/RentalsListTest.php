@@ -5,6 +5,7 @@ use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\MainNav;
+use App\Support\WhatsApp;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
@@ -47,7 +48,7 @@ beforeEach(function () {
 });
 
 test('Rentals is a section of the admin navigation', function () {
-    expect(array_column(MainNav::items($this->admin), 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Settings']);
+    expect(array_column(MainNav::items($this->admin), 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Maintenance', 'Settings']);
 
     $this->get(route('admin.leases.show', $this->ramiLease))->assertOk();
     expect(collect(MainNav::items($this->admin))->firstWhere('active', true)['label'])->toBe('Rentals');
@@ -98,7 +99,7 @@ test('each lease with rent due has a WhatsApp reminder in the tenant\'s language
     $html = $this->get(route('admin.rentals.index'))->getContent();
     expect($html)->toContain('data-test="whatsapp-rent-reminder"');
 
-    $text = rawurldecode(App\Support\WhatsApp::rentReminderUrl($this->ramiLease->load(['installments' => fn ($q) => $q->withSum('payments', 'amount_cents')])));
+    $text = rawurldecode(WhatsApp::rentReminderUrl($this->ramiLease->load(['installments' => fn ($q) => $q->withSum('payments', 'amount_cents')])));
     expect($text)->toContain('Hello Rami')
         ->and($text)->toContain('Amount still due: $600.00')
         ->and($text)->toContain('1 November 2026');

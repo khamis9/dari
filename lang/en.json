@@ -13,5 +13,10 @@
     "Section (cadastral)": "Section (القسم)",
     "Block (cadastral)": "Block (بلوك)",
     "Charges (statement)": "Charges",
-    "Charge (statement)": "Charge"
+    "Charge (statement)": "Charge",
+    "Other (category)": "Other",
+    "Low (priority)": "Low",
+    "Normal (priority)": "Normal",
+    "Received (request)": "Received",
+    "Open (filter)": "Open"
 }

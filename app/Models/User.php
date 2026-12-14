@@ -326,10 +326,10 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->role === Role::Tenant;
     }
 
-    /** Clients and tenants: the users who receive notifications (in-app and push). */
+    /** Clients, tenants and concierges: the users who receive notifications (in-app and push). */
     public function receivesNotifications(): bool
     {
-        return $this->isClient() || $this->isTenant();
+        return $this->isClient() || $this->isTenant() || $this->isConcierge();
     }
 
     /**
@@ -366,6 +366,16 @@ class User extends Authenticatable implements HasLocalePreference
     public function leases(): HasMany
     {
         return $this->hasMany(Lease::class, 'tenant_id');
+    }
+
+    /**
+     * Maintenance requests this user sent.
+     *
+     * @return HasMany<MaintenanceRequest, $this>
+     */
+    public function maintenanceRequests(): HasMany
+    {
+        return $this->hasMany(MaintenanceRequest::class, 'requester_id');
     }
 
     /**

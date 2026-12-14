@@ -1,6 +1,6 @@
-# Owner notifications
+# Notifications
 
-Owners get notifications; the admin never does. Each one is saved in the app (bell + notifications page)
+Owners, tenants and concierges get notifications; the admin never does. Each one is saved in the app (bell + notifications page)
 and, when the owner turned them on for a device, also sent to that phone or computer (Web Push).
 
 ## Events
@@ -11,6 +11,7 @@ and, when the owner turned them on for a device, also sent to that phone or comp
 | Personal announcement created | That owner only | The announcement title | The announcement |
 | Expense created (not edited or deleted) | Each owner charged, once per charged apartment | `New expense: <title>, your share $x for apartment <label>` | The owner's share of the expense |
 | Last day of every month, 10:00 Beirut | Owners whose apartments owe (balance > 0); settled and credit apartments are skipped | `Your balance is $x`, listing the apartments when several owe | The apartment, or the owner home when several owe |
+| Maintenance request moved to another status | Whoever sent it (client, tenant or concierge) | `Your maintenance request for <property>: <status>` | The request |
 
 Texts are in `lang/{en,ar}/notification-texts.php`, rendered in the owner's saved language (Arabic when none
 is saved yet, `User::preferredLocale()`). Code: `app/Notifications/`, `app/Console/Commands/SendMonthlyReminders.php`.
@@ -50,8 +51,8 @@ An announcement with photos puts its first one in the phone notification (Androi
 iPhone does not). The picture is a signed link, valid 7 days, that works only while that owner may read
 the announcement.
 
-Deleting an announcement or an expense deletes its notifications (they store `announcement_id` /
-`expense_id`); deleting a user deletes theirs and their subscriptions.
+Deleting an announcement, an expense or a maintenance request deletes its notifications (they store
+`announcement_id` / `expense_id` / `maintenance_request_id`); deleting a user deletes theirs and their subscriptions.
 The service worker (`public/sw.js`) only shows pushes and opens their page on tap; it caches nothing.
 
 ### iPhone and iPad

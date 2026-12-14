@@ -57,6 +57,11 @@ new #[Title('My buildings')] class extends Component {
         @endif
     </section>
 
+    {{-- A representative has it on their client home. --}}
+    @if (auth()->user()->isConcierge())
+        <x-push-prompt />
+    @endif
+
     <section class="flex flex-col gap-3" aria-labelledby="announcements">
         <div class="flex items-center gap-2">
             <x-icon name="megaphone" :size="20" />

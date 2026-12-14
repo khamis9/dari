@@ -135,6 +135,12 @@ The other screens reuse the parts above, so the app reads as one product:
 - Account statement card (admin property and client pages, client property page and home): list card, From / To dates side by side, black "Download PDF", black "Send statement on WhatsApp" (admin, to the client) or "Share on WhatsApp" (client).
 - Receipts log (`/admin/receipts`): every receipt, newest first, with a search; phones a list card per receipt, desktop a table. Opened from "All receipts" on the home's Latest payments and from the "Collected in …" figure.
 - Expense split: a two-option segmented control (By area / Manual) on "Add expense", styled like the building page's tabs. Manual lists the apartments with a checkbox each and an amount field on the picked ones, then the running total. Expense detail (admin and owner) has a "Split" row; a manual share shows no area calculation.
+- Maintenance (a section for every role, wrench icon; with it the admin's tab bar has five sections, a long label taking the width it needs):
+  - Status chip (`x-maintenance-chip`): Submitted and In progress gold-tint, Received, Assigned and Closed grey, Completed green, each with an icon. "Urgent" is red with a warning icon; other priorities are plain text.
+  - Progress (`x-maintenance-steps`): the chip, "Step 3 of 6", and six 6px bars filled in gold up to the status.
+  - Requests: list cards with a 44px gold-tint category tile (bolt / drop / wrench / note), place, two lines of the description, date. Category and priority in forms are segmented controls (`x-segmented`).
+  - Admin request page: a 380px column (what was asked, its photos) beside the follow-up card (progress, black "Mark as: next status", status, cost, assignee, notes), the cost card with a gold "Charge the cost" (or the expense it was charged as), then Before and after. The list is a table on desktop, filters Open / New / Completed / Closed.
+  - Before and after: as on announcements, then for the admin and the concierge a card to add photos to each side.
 
 ## Desktop and tablet (lg: 1024px and up)
 Approved mockups: `docs/design/screens/desktop/` (`DesktopHome`, `DesktopBuilding`, `DesktopClients`, `DesktopApartment`; ignore `x-dc`, `sc-for`, `{{ }}`). Their extra sections (Rentals, Maintenance, Statistics), building contacts and "Add client" are not built yet.

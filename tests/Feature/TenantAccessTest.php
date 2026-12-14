@@ -72,7 +72,7 @@ test('the tenant home shows their lease and what is due, never another tenant\'s
         ->assertSee('$600.00')
         ->assertDontSee('4A');
 
-    expect(array_column(MainNav::items($this->tenant), 'label'))->toBe(['Home', 'Notifications', 'Settings']);
+    expect(array_column(MainNav::items($this->tenant), 'label'))->toBe(['Home', 'Maintenance', 'Notifications', 'Settings']);
 });
 
 test('a tenant sees their lease, schedule and receipts; another tenant\'s lease is a 404', function () {
