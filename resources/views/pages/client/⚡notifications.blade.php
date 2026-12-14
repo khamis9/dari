@@ -74,7 +74,7 @@ new #[Title('Notifications')] class extends Component {
                         $building = $notification->data['building'] ?? null;
                         $when = $notification->created_at->timezone('Asia/Beirut');
                     @endphp
-                    <x-tr wire:key="notification-row-{{ $notification->id }}" :href="route(auth()->user()->notificationRoute('open'), $notification->id)" :navigate="false"
+                    <x-tr wire:key="notification-row-{{ $notification->id }}" :href="route(auth()->user()->notificationRoute('open'), $notification->id)"
                           data-unread="{{ $unread ? 'true' : 'false' }}"
                           :search="implode(' ', [$label, $text, $building, $when->translatedFormat('j F')])"
                           :sort="['type' => $label, 'building' => $building, 'date' => $notification->created_at->getTimestamp()]">
@@ -91,7 +91,7 @@ new #[Title('Notifications')] class extends Component {
                             </span>
                         </td>
                         <td dir="auto" class="max-w-[36rem]">
-                            <a href="{{ route(auth()->user()->notificationRoute('open'), $notification->id) }}" @class(['rounded-md hover:underline', 'font-bold text-fg' => $unread, 'text-fg-2' => ! $unread])>{{ $text }}</a>
+                            <a href="{{ route(auth()->user()->notificationRoute('open'), $notification->id) }}" wire:navigate @class(['rounded-md hover:underline', 'font-bold text-fg' => $unread, 'text-fg-2' => ! $unread])>{{ $text }}</a>
                         </td>
                         <td class="text-fg-2">@if (filled($building))<bdi>{{ $building }}</bdi>@endif</td>
                         <td class="text-end whitespace-nowrap text-muted"><time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $when->translatedFormat('j M · H:i') }}</time></td>
@@ -116,8 +116,8 @@ new #[Title('Notifications')] class extends Component {
                         };
                     @endphp
                     <li wire:key="notification-{{ $notification->id }}">
-                        {{-- A plain link: the open route marks it read, then redirects to the page it is about. --}}
-                        <a href="{{ route(auth()->user()->notificationRoute('open'), $notification->id) }}" data-unread="{{ $unread ? 'true' : 'false' }}"
+                        {{-- The open route marks it read, then redirects to the page it is about. --}}
+                        <a href="{{ route(auth()->user()->notificationRoute('open'), $notification->id) }}" wire:navigate data-unread="{{ $unread ? 'true' : 'false' }}"
                            @class([
                                'pressable flex items-start gap-3 rounded-[18px] p-4',
                                'bg-surface shadow-card ring-1 ring-gold' => $unread,

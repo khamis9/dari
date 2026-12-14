@@ -24,7 +24,7 @@
         {{-- Desktop: the sidebar on the start side; phones keep the header and the bottom tab bar. --}}
         <x-sidebar class="max-lg:hidden" />
 
-        <div class="flex min-h-dvh flex-col lg:ps-(--sidebar-w)">
+        <div data-sidebar-offset class="flex min-h-dvh flex-col lg:ps-(--sidebar-w)">
             <x-app-header @class(['max-lg:hidden' => ! $isTopLevel, 'lg:hidden']) />
 
             <main @class([

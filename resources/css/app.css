@@ -583,12 +583,192 @@ textarea[data-flux-control]:not([dir]) {
     clip-path: inset(0 0 0 calc(100% - var(--p)));
 }
 
+/*
+ * ---------- Motion ----------
+ * Subtle and fast: 150-250ms, ease-out, closing a little quicker than opening. All of it is off with
+ * prefers-reduced-motion (the last rule in this file, and the same check in resources/js/motion.js).
+ */
+
+/* Modals: fade, a slight rise and scale. */
+[data-flux-modal] > dialog,
+[data-flux-modal] > dialog::backdrop,
+dialog[data-motion='fade'] {
+    opacity: 0;
+    transition:
+        opacity 150ms ease-out,
+        transform 150ms ease-out,
+        overlay 150ms ease-out allow-discrete,
+        display 150ms ease-out allow-discrete;
+}
+
+[data-flux-modal] > dialog {
+    transform: translateY(8px) scale(0.97);
+}
+
+[data-flux-modal] > dialog[open],
+[data-flux-modal] > dialog[open]::backdrop,
+dialog[data-motion='fade'][open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: 200ms;
+}
+
+@starting-style {
+    [data-flux-modal] > dialog[open],
+    [data-flux-modal] > dialog[open]::backdrop,
+    dialog[data-motion='fade'][open] {
+        opacity: 0;
+    }
+
+    [data-flux-modal] > dialog[open] {
+        transform: translateY(8px) scale(0.97);
+    }
+}
+
+/* Menus and dropdowns: fade, and unfold from the button that opened them. */
+[data-flux-menu],
+.motion-pop {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    transition:
+        opacity 150ms ease-out,
+        transform 150ms ease-out,
+        overlay 150ms ease-out allow-discrete,
+        display 150ms ease-out allow-discrete;
+}
+
+[data-flux-menu]:popover-open,
+.motion-pop {
+    opacity: 1;
+    transform: none;
+    transition-duration: 200ms;
+}
+
+/* Alpine's x-show hides with an inline style. */
+.motion-pop[style*='display: none'] {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    transition-duration: 150ms;
+}
+
+@starting-style {
+    [data-flux-menu]:popover-open,
+    .motion-pop {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
+}
+
+/* The header's menu hangs from the end side, under its button... */
+[data-flux-menu][data-motion='down'] {
+    transform-origin: top right;
+}
+
+[dir='rtl'] [data-flux-menu][data-motion='down'] {
+    transform-origin: top left;
+}
+
+/* ...the sidebar's opens upwards from the start side. */
+[data-flux-menu][data-motion='up'] {
+    transform-origin: bottom left;
+}
+
+[dir='rtl'] [data-flux-menu][data-motion='up'] {
+    transform-origin: bottom right;
+}
+
+[data-flux-menu][data-motion='up']:not(:popover-open) {
+    transform: translateY(6px) scale(0.97);
+}
+
+@starting-style {
+    [data-flux-menu][data-motion='up']:popover-open {
+        transform: translateY(6px) scale(0.97);
+    }
+}
+
+.motion-pop {
+    transform-origin: top center;
+}
+
+/* Desktop sidebar: only while collapsing or expanding (resources/js/tables.js). */
+html.sidebar-animating [data-test='sidebar'] {
+    overflow: hidden;
+    transition: width 200ms ease-out;
+}
+
+html.sidebar-animating [data-sidebar-offset] {
+    transition: padding 200ms ease-out;
+}
+
+html.sidebar-animating:not(.sidebar-collapsed) [data-test='sidebar'] span {
+    animation: fade-in 200ms ease-out;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Phone tab bar: the gold circle behind the current icon slides (resources/js/motion.js). */
+.tab-indicator {
+    opacity: 0;
+    transition: transform 200ms ease-out, width 200ms ease-out;
+}
+
+.tabs-ready:has([aria-current='page']) .tab-indicator {
+    opacity: 1;
+}
+
+/* Before the script has placed the circle, the current tab draws its own. */
+[data-test='tab-bar']:not(.tabs-ready) [aria-current='page'] [data-tab-pill] {
+    background-color: var(--color-gold);
+}
+
+/* Loading bar: a thin gold line at the top, filling from the start side. */
+.loading-bar {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    z-index: 100;
+    height: 2px;
+    background-color: var(--color-gold);
+    opacity: 0;
+    pointer-events: none;
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+[dir='rtl'] .loading-bar {
+    transform-origin: right;
+}
+
+/* Creeps towards the end while waiting, never reaching it. */
+.loading-bar.is-loading {
+    opacity: 1;
+    transform: scaleX(0.9);
+    transition: transform 8s cubic-bezier(0.1, 0.7, 0.3, 1), opacity 150ms ease-out;
+}
+
+.loading-bar.is-done {
+    opacity: 0;
+    transform: scaleX(1);
+    transition: transform 150ms ease-out, opacity 150ms ease-out 100ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
-    ::after {
+    ::after,
+    ::backdrop {
         animation-duration: 1ms !important;
         animation-delay: 0ms !important;
         transition-duration: 1ms !important;
+        transition-delay: 0ms !important;
+    }
+
+    .loading-bar {
+        display: none;
     }
 }

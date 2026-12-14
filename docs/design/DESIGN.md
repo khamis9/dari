@@ -170,3 +170,10 @@ Approved mockups: `docs/design/screens/desktop/` (`DesktopHome`, `DesktopBuildin
 - **Search boxes** (`x-search-input`): magnifier, 40px (tables) or 48px (the owners list, also on phones, 16px text), radius 12–14, border; focus ring ink (gold in dark). The owners search runs on the server (name, username, phone however typed, apartment number, building) and stays in the address (`?q=`).
 - **Forms**: the phone form card, centred at 720px; inputs keep Flux's desktop height (40px); Save and Cancel as on phones.
 - RTL mirrors everything through logical classes (`ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`); light and dark use the same tokens as phones.
+
+## Motion
+150 to 250ms, ease-out, closing a little quicker than opening; none of it with `prefers-reduced-motion`. CSS is in the "Motion" block of `resources/css/app.css`, the rest in `resources/js/motion.js`.
+- **Modals**: fade, rise 8px and scale from 97%. **Menus and dropdowns**: fade and unfold from their button (mirrored in RTL). **Photo viewer**: fade. **Sidebar**: its width slides when collapsed or expanded, not on page changes.
+- **Phone tab bar**: kept across pages (`@persist`); a tap slides the gold circle to the tab, then the page changes. What differs per page (current tab, unread count) comes from `data-tab-state`.
+- **Loading bar**: 2px gold at the top, from the start side, only when a page change or Livewire request takes over 150ms. Livewire's own bar is off.
+- Every internal link uses `wire:navigate` (a test checks the views).

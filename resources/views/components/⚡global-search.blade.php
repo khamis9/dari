@@ -128,7 +128,7 @@ new class extends Component {
     @if (trim($query) !== '')
         {{-- A menu floating over the page: thick glass. --}}
         <div x-show="open" data-test="search-results"
-             class="glass-thick glass-edge absolute inset-x-0 top-full z-40 mt-2 max-h-[min(70dvh,520px)] overflow-y-auto overscroll-contain rounded-2xl p-2">
+             class="motion-pop glass-thick glass-edge absolute inset-x-0 top-full z-40 mt-2 max-h-[min(70dvh,520px)] overflow-y-auto overscroll-contain rounded-2xl p-2">
             @forelse ($this->groups as $group)
                 <section wire:key="group-{{ $group['key'] }}" data-test="group-{{ $group['key'] }}" aria-labelledby="{{ $this->getId() }}-{{ $group['key'] }}">
                     <h2 id="{{ $this->getId() }}-{{ $group['key'] }}" class="px-2.5 pt-2 pb-1 text-[12px] font-bold text-muted">{{ $group['label'] }}</h2>

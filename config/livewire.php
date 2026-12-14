@@ -7,6 +7,11 @@
 
 return [
 
+    // The app draws its own loading bar, for page changes and slow actions (resources/js/motion.js).
+    'navigate' => [
+        'show_progress_bar' => false,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Temporary file uploads

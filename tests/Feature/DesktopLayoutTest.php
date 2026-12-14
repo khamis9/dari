@@ -234,5 +234,5 @@ test('owner home and notifications show their lists as desktop tables', function
     $this->get(route('client.notifications.index'))->assertOk()
         ->assertSee('Search notifications')
         ->assertSee('data-test="mark-all-read-desktop"', false)
-        ->assertSee('data-reload', false);
+        ->assertDontSee('data-reload', false);
 });

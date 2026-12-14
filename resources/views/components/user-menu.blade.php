@@ -22,7 +22,8 @@
     </button>
     @endif
 
-    <flux:menu class="min-w-60">
+    {{-- data-motion: which way it opens (app.css "Motion"). --}}
+    <flux:menu class="min-w-60" data-motion="{{ $variant === 'sidebar' ? 'up' : 'down' }}">
         <div class="flex items-center gap-3 px-2 py-2">
             <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-border text-sm font-bold text-fg" aria-hidden="true">{{ $user->initial() }}</span>
             <div class="min-w-0 leading-tight">

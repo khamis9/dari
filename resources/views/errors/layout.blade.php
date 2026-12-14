@@ -36,7 +36,7 @@
                         <p class="mt-2 text-[15px] leading-relaxed text-fg-2">{{ __($message) }}</p>
                     </div>
 
-                    <a href="{{ url('/') }}"
+                    <a href="{{ url('/') }}" wire:navigate
                        class="mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-btn px-5 text-[15px] font-bold text-btn-fg transition-[background-color,transform] duration-150 select-none hover:bg-btn-hover active:translate-y-px">
                         <x-icon name="back" :size="18" class="text-gold" />
                         {{ __('Go to home') }}

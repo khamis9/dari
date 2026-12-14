@@ -122,8 +122,14 @@ document.addEventListener('alpine:init', () => {
     // paints (partials/head), and again after each wire:navigate (which replaces <html>'s attributes).
     window.Alpine.data('sidebar', () => ({
         collapsed: applySidebarState(),
+        animating: null,
 
         toggle() {
+            // Animate this change only: after a wire:navigate the class is put back without a transition.
+            clearTimeout(this.animating);
+            document.documentElement.classList.add('sidebar-animating');
+            this.animating = setTimeout(() => document.documentElement.classList.remove('sidebar-animating'), 250);
+
             this.collapsed = !this.collapsed;
             document.documentElement.classList.toggle('sidebar-collapsed', this.collapsed);
 

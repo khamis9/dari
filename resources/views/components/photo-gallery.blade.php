@@ -26,7 +26,7 @@
     </div>
 
     <dialog x-ref="viewer" x-on:close="closed()" x-on:keydown.left.prevent="step(-1)" x-on:keydown.right.prevent="step(1)"
-            aria-label="{{ __('Photos') }}" data-test="viewer"
+            aria-label="{{ __('Photos') }}" data-test="viewer" data-motion="fade"
             class="m-0 h-dvh max-h-none w-screen max-w-none bg-black p-0 text-white">
         <div x-ref="full" x-on:scroll.passive="if ($refs.viewer.open) index = at($refs.full)"
              class="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
