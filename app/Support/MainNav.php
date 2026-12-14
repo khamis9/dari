@@ -11,6 +11,16 @@ use App\Models\User;
 final class MainNav
 {
     /**
+     * The phone tab bar: the admin's six sections do not fit on a narrow phone, so Settings stays in the avatar menu.
+     *
+     * @return list<array{label: string, icon: string, href: string, active: bool, badge?: int, aria?: ?string}>
+     */
+    public static function tabs(User $user): array
+    {
+        return $user->isAdmin() ? array_slice(self::items($user), 0, -1) : self::items($user);
+    }
+
+    /**
      * @return list<array{label: string, icon: string, href: string, active: bool, badge?: int, aria?: ?string}>
      */
     public static function items(User $user): array
@@ -39,6 +49,7 @@ final class MainNav
                 ['Clients', 'users', 'admin.clients.index', ['admin.clients.*']],
                 ['Rentals', 'key', 'admin.rentals.index', ['admin.rentals.*', 'admin.leases.*', 'admin.tenants.*', 'admin.rent-payments.*']],
                 ['Maintenance', 'wrench', 'admin.maintenance.index', ['admin.maintenance.*']],
+                ['Services', 'briefcase', 'admin.services.index', ['admin.services.*', 'admin.service-items.*', 'admin.tracking.*', 'admin.petty-cash.*']],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*', 'admin.notification-settings.*']],
             ],
         };

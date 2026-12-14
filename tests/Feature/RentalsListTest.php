@@ -48,7 +48,7 @@ beforeEach(function () {
 });
 
 test('Rentals is a section of the admin navigation', function () {
-    expect(array_column(MainNav::items($this->admin), 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Maintenance', 'Settings']);
+    expect(array_column(MainNav::items($this->admin), 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Maintenance', 'Services', 'Settings']);
 
     $this->get(route('admin.leases.show', $this->ramiLease))->assertOk();
     expect(collect(MainNav::items($this->admin))->firstWhere('active', true)['label'])->toBe('Rentals');

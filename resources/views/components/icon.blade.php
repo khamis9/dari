@@ -90,6 +90,24 @@
         @case('wrench')
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z"/>
             @break
+        @case('briefcase')
+            <rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5v2M3 12.5h18M12 11.5v2"/>
+            @break
+        @case('brush')
+            <rect x="4" y="3.5" width="13" height="6" rx="1.5"/><path d="M17 6.5h3V12h-8v3"/><path d="M10.5 15h3v6h-3z"/>
+            @break
+        @case('sparkle')
+            <path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9z"/><path d="M18.5 15.5v5M16 18h5"/>
+            @break
+        @case('scale')
+            <path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-2.5 6.5a2.6 2.6 0 0 0 5 0zM19 7l-2.5 6.5a2.6 2.6 0 0 0 5 0z"/>
+            @break
+        @case('calendar')
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>
+            @break
+        @case('wallet')
+            <path d="M18 8V5.5A1.5 1.5 0 0 0 16.5 4H6a2.5 2.5 0 0 0-2.5 2.5v11A2.5 2.5 0 0 0 6 20h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 19 8H5.5"/><path d="M16 14v.01"/>
+            @break
         @case('bolt')
             <path d="M13 3L5 13.5h6L10 21l9-11h-6.5z"/>
             @break

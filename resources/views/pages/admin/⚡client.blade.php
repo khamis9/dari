@@ -3,6 +3,7 @@
 use App\Livewire\Concerns\ManagesAccountAccess;
 use App\Models\Announcement;
 use App\Models\Property;
+use App\Models\Service;
 use App\Models\User;
 use App\Support\Money;
 use App\Support\WhatsApp;
@@ -46,6 +47,16 @@ new #[Title('Client')] class extends Component {
     public function balanceCents(): int
     {
         return $this->properties->sum(fn (Property $p) => $p->balanceCents());
+    }
+
+    /** Services for them or for one of their properties. */
+    #[Computed]
+    public function services()
+    {
+        return Service::query()
+            ->where(fn ($q) => $q->where('client_id', $this->client->id)->orWhereIn('property_id', $this->client->properties()->select('id')))
+            ->with('openItem', 'client:id,name', 'property:id,type,building_id,name', 'property.building:id,name')
+            ->inOrder()->get();
     }
 
     /** Personal announcements: only this client sees them. */
@@ -101,7 +112,7 @@ new #[Title('Client')] class extends Component {
     </x-page-header>
 
     <div class="flex flex-col gap-[18px] pt-1 lg:grid lg:grid-cols-1 lg:items-start lg:gap-5 lg:pt-0 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col">
+        <div class="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 xl:flex xl:flex-col xl:items-stretch">
             <section class="flex items-center gap-3.5 lg:hidden">
                 <span class="flex size-[60px] shrink-0 items-center justify-center rounded-full bg-gold-tint text-[22px] font-bold text-gold-text" aria-hidden="true">{{ $client->initial() }}</span>
                 <div class="min-w-0">
@@ -186,6 +197,10 @@ new #[Title('Client')] class extends Component {
                                           : __('Mark the contract as renewed? The renewal date moves one year on.') }}">{{ __('Renewed') }}</x-button>
                         </div>
                     @endif
+
+                    <div class="border-t border-line pt-3.5">
+                        <livewire:attachments :record="$contract" inside :heading="__('Contract documents')" wire:key="contract-documents-{{ $contract->id }}" />
+                    </div>
                 @endif
             </section>
         </div>
@@ -223,6 +238,8 @@ new #[Title('Client')] class extends Component {
                     </ul>
                 @endif
             </section>
+
+            @include('partials.services-panel', ['services' => $this->services, 'places' => true, 'create' => route('admin.services.create', ['client' => $client->id])])
 
             <x-account-access :user="$client" :invite-url="$inviteUrl" :temporary-password="$temporaryPassword" />
 

@@ -1,9 +1,12 @@
 <?php
 
+use App\Enums\ServiceSubtype;
 use App\Models\Announcement;
 use App\Models\Expense;
 use App\Models\Payment;
+use App\Models\PettyCashEntry;
 use App\Models\Property;
+use App\Models\Service;
 use App\Models\User;
 use App\Notifications\BalanceReminder;
 use App\Notifications\NewAnnouncement;
@@ -50,6 +53,24 @@ function portfolio(int $size): array
             }
         }
 
+        // Services of the building and of a client's unit, due soon and already recorded, each with a document.
+        foreach ([[$building, ServiceSubtype::Cleaning], [$building, ServiceSubtype::PestControl], [$building->units()->where('owner_id', $owner->id)->first(), ServiceSubtype::MunicipalityFees]] as [$for, $subtype]) {
+            $service = Service::create(['property_id' => $for->id, 'subtype' => $subtype, 'frequency' => 'monthly', 'cost_cents' => 5000]);
+            foreach (range(1, $size) as $m) {
+                $service->planNext("2026-0{$m}-10");
+                $item = $service->record($service->openItem->id, ['done_on' => "2026-0{$m}-11", 'amount_cents' => 5000, 'notes' => null], charge: $for->isUnit() ? $for : null);
+                $item->attachments()->create(['path' => "attachments/{$item->id}.pdf", 'name' => 'invoice.pdf', 'mime' => 'application/pdf', 'size' => 1000]);
+            }
+            $service->planNext(now()->toDateString());
+            $service->openItem->attachments()->create(['path' => "attachments/open-{$service->id}.pdf", 'name' => 'bill.pdf', 'mime' => 'application/pdf', 'size' => 1000]);
+        }
+
+        $holder = User::factory()->admin()->create();
+        foreach ([$holder, User::query()->where('role', 'admin')->oldest('id')->first()] as $admin) {
+            PettyCashEntry::create(['holder_id' => $admin->id, 'kind' => 'given', 'amount_cents' => 9000, 'entry_date' => '2026-12-01']);
+            PettyCashEntry::create(['holder_id' => $admin->id, 'kind' => 'spent', 'amount_cents' => 900, 'entry_date' => '2026-12-02', 'description' => 'Stamps']);
+        }
+
         foreach (range(1, $size) as $a) {
             NewAnnouncement::sendFor(Announcement::create(['property_id' => $building->id, 'title' => "Notice {$a}", 'body' => 'Body', 'announcement_date' => '2026-12-0'.$a]));
         }
@@ -66,7 +87,7 @@ function portfolio(int $size): array
     $building = Property::query()->buildings()->orderByDesc('id')->firstOrFail();
     $apartment = $owner->properties()->where('building_id', $building->id)->firstOrFail();
 
-    return ['owner' => $owner, 'building' => $building, 'apartment' => $apartment, 'villa' => $villa, 'expense' => $building->expenses()->firstOrFail()];
+    return ['owner' => $owner, 'building' => $building, 'apartment' => $apartment, 'villa' => $villa, 'expense' => $building->expenses()->firstOrFail(), 'service' => $service];
 }
 
 function queriesFor(User $user, string $url): int
@@ -95,14 +116,21 @@ test('pages run a fixed number of queries, whatever the amount of data', functio
 
     expect($largeCount)->toBe($smallCount)->toBeLessThanOrEqual($max);
 })->with([
-    // The contract renewals, rent due and lease renewals panels add one query each.
-    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 15],
+    // The contract renewals, rent due, lease renewals and services due panels add one query or more each.
+    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 19],
     'building page' => [fn ($admin, $p) => [$admin, route('admin.buildings.show', $p['building'])], 12],
     'admin apartment page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['apartment'])], 12],
     'admin expense page' => [fn ($admin, $p) => [$admin, route('admin.expenses.show', $p['expense'])], 12],
     'standalone property page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['villa'])], 12],
     'clients list' => [fn ($admin, $p) => [$admin, route('admin.clients.index')], 12],
     'client page' => [fn ($admin, $p) => [$admin, route('admin.clients.show', $p['owner'])], 12],
+    'services list' => [fn ($admin, $p) => [$admin, route('admin.services.index')], 17],
+    'service page' => [fn ($admin, $p) => [$admin, route('admin.services.show', $p['service'])], 14],
+    'municipality fees' => [fn ($admin, $p) => [$admin, route('admin.tracking.index')], 12],
+    'cleaning invoices, paid' => [fn ($admin, $p) => [$admin, route('admin.tracking.index', ['area' => 'cleaning', 'filter' => 'done'])], 12],
+    'renewals and pest control' => [fn ($admin, $p) => [$admin, route('admin.tracking.index', ['area' => 'dates'])], 14],
+    'petty cash' => [fn ($admin, $p) => [$admin, route('admin.petty-cash.index')], 12],
+    'petty cash holder' => [fn ($admin, $p) => [$admin, route('admin.petty-cash.holder', $admin)], 12],
     'owner home' => [fn ($admin, $p) => [$p['owner'], route('client.home')], 12],
     'owner apartment page' => [fn ($admin, $p) => [$p['owner'], route('client.properties.show', $p['apartment'])], 12],
     'notifications page' => [fn ($admin, $p) => [$p['owner'], route('client.notifications.index')], 12],

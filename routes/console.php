@@ -34,6 +34,11 @@ Schedule::command('notifications:rent-reminders')
     ->dailyAt('09:00')
     ->timezone('Asia/Beirut');
 
+// Every morning, Beirut time: the admins are told of follow-up payments due in 7 days, and due today.
+Schedule::command('notifications:follow-ups')
+    ->dailyAt('09:00')
+    ->timezone('Asia/Beirut');
+
 // Every night, Beirut time: the database and all uploaded files, in storage/app/private/backups, 14 days kept.
 Schedule::command('backup:database')
     ->dailyAt(config('building.backup.at'))

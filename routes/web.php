@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnnouncementPhotoController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Auth\CreatePasswordController;
 use App\Http\Controllers\Auth\SetupPasswordController;
 use App\Http\Controllers\DocumentController;
@@ -102,6 +103,28 @@ Route::middleware('auth')->group(function () {
         Route::livewire('maintenance', 'pages::admin.maintenance')->name('admin.maintenance.index');
         Route::livewire('maintenance/{maintenanceRequest}', 'pages::admin.maintenance-request')->name('admin.maintenance.show');
         Route::livewire('maintenance/{maintenanceRequest}/charge', 'pages::admin.expense-form')->name('admin.maintenance.charge');
+
+        // Services: what the company does for a property or a client, each time with its date, cost and charge.
+        Route::livewire('services', 'pages::admin.services')->name('admin.services.index');
+        Route::livewire('services/create', 'pages::admin.service-form')->name('admin.services.create');
+        Route::livewire('services/{service}', 'pages::admin.service')->name('admin.services.show');
+        Route::livewire('services/{service}/edit', 'pages::admin.service-form')->name('admin.services.edit');
+        Route::livewire('services/{service}/record', 'pages::admin.service-item-form')->name('admin.services.record');
+        Route::livewire('service-items/{serviceItem}', 'pages::admin.service-item-form')->name('admin.service-items.edit');
+        Route::livewire('service-items/{serviceItem}/charge', 'pages::admin.expense-form')->name('admin.service-items.charge');
+
+        // Tracking: municipality fees, cleaning invoices, renewals and pest control (?area=).
+        Route::livewire('tracking', 'pages::admin.tracking')->name('admin.tracking.index');
+
+        // Petty cash: cash given to admins, and what they spend from it, with approval.
+        Route::livewire('petty-cash', 'pages::admin.petty-cash')->name('admin.petty-cash.index');
+        Route::livewire('petty-cash/create/{kind}', 'pages::admin.petty-cash-form')->whereIn('kind', ['given', 'spent'])->name('admin.petty-cash.create');
+        Route::livewire('petty-cash/holders/{holder}', 'pages::admin.petty-cash-holder')->name('admin.petty-cash.holder');
+        Route::livewire('petty-cash/{entry}', 'pages::admin.petty-cash-entry')->whereNumber('entry')->name('admin.petty-cash.show');
+        Route::livewire('petty-cash/{entry}/edit', 'pages::admin.petty-cash-form')->whereNumber('entry')->name('admin.petty-cash.edit');
+
+        // Documents (PDFs and photos) of services, petty cash, contracts and leases: private files.
+        Route::get('attachments/{attachment}', AttachmentController::class)->name('admin.attachments.show');
     });
 
     Route::middleware('role:client')->prefix('my')->group(function () {

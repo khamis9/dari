@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContractType;
 use App\Enums\SplitMode;
+use App\Models\Concerns\HasAttachments;
 use App\Notifications\NewExpense;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -33,6 +34,8 @@ use Illuminate\Support\Facades\DB;
 #[Fillable(['client_id', 'type', 'starts_on', 'renews_on', 'yearly_fee_cents', 'fee_property_id'])]
 class Contract extends Model
 {
+    use HasAttachments;
+
     /** Renewals this close (in days), or overdue, are "due": the admin's panel and the client's reminder. */
     public const DUE_WITHIN_DAYS = 30;
 

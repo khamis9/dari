@@ -61,6 +61,13 @@ new #[Title('Building')] class extends Component {
         return $this->building->announcements()->withCount('photos')->orderByDesc('announcement_date')->orderByDesc('id')->get();
     }
 
+    /** For the building itself; a unit's services are on its own page. */
+    #[Computed]
+    public function services()
+    {
+        return $this->building->services()->with('openItem')->inOrder()->get();
+    }
+
     #[Computed]
     public function totalArea(): string
     {
@@ -192,7 +199,9 @@ new #[Title('Building')] class extends Component {
             </div>
             <div @class(['rounded-2xl p-3', 'bg-owes-tint' => $this->dueCents > 0, 'bg-surface' => $this->dueCents <= 0])>
                 <p @class(['text-[12px]', 'font-semibold text-owes' => $this->dueCents > 0, 'font-medium text-muted' => $this->dueCents <= 0])>{{ __('Due') }}</p>
-                <p @class(['mt-1 font-latin text-[20px] font-extrabold', 'text-owes' => $this->dueCents > 0])><bdi dir="ltr">{{ Money::compact($this->dueCents) }}</bdi></p>
+                @php($due = Money::compact($this->dueCents))
+                {{-- "$1,063.61" is too wide for the box at 20px. --}}
+                <p @class(['mt-1 font-latin font-extrabold whitespace-nowrap', strlen($due) > 7 ? 'text-[16px] leading-[26px]' : 'text-[20px]', 'text-owes' => $this->dueCents > 0])><bdi dir="ltr">{{ $due }}</bdi></p>
             </div>
         </section>
 
@@ -396,6 +405,8 @@ new #[Title('Building')] class extends Component {
             <x-announcement-list :announcements="$this->announcements" query="q.announcements" :card="false" />
         </section>
         </div>
+
+        @include('partials.services-panel', ['services' => $this->services, 'create' => route('admin.services.create', ['property' => $building->id])])
 
         <livewire:building-contacts :building="$building" />
     </div>

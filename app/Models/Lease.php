@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasAttachments;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -39,6 +40,8 @@ use Illuminate\Support\Facades\DB;
 #[Fillable(['property_id', 'tenant_id', 'previous_lease_id', 'starts_on', 'ends_on', 'signed_on', 'renews_on', 'frequency_months', 'notes'])]
 class Lease extends Model
 {
+    use HasAttachments;
+
     /** Every 1, 3, 6 or 12 months. */
     public const FREQUENCIES = [1, 3, 6, 12];
 

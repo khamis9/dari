@@ -35,5 +35,12 @@
     "Saved.": "Saved.",
     "Notification settings": "Notification settings",
     "Choose what you are notified about, in the app and on your phone.": "Choose what you are notified about, in the app and on your phone.",
-    "Get notified about new requests, payments, overdue rent and renewals": "Get notified about new requests, payments, overdue rent and renewals"
+    "Get notified about new requests, payments, overdue rent and renewals": "Get notified about new requests, payments, overdue rent and renewals",
+    "Paid (history)": "Paid",
+    "Done (history)": "Done",
+    "Active (services)": "Active",
+    "Due soon (services)": "Due",
+    "Completed (services)": "Completed",
+    "Receipt (petty cash)": "Receipt",
+    "For (service)": "For"
 }

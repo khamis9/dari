@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\ServiceSubtype;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -142,6 +144,27 @@ final class Search
             foreach ($phones as $phone) {
                 $any->orWhereHas('requester', fn (Builder $r) => $r->where('phone', 'like', "%{$phone}%"));
             }
+        });
+    }
+
+    /**
+     * Services by title, type or sub-type (as named in the current language), property, unit number, building
+     * or client: "cleaning sahat", "nadine".
+     *
+     * @param  Builder<Service>  $query
+     */
+    public static function services(Builder $query, string $search): void
+    {
+        self::everyWord($query, self::clean($search), function (Builder $q, string $like): void {
+            $word = mb_strtolower(trim($like, '%'));
+            $named = array_filter(ServiceSubtype::cases(), fn (ServiceSubtype $s): bool => str_contains(mb_strtolower($s->label().' '.$s->type()->label()), $word));
+
+            $q->where('title', 'like', $like)
+                ->orWhereIn('subtype', array_map(fn (ServiceSubtype $s): string => $s->value, $named))
+                ->orWhereHas('client', fn (Builder $c) => $c->where('name', 'like', $like))
+                ->orWhereHas('property', fn (Builder $p) => $p->where('name', 'like', $like)
+                    ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like))
+                    ->orWhereHas('owner', fn (Builder $o) => $o->where('name', 'like', $like)));
         });
     }
 

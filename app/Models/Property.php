@@ -56,14 +56,15 @@ class Property extends Model
     public const PHOTO_MAX_KB = 5120;
 
     /**
-     * Announcements and maintenance requests are deleted one by one, so their photo files go too. A unit that changes hands
-     * or goes takes its building's representative role with it if that client owns nothing else there.
+     * Announcements, maintenance requests and services are deleted one by one, so their files go too. A unit that
+     * changes hands or goes takes its building's representative role with it if that client owns nothing else there.
      */
     protected static function booted(): void
     {
         static::deleting(function (Property $property): void {
             $property->announcements()->get()->each->delete();
             $property->maintenanceRequests()->get()->each->delete();
+            $property->services()->get()->each->delete();
         });
 
         static::saved(function (Property $property): void {
@@ -251,11 +252,13 @@ class Property extends Model
     }
 
     /**
-     * Charges, payments and leases keep a property's money history: it cannot be deleted while it has any.
+     * Charges, payments, leases and services already done or paid keep a property's money history: it cannot be
+     * deleted while it has any.
      */
     public function hasMoneyHistory(): bool
     {
-        return $this->charges()->exists() || $this->payments()->exists() || $this->leases()->exists();
+        return $this->charges()->exists() || $this->payments()->exists() || $this->leases()->exists()
+            || $this->services()->whereHas('items', fn (Builder $items) => $items->whereNotNull('done_on'))->exists();
     }
 
     /**
@@ -456,6 +459,16 @@ class Property extends Model
     public function maintenanceRequests(): HasMany
     {
         return $this->hasMany(MaintenanceRequest::class);
+    }
+
+    /**
+     * Services the company does for it (a building's, not its units').
+     *
+     * @return HasMany<Service, $this>
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class);
     }
 
     /**

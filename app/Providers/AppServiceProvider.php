@@ -3,8 +3,14 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Models\Contract;
+use App\Models\Lease;
+use App\Models\PettyCashEntry;
+use App\Models\Service;
+use App\Models\ServiceItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -44,6 +50,15 @@ class AppServiceProvider extends ServiceProvider
 
         // Outside production, loading a relation inside a loop throws, so an N+1 query fails the tests.
         Model::preventLazyLoading(! app()->isProduction());
+
+        // What an attachment belongs to, stored by name rather than by class.
+        Relation::morphMap([
+            'service' => Service::class,
+            'service_item' => ServiceItem::class,
+            'petty_cash_entry' => PettyCashEntry::class,
+            'contract' => Contract::class,
+            'lease' => Lease::class,
+        ]);
 
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)

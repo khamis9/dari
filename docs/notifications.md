@@ -24,9 +24,12 @@ each type off in Settings > Notifications (`users.muted_alerts` keeps what is of
 | Payments recorded | A payment or rent payment is recorded (not edited): amount, property, who collected it | The property or lease |
 | Overdue rent | Daily rent command, once per installment | The lease |
 | Renewals in 30 days | Daily rent and contract commands, once per renewal date | The lease or client |
+| Follow-up payments due | Daily at 09:00 Beirut (`notifications:follow-ups`), for services of type Follow-up: 7 days before the due date, and on the due date if still unpaid. Once each | The service |
+| Petty cash to approve | An admin records a spending, or corrects a rejected one | The spending |
 
 Admins open them at `/admin/notifications` (bell in the phone header and at the top of desktop pages); the
 "Turn on notifications" card is on the admin home. Deleting a payment, lease or request deletes its notifications.
+A follow-up's are removed once it is paid (or its service is cancelled), a spending's once it is approved or rejected.
 
 **Adding a type:** a case in `app/Enums/AdminAlert.php` (label, description, tag, icon), a class in
 `app/Notifications/Admin/` extending `AdminNotification` (params, render, url), its text in both

@@ -38,6 +38,12 @@ new #[Title('Property')] class extends Component {
     }
 
     #[Computed]
+    public function services()
+    {
+        return $this->property->services()->with('openItem')->inOrder()->get();
+    }
+
+    #[Computed]
     public function receiptPayment(): ?Payment
     {
         return $this->receiptPaymentId ? Payment::find($this->receiptPaymentId) : null;
@@ -206,6 +212,8 @@ new #[Title('Property')] class extends Component {
         <div class="lg:col-span-2 xl:col-span-1"><livewire:account-statement :property="$property" wire:key="statement-{{ $property->id }}" /></div>
 
         <div class="lg:col-span-2 xl:col-span-1">@include('partials.property-details', ['property' => $property])</div>
+
+        <div class="lg:col-span-2 xl:col-span-1">@include('partials.services-panel', ['services' => $this->services, 'create' => route('admin.services.create', ['property' => $property->id])])</div>
         </div>
 
         <x-history-table :rows="$this->history" class="max-lg:hidden" />

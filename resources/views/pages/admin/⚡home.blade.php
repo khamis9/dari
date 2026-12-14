@@ -6,6 +6,7 @@ use App\Models\Contract;
 use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\ServiceItem;
 use App\Support\AdminSummary;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -101,6 +102,16 @@ new #[Title('Properties')] class extends Component {
             ->get();
     }
 
+    /** Services overdue or due within 7 days (follow-up payments, cleaning, pest control...), the most urgent first. */
+    #[Computed]
+    public function servicesDue()
+    {
+        return ServiceItem::query()->due()
+            ->with('service.property:id,type,building_id,name', 'service.property.building:id,name', 'service.client:id,name')
+            ->orderBy('due_on')->orderBy('id')
+            ->get();
+    }
+
     #[Computed]
     public function summary(): AdminSummary
     {
@@ -170,6 +181,16 @@ new #[Title('Properties')] class extends Component {
             </div>
         </div>
     </section>
+
+    {{-- Phones: services to do or pay, above the grid (desktop: a panel further down). --}}
+    @if ($this->servicesDue->isNotEmpty())
+        <section class="rounded-[20px] bg-surface px-4 py-3.5 shadow-hairline lg:hidden" aria-labelledby="services-due" data-test="services-due">
+            <h2 id="services-due" class="flex items-center gap-2 text-[16px] font-bold">
+                <x-icon name="briefcase" :size="18" class="text-owes" />{{ __('Services due') }}
+            </h2>
+            @include('partials.services-due-list', ['items' => $this->servicesDue])
+        </section>
+    @endif
 
     {{-- Phones: rent to collect and leases to renew, above the grid (desktop: panels further down). --}}
     @if ($this->rentDue->isNotEmpty())
@@ -299,6 +320,19 @@ new #[Title('Properties')] class extends Component {
         </section>
 
         <div class="flex flex-col gap-4">
+        @if ($this->servicesDue->isNotEmpty())
+            <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="services-due-desktop" data-test="services-due-desktop">
+                <div class="mb-1 flex items-center justify-between gap-3">
+                    <h2 id="services-due-desktop" class="flex items-center gap-2 text-[17px] font-bold">
+                        <x-icon name="briefcase" :size="18" class="text-owes" />{{ __('Services due') }}
+                    </h2>
+                    <a href="{{ route('admin.services.index', ['filter' => 'due']) }}" wire:navigate class="inline-flex items-center gap-1 rounded-md text-[13.5px] font-semibold text-fg hover:underline">
+                        {{ __('Services') }}<x-icon name="forward" :size="15" class="text-muted" />
+                    </a>
+                </div>
+                @include('partials.services-due-list', ['items' => $this->servicesDue])
+            </section>
+        @endif
         @if ($this->rentDue->isNotEmpty())
             <section class="rounded-[20px] bg-surface px-[22px] py-5 shadow-hairline" aria-labelledby="rent-due-desktop" data-test="rent-due-desktop">
                 <div class="mb-1 flex items-center justify-between gap-3">

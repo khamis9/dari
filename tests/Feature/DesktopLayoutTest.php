@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->building = Property::factory()->create(['name' => 'Sahat Residence']);
 });
 
-test('admin pages have the sidebar with Properties, Clients, Rentals, Maintenance and Settings, the current one marked', function () {
+test('admin pages have the sidebar with Properties, Clients, Rentals, Maintenance, Services and Settings, the current one marked', function () {
     $this->actingAs($this->admin);
 
     $html = $this->get(route('admin.clients.index'))->assertOk()->getContent();
@@ -34,7 +34,9 @@ test('admin pages have the sidebar with Properties, Clients, Rentals, Maintenanc
         ->toContain('data-test="sidebar-user-button"');
 
     $items = MainNav::items($this->admin);
-    expect(array_column($items, 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Maintenance', 'Settings']);
+    expect(array_column($items, 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Maintenance', 'Services', 'Settings'])
+        // Six do not fit in the phone tab bar: Settings is in the avatar menu there.
+        ->and(array_column(MainNav::tabs($this->admin), 'label'))->toBe(['Properties', 'Clients', 'Rentals', 'Maintenance', 'Services']);
 
     // On the clients page only "Clients" is current: in the sidebar and in the phone tab bar.
     $this->get(route('admin.clients.index'));

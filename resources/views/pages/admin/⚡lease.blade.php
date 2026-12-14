@@ -367,6 +367,8 @@ new #[Title('Lease')] class extends Component {
                 @endif
             </section>
 
+            <livewire:attachments :record="$lease" wire:key="lease-documents" />
+
             @can('delete', $lease)
                 <x-delete-action name="delete-lease" :label="__('Delete lease')" :heading="__('Delete this lease?')"
                                  :text="__('Its rent schedule is deleted with it. This cannot be undone.')" />

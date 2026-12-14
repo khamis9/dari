@@ -81,7 +81,7 @@ A subtle translucent material for UI that floats over the page. Cards, lists, fo
 CSS utilities: `glass`, `glass-thick`, `glass-edge` (edge + highlight + shadow) in `resources/css/app.css`.
 
 - Header: sticky, `glass`, bottom hairline; content scrolls under it. On detail screens the phone top bar is the same.
-- Tab bar (admin: Buildings, Owners, Settings; owners: Home, Notifications with the gold unread badge, Settings; top-level owner pages only, phones only): fixed floating pill, `glass-thick glass-edge`, 12px from the sides and `max(12px, safe-area-inset-bottom)` from the bottom, radius 24; active tab keeps the gold pill. Pages with it get `--tab-bar-space` of bottom padding (toasts sit above it).
+- Tab bar (admin: every section except Settings; owners: Home, Notifications with the gold unread badge, Settings; top-level owner pages only, phones only): fixed floating pill, `glass-thick glass-edge`, 12px from the sides and `max(12px, safe-area-inset-bottom)` from the bottom, radius 24; active tab keeps the gold pill. Pages with it get `--tab-bar-space` of bottom padding (toasts sit above it).
 - Building hero: back (44px circle) and Edit (44px pill, 14px / 700) are `glass glass-edge` buttons over the photo, 12px in from its corners, pinned while the page scrolls.
 - Contrast: `--glass` carries only ink text (≥ 5:1 over pure black or white content); muted text needs `--glass-thick` (≥ 4.5:1 worst case).
 - Fallbacks: without `backdrop-filter`, or with `prefers-reduced-transparency: reduce`, `--glass` becomes `bg` and `--glass-thick` becomes `surface` (solid).
@@ -99,7 +99,7 @@ CSS utilities: `glass`, `glass-thick`, `glass-edge` (edge + highlight + shadow) 
 
 ## Components (see mockups)
 - Header: logo + name on start side; theme toggle (Light / Dark / Auto), language switch (ع / EN), avatar on end side.
-- Bottom tab bar (admin): Buildings, Owners, Settings; active tab = icon inside a gold pill + bold label.
+- Bottom tab bar (admin): every section of `MainNav` except Settings; active tab = icon inside a gold pill + bold label.
 - Admin notifications: a bell with a gold unread count, in the phone header (before the theme toggle) and on desktop at the top end of every page (48px bordered square beside the search; 44px in the page header of Clients, Rentals and Maintenance). The list is the clients' notifications screen; Settings > Notifications has one switch per type (icon tile, name, one line).
 - Admin home: greeting, black summary card (total outstanding across buildings, collected this month, apartments owing x of y), "Your buildings" header + black Add button, 2-column building cards (square photo, name, address · apartment count, status chip).
 - Building page: back + Edit, photo hero with dark gradient and name on it, 3 stat tiles (Apartments, Total area, Due in red tile), two buttons (Add expense gold, Apartment black), segmented tabs (Apartments / Expenses / Payments / Announcements; active = black pill with gold text), list card with unit tile, owner, floor · area, amount + status.
@@ -142,6 +142,12 @@ The other screens reuse the parts above, so the app reads as one product:
   - Requests: list cards with a 44px gold-tint category tile (bolt / drop / wrench / note), place, two lines of the description, date. Category and priority in forms are segmented controls (`x-segmented`).
   - Admin request page: a 380px column (what was asked, its photos) beside the follow-up card (progress, black "Mark as: next status", status, cost, assignee, notes), the cost card with a gold "Charge the cost" (or the expense it was charged as), then Before and after. The list is a table on desktop, filters Open / New / Completed / Closed.
   - Before and after: as on announcements, then for the admin and the concierge a card to add photos to each side.
+- Services (admin section, briefcase icon): with it the phone tab bar would have six sections, so Settings leaves the admin's tab bar (`MainNav::tabs()`) and stays in the avatar menu; the sidebar keeps all six.
+  - Services list: four tracking tiles (Municipality fees, Cleaning invoices, Petty cash, Renewals and pest control) with a gold-text count, then search, filters Active / Due / Completed / Cancelled, and cards (phones) or a table (desktop).
+  - Chips: `x-service-chip` (Planned grey, In progress gold-tint, Completed green, Cancelled grey), `x-petty-cash-chip` (Awaiting approval gold-tint, Approved green, Rejected red), each with an icon. Dates (`x-due-date`): red with a warning icon when overdue, bold ink within 7 days, muted later.
+  - Service page: the next item in a raised card with a gold "Record as paid" (follow-ups) or "Mark as done", beside past items (date, notes, documents, charged).
+  - Tracking pages share one set of tabs (`x-tracking-tabs`), two by two on phones. Petty cash: balance per admin, then what awaits approval. A spending shows its receipt under Approve (gold) / Reject (ink).
+  - Documents (`livewire:attachments`, `x-document-field`): a row per file with a 40px tile, name, size and date, and a black "Add PDF or photos".
 
 ## Desktop and tablet (lg: 1024px and up)
 Approved mockups: `docs/design/screens/desktop/` (`DesktopHome`, `DesktopBuilding`, `DesktopClients`, `DesktopApartment`; ignore `x-dc`, `sc-for`, `{{ }}`). Their extra sections (Rentals, Maintenance, Statistics), building contacts and "Add client" are not built yet.

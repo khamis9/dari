@@ -59,6 +59,8 @@ class User extends Authenticatable implements HasLocalePreference
         static::deleting(function (User $user): void {
             // One by one, so their photo files are deleted too (the database cascade would leave them).
             Announcement::where('client_id', $user->id)->get()->each->delete();
+            Service::where('client_id', $user->id)->get()->each->delete();
+            $user->contract?->delete();
             $user->notifications()->delete();
             $user->pushSubscriptions()->delete();
         });
@@ -391,6 +393,16 @@ class User extends Authenticatable implements HasLocalePreference
     public function maintenanceRequests(): HasMany
     {
         return $this->hasMany(MaintenanceRequest::class, 'requester_id');
+    }
+
+    /**
+     * Services for this client that are not for one of their properties.
+     *
+     * @return HasMany<Service, $this>
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class, 'client_id');
     }
 
     /**

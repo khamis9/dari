@@ -50,7 +50,7 @@ new #[Title('Notification settings')] class extends Component {
                             <span class="block text-[14.5px] font-semibold">{{ $alert->label() }}</span>
                             <span class="mt-0.5 block text-[12.5px] leading-relaxed text-muted">{{ $alert->description() }}</span>
                         </span>
-                        <flux:switch wire:model.live="alerts.{{ $alert->value }}" :aria-label="$alert->label()" data-test="alert-{{ $alert->value }}" />
+                        <flux:switch wire:model.live="alerts.{{ $alert->value }}" :aria-label="$alert->label()" class="dark:data-checked:bg-gold!" data-test="alert-{{ $alert->value }}" />
                     </label>
                 </li>
             @endforeach

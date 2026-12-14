@@ -1,9 +1,9 @@
 {{--
     The main sections (App\Support\MainNav) as a floating glass tab bar on phones, inset 12px from the
     sides and bottom (above the home indicator), the active tab an icon in a gold pill with a bold label.
-    From lg up the same sections are in the sidebar (x-sidebar).
+    The admin's Settings are in the avatar menu only (MainNav::tabs). From lg up the same sections are in the sidebar (x-sidebar).
 --}}
-@php($items = \App\Support\MainNav::items(auth()->user()))
+@php($items = \App\Support\MainNav::tabs(auth()->user()))
 
 <nav aria-label="{{ __('Main') }}" data-test="tab-bar"
     {{ $attributes->class('glass-thick glass-edge fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 grid grid-cols-3 rounded-[24px] p-1.5 leading-[normal]') }}

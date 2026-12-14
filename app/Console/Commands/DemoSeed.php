@@ -6,17 +6,25 @@ use App\Enums\ContractType;
 use App\Enums\PropertyType;
 use App\Enums\Region;
 use App\Enums\Role;
+use App\Enums\ServiceFrequency;
+use App\Enums\ServiceStatus;
+use App\Enums\ServiceSubtype;
 use App\Enums\SplitMode;
 use App\Models\Announcement;
+use App\Models\Attachment;
 use App\Models\Contract;
 use App\Models\Expense;
 use App\Models\Lease;
 use App\Models\MaintenancePhoto;
 use App\Models\MaintenanceRequest;
 use App\Models\Payment;
+use App\Models\PettyCashEntry;
 use App\Models\Property;
 use App\Models\RentPayment;
+use App\Models\Service;
+use App\Models\ServiceItem;
 use App\Models\User;
+use App\Notifications\Admin\PettyCashAwaitingApproval;
 use App\Notifications\MaintenanceStatusChanged;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
@@ -28,6 +36,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * LOCAL ONLY: wipes the database and fills it with realistic demo data for a client demo.
@@ -165,6 +174,7 @@ class DemoSeed extends Command
         Storage::disk('public')->deleteDirectory('properties');
         Storage::disk('local')->deleteDirectory('announcements');
         Storage::disk(MaintenancePhoto::DISK)->deleteDirectory(MaintenancePhoto::FOLDER);
+        Storage::disk(Attachment::DISK)->deleteDirectory(Attachment::FOLDER);
 
         $today = Date::now(self::TZ)->startOfDay();
         $owners = [];
@@ -228,10 +238,14 @@ class DemoSeed extends Command
                 $this->seedContacts($owners, $buildings, $password);
                 $this->seedLeases($villa, $password, $today);
                 $this->seedMaintenance($owners['Demo Client'], $villa, $today);
+                $this->seedServices($owners, $villa, $today);
+                $this->seedPettyCash($password, $today);
             });
 
-            // The tenants' rent and renewal reminders, as the daily command sends them.
+            // The rent, renewal and follow-up payment reminders, as the daily commands send them: nobody is logged in.
+            Auth::forgetUser();
             Artisan::call('notifications:rent-reminders');
+            Artisan::call('notifications:follow-ups');
         } finally {
             Date::setTestNow();
             // The admin was only "logged in" to collect the demo payments.
@@ -630,6 +644,179 @@ class DemoSeed extends Command
                 $request->photos()->create(['kind' => $kind, 'path' => $path, 'position' => $position + 1]);
             }
         }
+    }
+
+    /**
+     * Services of every type: municipality fees and bills paid and charged to the client, monthly cleaning with
+     * its invoices, pest control, and work for a client without a property. Some are overdue or due soon.
+     *
+     * @param  array<string, User>  $clients
+     */
+    private function seedServices(array $clients, Property $villa, CarbonInterface $today): void
+    {
+        $building = fn (string $name): Property => Property::query()->buildings()->where('name', $name)->firstOrFail();
+        $sahat = $building('Sahat Residence');
+        $marina = $building('Marina Tower');
+        $apartment = $sahat->units()->where('name', '3B')->firstOrFail();
+
+        // [for, sub-type, title, frequency, next date in days, usual cost, times done before, charged, notes]
+        $services = [
+            [$villa, ServiceSubtype::MunicipalityFees, null, ServiceFrequency::Yearly, 5, 42000, 1, true, 'Paid at the Kfardebian municipality, bring the owner’s ID copy.'],
+            [$apartment, ServiceSubtype::MunicipalityFees, null, ServiceFrequency::Yearly, -3, 26500, 1, true, null],
+            [$apartment, ServiceSubtype::Electricity, 'EDL bill', ServiceFrequency::Monthly, 12, 3800, 2, true, null],
+            [$villa, ServiceSubtype::Telephone, 'Ogero line and internet', ServiceFrequency::Monthly, 20, 2500, 1, true, null],
+            [$sahat, ServiceSubtype::Cleaning, 'Stairs and lobby', ServiceFrequency::Monthly, 2, 15000, 3, false, 'Every floor, and the windows of the lobby.'],
+            [$marina, ServiceSubtype::Cleaning, null, ServiceFrequency::TwiceMonthly, 9, 12000, 2, false, null],
+            [$sahat, ServiceSubtype::PestControl, null, ServiceFrequency::Quarterly, -6, 9000, 1, false, 'Garbage room and basement.'],
+            [$villa, ServiceSubtype::PestControl, null, ServiceFrequency::Yearly, 48, 12000, 0, false, null],
+            [$clients['Nadine Khoury'], ServiceSubtype::Inheritance, null, ServiceFrequency::OneTime, 30, null, 0, false, 'Waiting for the court papers.'],
+            [$clients['Georges Haddad'], ServiceSubtype::Selling, 'Selling the land in Batroun', ServiceFrequency::OneTime, null, null, 0, false, null],
+            [$villa, ServiceSubtype::BuyingGoods, null, ServiceFrequency::OnRequest, null, null, 1, true, null],
+            [$marina, ServiceSubtype::Painting, 'Painting the entrance', ServiceFrequency::OneTime, null, 85000, 1, false, null],
+        ];
+
+        foreach ($services as $i => [$for, $subtype, $title, $frequency, $inDays, $cost, $times, $charged, $notes]) {
+            Date::setTestNow($today->copy()->subDays(100)->setTime(9, 0));
+            $service = Service::create([
+                'property_id' => $for instanceof Property ? $for->id : null,
+                'client_id' => $for instanceof User ? $for->id : null,
+                'subtype' => $subtype,
+                'title' => $title,
+                'frequency' => $frequency,
+                'cost_cents' => $cost,
+                'notes' => $notes,
+            ]);
+
+            $next = $inDays === null ? null : $today->copy()->addDays($inDays);
+
+            for ($k = $times; $k > 0; $k--) {
+                $due = $next === null ? $today->copy()->subDays(14) : match ($frequency) {
+                    ServiceFrequency::Monthly => $next->copy()->subMonthsNoOverflow($k),
+                    ServiceFrequency::TwiceMonthly => $next->copy()->subDays(15 * $k),
+                    ServiceFrequency::Quarterly => $next->copy()->subMonthsNoOverflow(3 * $k),
+                    default => $next->copy()->subYearsNoOverflow($k),
+                };
+
+                if ($frequency !== ServiceFrequency::OnRequest) {
+                    $service->planNext($due->toDateString());
+                }
+                Date::setTestNow($due->copy()->setTime(10, 30));
+                $item = $service->record($service->openItem?->id, ['done_on' => $due->toDateString(), 'amount_cents' => $cost ?? 6400, 'notes' => null],
+                    charge: $charged && $for instanceof Property ? $for : null);
+
+                if ($item !== null) {
+                    $this->attachDemoPdf($item, $subtype->type()->isPayment() ? 'receipt' : 'invoice', $due);
+                }
+            }
+
+            Date::setTestNow();
+
+            if ($next !== null) {
+                $service->planNext($next->toDateString());
+            } elseif ($frequency === ServiceFrequency::OneTime && $times === 0) {
+                $service->planNext(null);
+                $service->update(['status' => ServiceStatus::InProgress]);
+            }
+
+            if ($i === 8) {
+                $this->attachDemoPdf($service, 'family-register', $today);
+            }
+        }
+
+        $contract = $clients['Demo Client']->contract;
+        if ($contract !== null) {
+            $this->attachDemoPdf($contract, 'signed-contract', $contract->starts_on);
+        }
+        $lease = Lease::query()->latest('id')->first();
+        if ($lease !== null) {
+            $this->attachDemoPdf($lease, 'signed-lease', $lease->starts_on);
+        }
+    }
+
+    /** A second admin, cash given to both, and spendings at every stage, each with its receipt. */
+    private function seedPettyCash(string $password, CarbonInterface $today): void
+    {
+        $admin = User::where('role', Role::Admin)->firstOrFail();
+        $maya = new User(['name' => 'Maya Saab', 'username' => 'maya.saab', 'phone' => '03000093', 'password' => $password]);
+        $maya->forceFill(['role' => Role::Admin, 'password_set_at' => now()])->save();
+
+        // [days ago, holder, given?, amount, description, approved? (null: awaiting)]
+        $entries = [
+            [40, $maya, true, 50000, 'From the office safe', true],
+            [34, $admin, true, 30000, null, true],
+            [31, $maya, false, 6450, 'Light bulbs for Sahat Residence', true],
+            [18, $maya, false, 12800, 'Cleaning products', true],
+            [12, $admin, false, 4200, 'Copies of the Marina Tower keys', true],
+            [9, $maya, false, 9900, 'Taxi and parking', false],
+            [2, $maya, false, 3575, 'Stamps for the municipality papers', null],
+            [0, $admin, false, 7800, 'Padlock and chain for the generator room', null],
+        ];
+
+        foreach ($entries as [$daysAgo, $holder, $given, $cents, $description, $approved]) {
+            $date = $today->copy()->subDays($daysAgo);
+            Date::setTestNow($date->copy()->setTime(13, 15));
+
+            $entry = PettyCashEntry::create([
+                'holder_id' => $holder->id,
+                'kind' => $given ? PettyCashEntry::GIVEN : PettyCashEntry::SPENT,
+                'amount_cents' => $cents,
+                'entry_date' => $date->toDateString(),
+                'description' => $description,
+                'recorded_by_id' => $given ? $admin->id : $holder->id,
+            ]);
+
+            if ($given) {
+                continue;
+            }
+
+            $this->attachDemoPdf($entry, 'receipt', $date);
+            $photo = storage_path('app/demo/building1.jpg');
+            if (is_file($photo)) {
+                $this->storeDemoFile($entry, (string) file_get_contents($photo), 'receipt.jpg', 'image/jpeg');
+            }
+
+            if ($approved === null) {
+                PettyCashAwaitingApproval::sendFor($entry);
+            } else {
+                $entry->decide($admin, $entry->version(), $approved ? null : 'Please use the company account for taxis.');
+            }
+        }
+
+        Date::setTestNow();
+    }
+
+    /** A one-page PDF that only says what it stands for. */
+    private function attachDemoPdf(Service|ServiceItem|PettyCashEntry|Contract|Lease $record, string $name, CarbonInterface $date): void
+    {
+        $text = ucfirst(str_replace('-', ' ', $name)).' (demo) '.$date->toDateString();
+        $stream = "BT /F1 22 Tf 60 760 Td ({$text}) Tj ET";
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+            '<< /Length '.strlen($stream)." >>\nstream\n{$stream}\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objects as $i => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($i + 1)." 0 obj\n{$object}\nendobj\n";
+        }
+        $xref = strlen($pdf);
+        $pdf .= "xref\n0 6\n0000000000 65535 f \n".implode('', array_map(fn (int $o): string => sprintf("%010d 00000 n \n", $o), $offsets))
+            ."trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
+
+        $this->storeDemoFile($record, $pdf, $name.'-'.$date->format('Y-m').'.pdf', 'application/pdf');
+    }
+
+    private function storeDemoFile(Service|ServiceItem|PettyCashEntry|Contract|Lease $record, string $contents, string $name, string $mime): void
+    {
+        $path = Attachment::FOLDER.'/'.Str::random(40).'.'.pathinfo($name, PATHINFO_EXTENSION);
+        Storage::disk(Attachment::DISK)->put($path, $contents);
+
+        $record->attachments()->create(['path' => $path, 'name' => $name, 'mime' => $mime, 'size' => strlen($contents), 'uploaded_by_id' => Auth::id()]);
     }
 
     /** Demo Client's notifications are read, except the three newest. */

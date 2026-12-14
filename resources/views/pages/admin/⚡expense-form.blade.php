@@ -4,6 +4,7 @@ use App\Enums\SplitMode;
 use App\Models\Expense;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
+use App\Models\ServiceItem;
 use App\Notifications\NewExpense;
 use App\Support\Money;
 use Flux\Flux;
@@ -18,7 +19,7 @@ use Livewire\Component;
 | Add or edit an expense: a building's (split across its units, by area or manually) or a standalone
 | property's (charged to it in full; a yearly fee is one of those, on the client's chosen property).
 | Opened from a maintenance request, it charges that request's cost: across the building, or in full to its
-| one property (a unit too).
+| one property (a unit too). Opened from a service that was done for a building, it splits what that cost.
 */
 new #[Title('Expense')] class extends Component {
     /** A building, or the property charged in full. */
@@ -28,6 +29,10 @@ new #[Title('Expense')] class extends Component {
     /** Set when the cost of a maintenance request is being charged. */
     #[Locked]
     public ?MaintenanceRequest $maintenanceRequest = null;
+
+    /** Set when what a building's service cost is being charged. */
+    #[Locked]
+    public ?ServiceItem $serviceItem = null;
 
     public string $title = '';
     public string $split_mode = 'area';
@@ -39,7 +44,7 @@ new #[Title('Expense')] class extends Component {
     public string $expense_date = '';
     public string $notes = '';
 
-    public function mount(?Property $property = null, ?Expense $expense = null, ?MaintenanceRequest $maintenanceRequest = null): void
+    public function mount(?Property $property = null, ?Expense $expense = null, ?MaintenanceRequest $maintenanceRequest = null, ?ServiceItem $serviceItem = null): void
     {
         $expense?->exists ? $this->authorize('update', $expense) : $this->authorize('create', Expense::class);
 
@@ -62,13 +67,21 @@ new #[Title('Expense')] class extends Component {
                 $property = $maintenanceRequest->property;
                 $this->title = __('Maintenance').' - '.$maintenanceRequest->category->label();
                 $this->amount = Money::toInput($maintenanceRequest->cost_cents);
+            } elseif ($serviceItem?->exists) {
+                $this->authorize('update', $serviceItem->service);
+                // One property is charged in full where it is recorded; only a building's cost is split here.
+                abort_unless($serviceItem->canBeCharged() && $serviceItem->service->property?->isBuilding(), 404);
+                $this->serviceItem = $serviceItem;
+                $property = $serviceItem->service->property;
+                $this->title = $serviceItem->service->displayTitle();
+                $this->amount = Money::toInput($serviceItem->amount_cents);
             } else {
                 // A unit's expenses are its building's (a yearly fee is charged from the client's page).
                 abort_if($property->isUnit(), 404);
             }
             $this->property = $property;
             // The manager works in Beirut: "today" is his day, not UTC's.
-            $this->expense_date = now('Asia/Beirut')->toDateString();
+            $this->expense_date = $this->serviceItem?->done_on->toDateString() ?? now('Asia/Beirut')->toDateString();
         }
     }
 
@@ -227,6 +240,13 @@ new #[Title('Expense')] class extends Component {
                     }
                     $request->expense()->associate($expense)->save();
                 }
+                if ($this->serviceItem) {
+                    $item = ServiceItem::query()->lockForUpdate()->findOrFail($this->serviceItem->id);
+                    if (! $item->canBeCharged()) {
+                        throw ValidationException::withMessages(['title' => __('This was already charged.')]);
+                    }
+                    $item->expense()->associate($expense)->save();
+                }
 
                 return $expense;
             });
@@ -243,9 +263,11 @@ new #[Title('Expense')] class extends Component {
             NewExpense::sendFor($expense);
         }
 
-        $this->maintenanceRequest
-            ? $this->redirectRoute('admin.maintenance.show', $this->maintenanceRequest, navigate: true)
-            : $this->redirectRoute('admin.expenses.show', $expense, navigate: true);
+        match (true) {
+            $this->maintenanceRequest !== null => $this->redirectRoute('admin.maintenance.show', $this->maintenanceRequest, navigate: true),
+            $this->serviceItem !== null => $this->redirectRoute('admin.services.show', $this->serviceItem->service_id, navigate: true),
+            default => $this->redirectRoute('admin.expenses.show', $expense, navigate: true),
+        };
     }
 
     public function delete(): void
@@ -273,6 +295,7 @@ new #[Title('Expense')] class extends Component {
     $backUrl = match (true) {
         $expense !== null => route('admin.expenses.show', $expense),
         $maintenanceRequest !== null => route('admin.maintenance.show', $maintenanceRequest),
+        $serviceItem !== null => route('admin.services.show', $serviceItem->service_id),
         default => $propertyUrl,
     };
     $parentCrumbs = [[__('Properties'), route('admin.home')], ...($property->building ? [[$property->building->name, route('admin.buildings.show', $property->building)]] : []), [$property->isUnit() ? $property->label() : $property->name, $propertyUrl]];
@@ -280,20 +303,28 @@ new #[Title('Expense')] class extends Component {
 
 <div class="leading-[normal]">
     <x-top-bar :back="$backUrl"
-               :label="$maintenanceRequest ? __('Maintenance') : ($property->isUnit() ? $property->label() : $property->name)"
+               :label="$maintenanceRequest ? __('Maintenance') : ($serviceItem ? $serviceItem->service->displayTitle() : ($property->isUnit() ? $property->label() : $property->name))"
                :crumbs="match (true) {
                    $expense !== null => [...$parentCrumbs, [$expense->displayTitle(), $backUrl], [__('Edit expense'), null]],
                    $maintenanceRequest !== null => [[__('Maintenance'), route('admin.maintenance.index')], [$maintenanceRequest->category->label().' · '.MaintenanceRequest::placeLabel($property), $backUrl], [__('Charge the cost'), null]],
+                   $serviceItem !== null => [[__('Services'), route('admin.services.index')], [$serviceItem->service->displayTitle(), $backUrl], [__('Charge the cost'), null]],
                    default => [...$parentCrumbs, [__('Add expense'), null]],
                }" />
 
     <div class="flex flex-col gap-5 pt-1">
-        <x-page-header :title="$expense ? __('Edit expense') : ($maintenanceRequest ? __('Charge the cost') : __('Add expense'))" />
+        <x-page-header :title="$expense ? __('Edit expense') : ($maintenanceRequest || $serviceItem ? __('Charge the cost') : __('Add expense'))" />
 
         @if ($maintenanceRequest)
             <div class="flex items-center justify-between gap-4 rounded-[20px] bg-gold-tint p-4" data-test="maintenance-cost">
                 <p class="min-w-0 text-[14px] text-fg-2"><bdi>{{ MaintenanceRequest::placeLabel($property) }}</bdi></p>
                 <p class="shrink-0 text-[14px] font-semibold">{{ __('Cost') }}: <bdi dir="ltr" class="font-latin font-bold">{{ Money::format($maintenanceRequest->cost_cents) }}</bdi></p>
+            </div>
+        @endif
+
+        @if ($serviceItem)
+            <div class="flex items-center justify-between gap-4 rounded-[20px] bg-gold-tint p-4" data-test="service-cost">
+                <p class="min-w-0 text-[14px] text-fg-2"><x-place :property="$property" common /></p>
+                <p class="shrink-0 text-[14px] font-semibold">{{ __('Cost') }}: <bdi dir="ltr" class="font-latin font-bold">{{ Money::format($serviceItem->amount_cents) }}</bdi></p>
             </div>
         @endif
 
