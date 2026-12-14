@@ -3,6 +3,7 @@
 namespace App\Validation;
 
 use App\Models\User;
+use App\Support\DialCountries;
 use Closure;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -22,11 +23,8 @@ final class ClientRules
         return ['required', 'string', 'max:32', function (string $attribute, mixed $value, Closure $fail) use ($ignoreId): void {
             $phone = User::normalizePhone((string) $value);
 
-            // A number typed as foreign must be long enough not to be mistaken for a Lebanese one.
-            $tooShortForeign = User::foreignDigits((string) $value) !== null && ! User::isForeignPhone($phone);
-
-            if ($tooShortForeign || strlen($phone) < 8 || strlen($phone) > 15) {
-                $fail(__('Enter a valid phone number.'));
+            if ($error = DialCountries::lengthError((string) $value)) {
+                $fail($error);
 
                 return;
             }

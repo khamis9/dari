@@ -1,0 +1,3 @@
+TwemojiCountryFlags.woff2: the country flag emoji for the phone country picker, on systems without them
+(Windows). From country-flag-emoji-polyfill (TalkJS, MIT); the flag artwork is Twemoji, copyright Twitter, Inc.
+and other contributors, licensed CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/

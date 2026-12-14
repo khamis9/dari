@@ -91,7 +91,7 @@ new #[Title('Tenant')] class extends Component {
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline lg:max-w-2xl">
             <flux:input wire:model="name" :label="__('Name')" required />
-            <flux:input wire:model="phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr"
+            <x-phone-input wire:model="phone" :label="__('Phone')"
                         :description="__('Lebanese number, or international with + and country code')" />
             <flux:input wire:model="username" :label="__('Username')" dir="ltr" autocapitalize="none" autocomplete="off"
                         :description="__('Optional. Leave empty to create one from the phone number.')" />

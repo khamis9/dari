@@ -903,5 +903,13 @@
     "Owed to admins": "مستحق للمشرفين",
     "Given in :month": "المسلَّم في :month",
     "Spent in :month": "المصروف في :month",
-    "Spent in :year": "المصروف في :year"
+    "Spent in :year": "المصروف في :year",
+    "Country code": "رمز البلد",
+    "Choose a country": "اختر البلد",
+    "Search country or code": "ابحث عن بلد أو رمز",
+    "No country found.": "لم يُعثر على أي بلد.",
+    ":country numbers need :digits digits after :code.": "أرقام :country تحتاج إلى :digits من الخانات بعد :code.",
+    "Numbers starting with :code need :digits digits after the code.": "الأرقام التي تبدأ بـ :code تحتاج إلى :digits من الخانات بعد الرمز.",
+    ":min or :max": ":min أو :max",
+    ":min to :max": "من :min إلى :max"
 }

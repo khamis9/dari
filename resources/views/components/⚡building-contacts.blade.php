@@ -227,7 +227,7 @@ new class extends Component {
             @if ($editing === 'concierge')
                 <form wire:submit="saveConcierge" class="flex flex-col gap-4" data-test="concierge-form">
                     <flux:input wire:model="conciergeName" :label="__('Name')" required />
-                    <flux:input wire:model="conciergePhone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr"
+                    <x-phone-input wire:model="conciergePhone" :label="__('Phone')"
                                 :description="__('Lebanese number, or international with + and country code')" />
                     <div class="grid grid-cols-2 gap-2.5">
                         <x-button variant="link" type="button" wire:click="cancel">{{ __('Cancel') }}</x-button>

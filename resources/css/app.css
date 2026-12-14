@@ -584,6 +584,153 @@ textarea[data-flux-control]:not([dir]) {
 }
 
 /*
+ * ---------- Phone country picker (components/phone-input) ----------
+ * Windows has no flag emoji, so the flags come from a small font (resources/fonts, Twemoji, CC-BY 4.0).
+ */
+@font-face {
+    font-family: 'Twemoji Country Flags';
+    unicode-range: U+1F1E6-1F1FF;
+    src: url('../fonts/TwemojiCountryFlags.woff2') format('woff2');
+    font-display: swap;
+}
+
+.flag {
+    font-family: 'Twemoji Country Flags', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.phone-country {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 2.5rem;
+    padding-inline: 10px;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.phone-country:hover {
+    border-color: color-mix(in oklab, var(--border), var(--fg) 18%);
+}
+
+.phone-search {
+    width: 100%;
+    min-height: 3rem;
+    padding-inline: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 1rem;
+}
+
+.phone-search:focus {
+    outline: none;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+}
+
+.phone-option {
+    display: flex;
+    width: 100%;
+    min-height: 3rem;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+.phone-option:hover {
+    background: color-mix(in oklab, var(--fg) 7%, transparent);
+}
+
+.phone-option[aria-selected='true'] {
+    background: var(--gold-tint);
+    font-weight: 700;
+}
+
+/* A centred dialog; on phones a sheet from the bottom. A fixed height, so searching does not resize it. */
+.phone-sheet {
+    width: min(26rem, 100vw - 2.5rem);
+    max-width: none;
+    height: min(36rem, 85dvh);
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    color: var(--fg);
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-edge);
+    border-radius: 22px;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+}
+
+.phone-sheet::backdrop {
+    background-color: rgb(17 17 17 / 0.45);
+}
+
+.phone-sheet,
+.phone-sheet::backdrop {
+    opacity: 0;
+    transition:
+        opacity 150ms ease-out,
+        transform 200ms ease-out,
+        overlay 200ms ease-out allow-discrete,
+        display 200ms ease-out allow-discrete;
+}
+
+.phone-sheet {
+    transform: translateY(8px);
+}
+
+.phone-sheet[open],
+.phone-sheet[open]::backdrop {
+    opacity: 1;
+    transform: none;
+}
+
+@starting-style {
+    .phone-sheet[open],
+    .phone-sheet[open]::backdrop {
+        opacity: 0;
+    }
+
+    .phone-sheet[open] {
+        transform: translateY(8px);
+    }
+}
+
+@media (width < 40rem) {
+    .phone-sheet {
+        width: 100%;
+        margin: auto 0 0;
+        border-width: 1px 0 0;
+        border-radius: 22px 22px 0 0;
+        transform: translateY(100%);
+    }
+
+    @starting-style {
+        .phone-sheet[open] {
+            transform: translateY(100%);
+        }
+    }
+}
+
+@media (width < 64rem) {
+    .phone-country {
+        min-height: 3rem;
+        font-size: 1rem;
+    }
+}
+
+/*
  * ---------- Motion ----------
  * Subtle and fast: 150-250ms, ease-out, closing a little quicker than opening. All of it is off with
  * prefers-reduced-motion (the last rule in this file, and the same check in resources/js/motion.js).

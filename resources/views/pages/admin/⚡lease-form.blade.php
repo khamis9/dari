@@ -440,7 +440,7 @@ new #[Title('Lease')] class extends Component {
                         </flux:select>
                     @else
                         <flux:input wire:model="tenant_name" :label="__('Name')" required autocomplete="off" />
-                        <flux:input wire:model="tenant_phone" :label="__('Phone')" type="tel" inputmode="tel" required dir="ltr" autocomplete="off"
+                        <x-phone-input wire:model="tenant_phone" :label="__('Phone')"
                                     :description="__('Lebanese number, or international with + and country code')" />
                         <p class="text-[13.5px] leading-relaxed text-muted">{{ __('After saving, send the tenant an invite on WhatsApp to create their own password.') }}</p>
                     @endif
