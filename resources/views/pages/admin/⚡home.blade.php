@@ -115,8 +115,13 @@ new #[Title('Properties')] class extends Component {
     <div class="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-5">
         <x-greeting class="lg:hidden" />
         <x-greeting desktop class="max-lg:hidden" />
-        <div class="lg:w-[360px]"><livewire:global-search /></div>
+        <div class="flex gap-3">
+            <div class="min-w-0 flex-1 lg:w-[360px] lg:flex-none"><livewire:global-search /></div>
+            <x-notification-bell class="size-12 rounded-[14px] border border-border bg-surface max-lg:hidden" />
+        </div>
     </div>
+
+    <x-push-prompt />
 
     {{-- Desktop: the summary figures in a row of cards, the first one black with the logo watermark. --}}
     <section class="grid grid-cols-2 gap-4 max-lg:hidden xl:grid-cols-4" aria-label="{{ __('Summary') }}" data-test="summary-desktop">

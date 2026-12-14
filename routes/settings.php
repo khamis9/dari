@@ -17,6 +17,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Admins (Settings > Admins): add other admins with the invite flow, deactivate them.
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    // Which notifications this admin gets.
+    Route::livewire('settings/notifications', 'pages::settings.notifications')->name('admin.notification-settings.edit');
+
     Route::livewire('settings/admins', 'pages::settings.admins')->name('admin.admins.index');
     Route::livewire('settings/admins/create', 'pages::settings.admin-form')->name('admin.admins.create');
     Route::livewire('settings/admins/{admin}', 'pages::settings.admin-form')->name('admin.admins.edit');

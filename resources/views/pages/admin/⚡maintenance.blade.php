@@ -73,7 +73,9 @@ new #[Title('Maintenance')] class extends Component {
 @endphp
 
 <div class="flex flex-col gap-5 leading-[normal]">
-    <x-page-header :title="__('Maintenance')" :description="$this->totals['all'] > 0 ? $totals : null" />
+    <x-page-header :title="__('Maintenance')" :description="$this->totals['all'] > 0 ? $totals : null">
+        <x-notification-bell class="size-11 rounded-xl border border-border bg-surface max-lg:hidden" />
+    </x-page-header>
 
     @if ($this->totals['all'] > 0)
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">

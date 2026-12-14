@@ -14,15 +14,16 @@ use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 
 /**
- * A notification for a client, a tenant or a concierge (the admin never receives any): saved for the bell and
- * the notifications page, and pushed to each device the client turned notifications on for. Queued.
+ * An in-app notification: saved for the bell and the notifications page, and pushed to each device the
+ * receiver turned notifications on for. Queued. Sent to clients, tenants and concierges; the admins' ones
+ * extend Admin\AdminNotification.
  *
  * The saved notification holds a kind and parameters, never finished text: the list renders it
  * when it is shown, in the language the viewer has then (textFor), so switching language translates
  * the whole list. The phone push is rendered when sent, always in the receiver's saved language
  * (User::preferredLocale()), never the sender's or the app's.
  */
-abstract class ClientNotification extends Notification implements ShouldQueue
+abstract class AppNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -52,6 +53,12 @@ abstract class ClientNotification extends Notification implements ShouldQueue
 
     /** Relative URL of the page it opens. */
     abstract public function url(): string;
+
+    /** The route a tap on the phone notification goes through. */
+    protected function openRoute(): string
+    {
+        return 'client.notifications.open';
+    }
 
     /** Building name shown under the text, when it is about one building. */
     protected function building(): ?string
@@ -142,7 +149,7 @@ abstract class ClientNotification extends Notification implements ShouldQueue
 
     public function shouldSend(User $notifiable, string $channel): bool
     {
-        return $notifiable->receivesNotifications();
+        return ! $notifiable->isAdmin();
     }
 
     /**
@@ -198,7 +205,7 @@ abstract class ClientNotification extends Notification implements ShouldQueue
             ->dir(Locales::dir($locale))
             ->tag((string) $this->id)
             // Tapping it marks it read, then opens the related page.
-            ->data(['url' => route('client.notifications.open', (string) $this->id, false)]);
+            ->data(['url' => route($this->openRoute(), (string) $this->id, false)]);
 
         if ($image = $this->image($notifiable)) {
             $message->image($image);

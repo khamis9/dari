@@ -6,8 +6,8 @@ use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\User;
+use App\Notifications\AppNotification;
 use App\Notifications\BalanceReminder;
-use App\Notifications\ClientNotification;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
 use App\Support\Locales;
@@ -55,7 +55,7 @@ beforeEach(function () {
 /** The saved notification's text as the list renders it in the given language. */
 function listText(User $user, string $locale): string
 {
-    return Locales::with($locale, fn () => ClientNotification::textFor($user->notifications()->sole()));
+    return Locales::with($locale, fn () => AppNotification::textFor($user->notifications()->sole()));
 }
 
 function whatsappText(string $url): string
@@ -238,7 +238,7 @@ test('notifications saved before properties still render: an apartment number, a
     $m = $insert(BalanceReminder::class, ['kind' => 'balance', 'params' => ['apartments' => [['id' => null, 'name' => 'B1', 'cents' => 5000], ['id' => null, 'name' => 'B2', 'cents' => 12000]]], 'url' => '/my']);
     $gone = $insert(NewAnnouncement::class, ['kind' => 'announcement', 'text' => 'Deleted one', 'url' => '/x', 'announcement_id' => 999]);
 
-    $render = fn (string $id, string $locale) => Locales::with($locale, fn () => ClientNotification::textFor($this->owner->notifications()->findOrFail($id)));
+    $render = fn (string $id, string $locale) => Locales::with($locale, fn () => AppNotification::textFor($this->owner->notifications()->findOrFail($id)));
 
     expect($render($e, 'ar'))->toBe('مصروف جديد: Diesel، حصتك '.LRM.'$120.00 عن الشقة A1')
         ->and($render($e, 'en'))->toBe('New expense: Diesel, your share $120.00 for apartment A1')

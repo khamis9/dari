@@ -3,14 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\Lease;
-use Illuminate\Support\Carbon;
+use App\Notifications\Admin\LeaseRenewalDue;
+use App\Notifications\Admin\PaymentRecorded;
+use App\Notifications\Admin\RentWentOverdue;
 use App\Support\Locales;
+use Illuminate\Support\Carbon;
 
 /**
  * A notification to a tenant about one of their leases: it opens the lease, names the property and shows
  * its building under the text. Deleting the lease deletes these notifications (forgetFor).
  */
-abstract class LeaseNotification extends ClientNotification
+abstract class LeaseNotification extends AppNotification
 {
     /**
      * @param  array{name: string, kind: string}  $property  what propertyLabel() needs
@@ -32,7 +35,8 @@ abstract class LeaseNotification extends ClientNotification
     /** The saved notifications about a lease that is deleted: they would open a page that no longer exists. */
     public static function forgetFor(Lease $lease): void
     {
-        foreach ([RentDueSoon::class, RentOverdue::class, LeaseRenewal::class] as $class) {
+        // The admins' ones about it too.
+        foreach ([RentDueSoon::class, RentOverdue::class, LeaseRenewal::class, RentWentOverdue::class, LeaseRenewalDue::class, PaymentRecorded::class] as $class) {
             $class::forgetAbout('lease_id', $lease->id);
         }
     }

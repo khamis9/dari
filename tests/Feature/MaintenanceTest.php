@@ -5,7 +5,7 @@ use App\Models\Expense;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\User;
-use App\Notifications\ClientNotification;
+use App\Notifications\AppNotification;
 use App\Notifications\MaintenanceStatusChanged;
 use App\Notifications\NewExpense;
 use App\Support\MainNav;
@@ -271,9 +271,9 @@ describe('notifications', function () {
         MaintenanceStatusChanged::sendFor($request);
 
         $notification = $this->concierge->notifications()->sole();
-        expect(ClientNotification::textFor($notification))->toBe('Your maintenance request for Sahat Residence: Completed');
+        expect(AppNotification::textFor($notification))->toBe('Your maintenance request for Sahat Residence: Completed');
         app()->setLocale('ar');
-        expect(ClientNotification::textFor($notification))->toBe('طلب الصيانة عن Sahat Residence: مكتمل');
+        expect(AppNotification::textFor($notification))->toBe('طلب الصيانة عن Sahat Residence: مكتمل');
         app()->setLocale('en');
 
         $this->actingAs($this->concierge)->get(route('client.notifications.index'))->assertOk()->assertSee('Completed');

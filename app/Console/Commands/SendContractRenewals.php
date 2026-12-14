@@ -3,12 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Models\Contract;
+use App\Notifications\Admin\ContractRenewalDue;
 use App\Notifications\ContractRenewal;
 use Illuminate\Console\Command;
 
 /**
  * Scheduled daily in routes/console.php (Beirut time): every client whose yearly contract renews within
- * Contract::DUE_WITHIN_DAYS days (or is overdue) is reminded, once per renewal date.
+ * Contract::DUE_WITHIN_DAYS days (or is overdue) is reminded, once per renewal date,
+ * and the admins are told.
  */
 class SendContractRenewals extends Command
 {
@@ -34,6 +36,8 @@ class SendContractRenewals extends Command
                         $contract->client->notify(ContractRenewal::for($contract));
                         $sent++;
                     }
+
+                    ContractRenewalDue::sendFor($contract);
 
                     $contract->forceFill(['renewal_notified_for' => $contract->renews_on])->save();
                 }

@@ -1,7 +1,7 @@
 /*
  * Service worker for phone notifications only: it shows pushes and opens their page when tapped.
  * No fetch handler and no caching: the app never works offline.
- * Payload (App\Notifications\OwnerNotification::toWebPush): { title, body, icon, badge, lang, dir, tag, data: { url } }.
+ * Payload (App\Notifications\AppNotification::toWebPush): { title, body, icon, badge, lang, dir, tag, data: { url } }.
  */
 
 self.addEventListener('install', () => self.skipWaiting());

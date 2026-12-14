@@ -2,6 +2,7 @@
 
 use App\Models\RentInstallment;
 use App\Models\RentPayment;
+use App\Notifications\Admin\PaymentRecorded;
 use App\Pdf\Documents;
 use App\Support\Money;
 use App\Support\WhatsApp;
@@ -117,6 +118,10 @@ new #[Title('Rent payment')] class extends Component {
 
         if ($payment === null) {
             return;
+        }
+
+        if ($this->rentPayment === null) {
+            PaymentRecorded::sendFor($payment);
         }
 
         // The lease page shows the receipt buttons for this payment.

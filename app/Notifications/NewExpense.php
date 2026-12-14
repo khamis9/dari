@@ -10,7 +10,7 @@ use App\Support\Money;
  * A new expense, for each client it was charged to: one per charged property, with that property's share.
  * Sent when an expense is created only; editing or deleting one sends nothing.
  */
-class NewExpense extends ClientNotification
+class NewExpense extends AppNotification
 {
     public function __construct(public Expense $expense, public Property $property, public int $shareCents) {}
 

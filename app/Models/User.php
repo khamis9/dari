@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AdminAlert;
 use App\Enums\Role;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
@@ -33,6 +34,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property bool $must_change_password
  * @property CarbonImmutable|null $password_set_at
  * @property CarbonImmutable|null $deactivated_at
+ * @property list<string>|null $muted_alerts Admin notification types turned off.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -76,6 +78,7 @@ class User extends Authenticatable implements HasLocalePreference
             'must_change_password' => 'boolean',
             'password_set_at' => 'datetime',
             'deactivated_at' => 'datetime',
+            'muted_alerts' => 'array',
         ];
     }
 
@@ -326,10 +329,22 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->role === Role::Tenant;
     }
 
-    /** Clients, tenants and concierges: the users who receive notifications (in-app and push). */
-    public function receivesNotifications(): bool
+    /** Admins: whether this type of notification is on (all are, until turned off in Settings). */
+    public function wantsAlert(AdminAlert $alert): bool
     {
-        return $this->isClient() || $this->isTenant() || $this->isConcierge();
+        return ! in_array($alert->value, $this->muted_alerts ?? [], true);
+    }
+
+    /** The name of the notification routes of this user's side of the app: "index", "open"... */
+    public function notificationRoute(string $name): string
+    {
+        return ($this->isAdmin() ? 'admin' : 'client').'.notifications.'.$name;
+    }
+
+    /** Unread notifications, counted once per request (the bell shows in two places). */
+    public function unreadCount(): int
+    {
+        return once(fn (): int => $this->unreadNotifications()->count());
     }
 
     /**

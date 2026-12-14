@@ -1,7 +1,7 @@
 # Notifications
 
-Owners, tenants and concierges get notifications; the admin never does. Each one is saved in the app (bell + notifications page)
-and, when the owner turned them on for a device, also sent to that phone or computer (Web Push).
+Admins, owners, tenants and concierges get notifications. Each one is saved in the app (bell or Notifications tab, and a
+notifications page) and, when turned on for a device, also sent to that phone or computer (Web Push).
 
 ## Events
 
@@ -12,6 +12,26 @@ and, when the owner turned them on for a device, also sent to that phone or comp
 | Expense created (not edited or deleted) | Each owner charged, once per charged apartment | `New expense: <title>, your share $x for apartment <label>` | The owner's share of the expense |
 | Last day of every month, 10:00 Beirut | Owners whose apartments owe (balance > 0); settled and credit apartments are skipped | `Your balance is $x`, listing the apartments when several owe | The apartment, or the owner home when several owe |
 | Maintenance request moved to another status | Whoever sent it (client, tenant or concierge) | `Your maintenance request for <property>: <status>` | The request |
+
+## Admin notifications
+
+Sent to every active admin except the one who did the action, in each admin's own language. Each admin can turn
+each type off in Settings > Notifications (`users.muted_alerts` keeps what is off, so all, new types too, start on).
+
+| Type (switch) | When | Opens |
+|---|---|---|
+| New maintenance requests | A client, tenant or concierge sends one | The request |
+| Payments recorded | A payment or rent payment is recorded (not edited): amount, property, who collected it | The property or lease |
+| Overdue rent | Daily rent command, once per installment | The lease |
+| Renewals in 30 days | Daily rent and contract commands, once per renewal date | The lease or client |
+| New accounts set up | A client, tenant or concierge creates their password | Their page (a concierge: their building) |
+
+Admins open them at `/admin/notifications` (bell in the phone header and at the top of desktop pages); the
+"Turn on notifications" card is on the admin home. Deleting a payment, lease or request deletes its notifications.
+
+**Adding a type:** a case in `app/Enums/AdminAlert.php` (label, description, tag, icon), a class in
+`app/Notifications/Admin/` extending `AdminNotification` (params, render, url), its text in both
+`notification-texts.php`, and one `::sendFor()` call where the thing happens.
 
 Texts are in `lang/{en,ar}/notification-texts.php`, rendered in the owner's saved language (Arabic when none
 is saved yet, `User::preferredLocale()`). Code: `app/Notifications/`, `app/Console/Commands/SendMonthlyReminders.php`.

@@ -129,6 +129,7 @@ new #[Title('Clients')] class extends Component {
     <x-page-header :title="__('Clients')" class="max-lg:hidden"
                    :description="trans_choice(':count client|:count clients', $this->totals['owners']).' · '.__(':count owing', ['count' => $this->totals['owing']])">
         <x-button size="sm" icon="plus" :icon-stroke="2.2" :href="route('admin.clients.create')">{{ __('Add client') }}</x-button>
+        <x-notification-bell class="size-11 rounded-xl border border-border bg-surface" />
     </x-page-header>
 
     {{-- Search as you type and the filters, on phones and desktop; both apply together. --}}

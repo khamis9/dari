@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Models\Lease;
 use App\Models\RentInstallment;
+use App\Notifications\Admin\LeaseRenewalDue;
+use App\Notifications\Admin\RentWentOverdue;
 use App\Notifications\LeaseRenewal;
 use App\Notifications\RentDueSoon;
 use App\Notifications\RentOverdue;
@@ -15,7 +17,7 @@ use Illuminate\Console\Command;
  * - rent past due and not paid in full, once per installment;
  * - the renewal, 60 and 30 days before it, once each per renewal date (a lease first seen inside 30 days
  *   gets only the 30-day one). Leases already renewed are skipped.
- * The admin gets no notification: the home panels and the rentals list show the same, with WhatsApp buttons.
+ * The admins are told of overdue rent (once per installment) and of a renewal 30 days before it.
  */
 class SendRentReminders extends Command
 {
@@ -57,6 +59,8 @@ class SendRentReminders extends Command
                         $sent['overdue']++;
                     }
 
+                    RentWentOverdue::sendFor($installment);
+
                     // Overdue now: the "due soon" reminder would be late.
                     $installment->forceFill(['overdue_notified_at' => now(), 'due_soon_notified_at' => $installment->due_soon_notified_at ?? now()])->save();
                 }
@@ -80,6 +84,10 @@ class SendRentReminders extends Command
                     if ($this->canNotify($lease)) {
                         $lease->tenant->notify(LeaseRenewal::for($lease));
                         $sent['renewal']++;
+                    }
+
+                    if ($days <= 30) {
+                        LeaseRenewalDue::sendFor($lease);
                     }
 
                     // Inside 30 days both reminders count as sent: the 60-day one would only repeat it.

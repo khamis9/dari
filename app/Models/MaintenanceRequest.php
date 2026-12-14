@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\MaintenanceCategory;
 use App\Enums\MaintenancePriority;
 use App\Enums\MaintenanceStatus;
+use App\Notifications\Admin\NewMaintenanceRequest;
 use App\Notifications\MaintenanceStatusChanged;
 use App\Support\Locales;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -54,6 +55,7 @@ class MaintenanceRequest extends Model
     {
         static::deleting(function (MaintenanceRequest $request): void {
             MaintenanceStatusChanged::forgetFor($request);
+            NewMaintenanceRequest::forgetFor($request);
 
             $paths = $request->photos()->pluck('path')->all();
             $request->photos()->delete();

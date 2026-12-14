@@ -2,6 +2,7 @@
 
 use App\Models\Property;
 use App\Models\Payment;
+use App\Notifications\Admin\PaymentRecorded;
 use App\Pdf\Documents;
 use App\Support\Money;
 use App\Support\WhatsApp;
@@ -103,6 +104,10 @@ new #[Title('Payment')] class extends Component {
 
             return $payment;
         });
+
+        if ($this->payment === null) {
+            PaymentRecorded::sendFor($payment);
+        }
 
         // The property page shows the "Send receipt on WhatsApp" button for this payment.
         session()->flash('receipt_payment_id', $payment->id);

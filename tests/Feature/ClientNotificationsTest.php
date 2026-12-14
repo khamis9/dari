@@ -1,12 +1,12 @@
 <?php
 
 use App\Models\Announcement;
-use App\Models\Property;
 use App\Models\Expense;
+use App\Models\Property;
 use App\Models\User;
+use App\Notifications\AppNotification;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
-use App\Notifications\ClientNotification;
 use App\Support\Locales;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -60,7 +60,7 @@ function createExpense(Property $building, string $amount = '500', string $title
 function notificationTexts(User $user): array
 {
     // What the owner's list shows, in their saved language.
-    return Locales::with($user->preferredLocale(), fn () => $user->notifications()->get()->map(fn ($n) => ClientNotification::textFor($n))->all());
+    return Locales::with($user->preferredLocale(), fn () => $user->notifications()->get()->map(fn ($n) => AppNotification::textFor($n))->all());
 }
 
 test('a new announcement notifies the owners of that building only', function () {

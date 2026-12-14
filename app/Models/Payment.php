@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\Admin\PaymentRecorded;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,6 +40,8 @@ class Payment extends Model
      */
     protected static function booted(): void
     {
+        static::deleted(fn (Payment $payment) => PaymentRecorded::forgetFor($payment));
+
         static::creating(function (Payment $payment): void {
             if ($payment->receipt_number === null) {
                 $payment->receipt_year = (int) now(self::RECEIPT_TIMEZONE)->year;

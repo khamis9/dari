@@ -4,6 +4,7 @@ use App\Enums\MaintenanceCategory;
 use App\Enums\MaintenancePriority;
 use App\Livewire\Concerns\PicksPhotos;
 use App\Models\MaintenanceRequest;
+use App\Notifications\Admin\NewMaintenanceRequest;
 use App\Models\Property;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,8 @@ new #[Title('New request')] class extends Component {
 
             return $request;
         });
+
+        NewMaintenanceRequest::sendFor($request);
 
         $this->redirectRoute('maintenance.show', $request, navigate: true);
     }

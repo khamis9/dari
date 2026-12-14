@@ -60,6 +60,11 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::livewire('/', 'pages::admin.home')->name('admin.home');
+        // The admin's own notifications and phone push (the same list and controllers as clients').
+        Route::livewire('notifications', 'pages::client.notifications')->name('admin.notifications.index');
+        Route::get('notifications/{notification}', OpenNotificationController::class)->name('admin.notifications.open');
+        Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('admin.push-subscriptions.store');
+        Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('admin.push-subscriptions.destroy');
         // A building (with its units) or a standalone property; units are added from their building.
         Route::livewire('properties/create', 'pages::admin.property-form')->name('admin.properties.create');
         Route::livewire('buildings/{building}', 'pages::admin.building')->name('admin.buildings.show');

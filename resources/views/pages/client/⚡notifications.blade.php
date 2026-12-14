@@ -6,7 +6,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Notifications')] class extends Component {
-    /** The client's, tenant's or concierge's own notifications, newest first. */
+    /** The user's own notifications, newest first. */
     #[Computed]
     public function notifications()
     {
@@ -22,6 +22,8 @@ new #[Title('Notifications')] class extends Component {
     public function markAllAsRead(): void
     {
         Auth::user()->unreadNotifications()->update(['read_at' => now()]);
+        // The admin's bell is in the layout, which this component does not redraw.
+        $this->dispatch('notifications-read');
 
         unset($this->notifications, $this->unreadCount);
     }
@@ -29,7 +31,7 @@ new #[Title('Notifications')] class extends Component {
 
 <div class="leading-[normal]">
     {{-- The screen's action sits on the end side of the top bar, like "Edit" on other detail screens. --}}
-    <x-top-bar :back="auth()->user()->homePath()" :back-label="auth()->user()->isClient() ? __('My properties') : __('Home')" class="lg:hidden">
+    <x-top-bar :back="auth()->user()->homePath()" :back-label="match (true) { auth()->user()->isAdmin() => __('Properties'), auth()->user()->isClient() => __('My properties'), default => __('Home') }" class="lg:hidden">
         @if ($this->unreadCount > 0)
             <x-button variant="link" size="sm" icon="check" wire:click="markAllAsRead" class="px-3" data-test="mark-all-read">{{ __('Mark all as read') }}</x-button>
         @endif
@@ -58,7 +60,8 @@ new #[Title('Notifications')] class extends Component {
                 @foreach ($this->notifications as $notification)
                     @php
                         $unread = $notification->read_at === null;
-                        [$icon, $label] = match ($notification->data['kind'] ?? null) {
+                        $alert = auth()->user()->isAdmin() ? \App\Enums\AdminAlert::tryFrom((string) ($notification->data['kind'] ?? '')) : null;
+                        [$icon, $label] = $alert ? [$alert->icon(), $alert->tag()] : match ($notification->data['kind'] ?? null) {
                             'announcement' => ['megaphone', __('Announcement')],
                             'expense' => ['receipt', __('Expense')],
                             'renewal' => ['note', __('Contract')],
@@ -67,11 +70,11 @@ new #[Title('Notifications')] class extends Component {
                             'maintenance' => ['wrench', __('Maintenance')],
                             default => ['clock', __('Balance')],
                         };
-                        $text = \App\Notifications\ClientNotification::textFor($notification);
+                        $text = \App\Notifications\AppNotification::textFor($notification);
                         $building = $notification->data['building'] ?? null;
                         $when = $notification->created_at->timezone('Asia/Beirut');
                     @endphp
-                    <x-tr wire:key="notification-row-{{ $notification->id }}" :href="route('client.notifications.open', $notification->id)" :navigate="false"
+                    <x-tr wire:key="notification-row-{{ $notification->id }}" :href="route(auth()->user()->notificationRoute('open'), $notification->id)" :navigate="false"
                           data-unread="{{ $unread ? 'true' : 'false' }}"
                           :search="implode(' ', [$label, $text, $building, $when->translatedFormat('j F')])"
                           :sort="['type' => $label, 'building' => $building, 'date' => $notification->created_at->getTimestamp()]">
@@ -88,7 +91,7 @@ new #[Title('Notifications')] class extends Component {
                             </span>
                         </td>
                         <td dir="auto" class="max-w-[36rem]">
-                            <a href="{{ route('client.notifications.open', $notification->id) }}" @class(['rounded-md hover:underline', 'font-bold text-fg' => $unread, 'text-fg-2' => ! $unread])>{{ $text }}</a>
+                            <a href="{{ route(auth()->user()->notificationRoute('open'), $notification->id) }}" @class(['rounded-md hover:underline', 'font-bold text-fg' => $unread, 'text-fg-2' => ! $unread])>{{ $text }}</a>
                         </td>
                         <td class="text-fg-2">@if (filled($building))<bdi>{{ $building }}</bdi>@endif</td>
                         <td class="text-end whitespace-nowrap text-muted"><time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $when->translatedFormat('j M · H:i') }}</time></td>
@@ -101,7 +104,8 @@ new #[Title('Notifications')] class extends Component {
                     @php
                         $unread = $notification->read_at === null;
                         $kind = $notification->data['kind'] ?? null;
-                        [$icon, $label] = match ($kind) {
+                        $alert = auth()->user()->isAdmin() ? \App\Enums\AdminAlert::tryFrom((string) $kind) : null;
+                        [$icon, $label] = $alert ? [$alert->icon(), $alert->tag()] : match ($kind) {
                             'announcement' => ['megaphone', __('Announcement')],
                             'expense' => ['receipt', __('Expense')],
                             'renewal' => ['note', __('Contract')],
@@ -113,7 +117,7 @@ new #[Title('Notifications')] class extends Component {
                     @endphp
                     <li wire:key="notification-{{ $notification->id }}">
                         {{-- A plain link: the open route marks it read, then redirects to the page it is about. --}}
-                        <a href="{{ route('client.notifications.open', $notification->id) }}" data-unread="{{ $unread ? 'true' : 'false' }}"
+                        <a href="{{ route(auth()->user()->notificationRoute('open'), $notification->id) }}" data-unread="{{ $unread ? 'true' : 'false' }}"
                            @class([
                                'pressable flex items-start gap-3 rounded-[18px] p-4',
                                'bg-surface shadow-card ring-1 ring-gold' => $unread,
@@ -137,7 +141,7 @@ new #[Title('Notifications')] class extends Component {
                                     'mt-1 text-[15px] leading-[1.5] wrap-anywhere',
                                     'font-bold text-fg' => $unread,
                                     'font-medium text-fg-2' => ! $unread,
-                                ])>{{ \App\Notifications\ClientNotification::textFor($notification) }}</p>
+                                ])>{{ \App\Notifications\AppNotification::textFor($notification) }}</p>
                                 @if (filled($notification->data['building'] ?? null))
                                     <p class="mt-1 truncate text-[12.5px] text-muted"><bdi>{{ $notification->data['building'] }}</bdi></p>
                                 @endif

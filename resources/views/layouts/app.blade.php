@@ -1,17 +1,17 @@
 @php
     // Top-level screens show the app header (and, for the admin, the bottom tab bar). Detail screens
     // open on phones with their own top bar (back, title, action) instead, as in the approved mockups.
-    $isTopLevel = request()->routeIs('admin.home', 'admin.clients.index', 'admin.rentals.index', 'admin.maintenance.index', 'client.home', 'tenant.home', 'contact.home', 'maintenance.index', 'profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.index');
+    $isTopLevel = request()->routeIs('admin.home', 'admin.clients.index', 'admin.rentals.index', 'admin.maintenance.index', 'client.home', 'tenant.home', 'contact.home', 'maintenance.index', 'profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.index', 'admin.notification-settings.edit');
     // Clients' tab bar also shows on the notifications page, which keeps its own top bar.
     $hasTabBar = auth()->user()->isAdmin()
-        ? $isTopLevel
+        ? $isTopLevel || request()->routeIs('admin.notifications.index')
         : request()->routeIs('client.home', 'tenant.home', 'client.notifications.index', 'contact.home', 'maintenance.index', 'profile.edit', 'security.edit', 'appearance.edit');
     // Desktop (lg and up): lists, dashboards and two-column pages use the full content width (1280px);
     // forms, settings and single items to read stay a comfortable centred column.
     $isWide = request()->routeIs(
         'admin.home', 'admin.buildings.show', 'admin.properties.show', 'admin.expenses.show', 'admin.clients.index', 'admin.clients.show',
         'admin.rentals.index', 'admin.leases.show', 'admin.tenants.show', 'admin.maintenance.index', 'admin.maintenance.show',
-        'client.home', 'tenant.home', 'tenant.leases.show', 'client.properties.show', 'client.notifications.index', 'contact.home', 'contact.buildings.show', 'maintenance.index',
+        'client.home', 'tenant.home', 'tenant.leases.show', 'client.properties.show', 'client.notifications.index', 'admin.notifications.index', 'contact.home', 'contact.buildings.show', 'maintenance.index',
     );
 @endphp
 <!DOCTYPE html>
@@ -35,11 +35,13 @@
                 'max-lg:pb-[max(32px,env(safe-area-inset-bottom))]' => ! $hasTabBar,
                 'max-lg:pt-2' => $isTopLevel,
             ])>
-                {{-- Desktop admin: global search at the top end of every page. The home has it in its own header,
-                     and the clients, rentals and maintenance lists have their own search. --}}
+                {{-- Desktop admin: global search and the notification bell at the top end of every page. The home has
+                     them in its own header; the clients, rentals and maintenance lists have their own search, and
+                     their bell sits in the page header. --}}
                 @if (auth()->user()->isAdmin() && ! request()->routeIs('admin.home', 'admin.clients.index', 'admin.rentals.index', 'admin.maintenance.index'))
-                    <div class="mb-4 flex justify-end max-lg:hidden">
+                    <div class="mb-4 flex justify-end gap-3 max-lg:hidden">
                         <div class="w-[360px]"><livewire:global-search /></div>
+                        <x-notification-bell class="size-12 rounded-[14px] border border-border bg-surface max-lg:hidden" />
                     </div>
                 @endif
 

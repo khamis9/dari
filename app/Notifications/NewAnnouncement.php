@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\URL;
  * A new announcement, for every client with a unit in its building, or for the one client of a
  * personal announcement. The text is its title; the phone notification shows its first photo.
  */
-class NewAnnouncement extends ClientNotification
+class NewAnnouncement extends AppNotification
 {
     public function __construct(public Announcement $announcement) {}
 

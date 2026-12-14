@@ -8,7 +8,7 @@ use App\Support\Money;
 /**
  * The monthly reminder: one per client who owes, with the total and, if several properties owe, each of them.
  */
-class BalanceReminder extends ClientNotification
+class BalanceReminder extends AppNotification
 {
     /**
      * @param  list<array{id: int, name: string, kind: string, cents: int}>  $properties  the client's properties that owe

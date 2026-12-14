@@ -1,13 +1,13 @@
 {{--
-    Client, tenant and concierge homes: offer phone notifications (resources/js/push.js decides what shows).
+    Admin, client, tenant and concierge homes: offer phone notifications (resources/js/push.js decides what shows).
     - "Turn on notifications": permission is asked only on tap; hidden once subscribed, or if notifications were blocked.
     - iPhone/iPad Safari, not installed: push only works from the Home Screen, so it explains how to add it first.
     Nothing shows without VAPID keys or on browsers without push.
 --}}
-@if (\App\Notifications\ClientNotification::pushIsConfigured())
+@if (\App\Notifications\AppNotification::pushIsConfigured())
     <div x-data="pushPrompt(@js([
             'key' => config('webpush.vapid.public_key'),
-            'url' => route('client.push-subscriptions.store'),
+            'url' => route(auth()->user()->isAdmin() ? 'admin.push-subscriptions.store' : 'client.push-subscriptions.store'),
             'csrf' => csrf_token(),
          ]))"
          x-show="state !== 'hidden'" x-cloak data-test="push-prompt"
@@ -18,6 +18,7 @@
             </span>
             <div class="min-w-0">
                 <p class="text-[15px] font-bold">{{ match (true) {
+                    auth()->user()?->isAdmin() => __('Get notified about new requests, payments, overdue rent and renewals'),
                     auth()->user()?->isTenant() => __('Get notified when rent is due and when your lease renews'),
                     auth()->user()?->isConcierge() => __('Get notified when your maintenance requests move forward'),
                     default => __('Get notified about new expenses, announcements and your monthly balance'),

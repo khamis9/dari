@@ -39,7 +39,7 @@ final class MainNav
                 ['Clients', 'users', 'admin.clients.index', ['admin.clients.*']],
                 ['Rentals', 'key', 'admin.rentals.index', ['admin.rentals.*', 'admin.leases.*', 'admin.tenants.*', 'admin.rent-payments.*']],
                 ['Maintenance', 'wrench', 'admin.maintenance.index', ['admin.maintenance.*']],
-                ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*']],
+                ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*', 'admin.notification-settings.*']],
             ],
         };
 
@@ -53,7 +53,7 @@ final class MainNav
                 'active' => request()->routeIs(...$patterns),
             ];
 
-            // Notifications (everyone but the admin) carry the unread count (gold badge).
+            // Notifications (everyone but the admin, who has the bell) carry the unread count (gold badge).
             if (($section[4] ?? null) === 'unread') {
                 $unread = $user->unreadNotifications()->count();
                 $item['badge'] = $unread;

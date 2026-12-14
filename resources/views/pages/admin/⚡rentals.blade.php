@@ -97,6 +97,7 @@ new #[Title('Rentals')] class extends Component {
     <x-page-header :title="__('Rentals')" class="max-lg:hidden"
                    :description="trans_choice(':count current lease|:count current leases', $this->totals['current']).' · '.__(':count with rent overdue', ['count' => $this->totals['overdue']])">
         <x-button size="sm" icon="plus" :icon-stroke="2.2" :href="route('admin.leases.create')" data-test="new-lease">{{ __('New lease') }}</x-button>
+        <x-notification-bell class="size-11 rounded-xl border border-border bg-surface" />
     </x-page-header>
 
     @if ($this->totals['all'] > 0)

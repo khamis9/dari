@@ -3,7 +3,7 @@
 use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
-use App\Notifications\ClientNotification;
+use App\Notifications\AppNotification;
 use App\Notifications\LeaseRenewal;
 use App\Notifications\RentDueSoon;
 use App\Notifications\RentOverdue;
@@ -132,14 +132,14 @@ test('the reminders are saved for the bell and the notifications page, in the te
     expect($notification)->not->toBeNull()
         ->and($notification->data['url'])->toBe('/rent/leases/'.$this->lease->id)
         ->and($notification->data['building'])->toBe('Sahat Residence')
-        ->and(ClientNotification::textFor($notification))->toContain('Rent of $200.00 for apartment 3B was due on 1 January 2026');
+        ->and(AppNotification::textFor($notification))->toContain('Rent of $200.00 for apartment 3B was due on 1 January 2026');
 
     $this->actingAs($this->tenant)
         ->get(route('client.notifications.index'))->assertOk()->assertSee('Rent');
     $this->get(route('client.notifications.open', $notification->id))->assertRedirect('/rent/leases/'.$this->lease->id);
 
     app()->setLocale('ar');
-    expect(ClientNotification::textFor($notification))->toContain('الشقة 3B');
+    expect(AppNotification::textFor($notification))->toContain('الشقة 3B');
 });
 
 test('tenants get the reminders as a phone push when they turned it on', function () {

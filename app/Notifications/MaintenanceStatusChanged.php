@@ -9,7 +9,7 @@ use App\Support\Locales;
 /**
  * A maintenance request moved to another status: for the person who sent it (client, tenant or concierge).
  */
-class MaintenanceStatusChanged extends ClientNotification
+class MaintenanceStatusChanged extends AppNotification
 {
     /** The status when it was sent: the request may have moved on before the queue runs. */
     public string $status;

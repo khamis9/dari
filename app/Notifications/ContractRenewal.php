@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * A yearly contract renews soon: sent once per renewal date, Contract::DUE_WITHIN_DAYS days before
  * (notifications:contract-renewals), with the date and the yearly fee if there is one.
  */
-class ContractRenewal extends ClientNotification
+class ContractRenewal extends AppNotification
 {
     public function __construct(public string $renewsOn, public ?int $feeCents) {}
 
