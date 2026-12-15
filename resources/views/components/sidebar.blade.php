@@ -10,9 +10,9 @@
 
 <aside x-data="sidebar" data-test="sidebar"
     {{ $attributes->class('fixed inset-y-0 start-0 z-30 flex w-(--sidebar-w) flex-col border-e border-line bg-surface px-3.5 pt-5 pb-4 leading-[normal]') }}>
-    <a href="{{ $user->homePath() }}" wire:navigate class="flex h-11 min-w-0 items-center gap-2.5 rounded-xl px-2.5 collapsed:justify-center collapsed:px-0">
-        <x-app-logo class="h-7 w-10" />
-        <span class="truncate text-[20px] font-extrabold ltr:tracking-[-0.3px] collapsed:hidden">{{ __(config('app.name')) }}</span>
+    <a href="{{ $user->homePath() }}" wire:navigate class="flex min-w-0 items-center rounded-xl px-2.5 collapsed:h-11 collapsed:justify-center collapsed:px-0">
+        <x-app-lockup class="size-[72px] collapsed:hidden" />
+        <span class="hidden collapsed:block" aria-hidden="true"><x-app-logo class="h-7 w-10" /></span>
     </a>
 
     <nav aria-label="{{ __('Main') }}" class="mt-[18px] flex flex-col gap-1">
