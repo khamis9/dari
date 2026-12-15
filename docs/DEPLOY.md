@@ -363,3 +363,10 @@ themselves; nothing to restart.
 - `.env` is never in git or in `public/`; the web root is `public/` only.
 - Login is limited to 5 tries a minute per account and 20 per IP. A new password (set by the owner or by the admin)
   logs that user out everywhere else.
+
+## Demo data: local only
+
+`php artisan demo:showcase` fills a database with a year of fictional data (buildings, clients, tenants, payments,
+maintenance, photos...) so every screen looks used, for screenshots in the user guides. **Never run it on the
+server.** It wipes the whole database first (after a confirmation; `--force` skips it) and refuses to run when
+`APP_ENV=production`. Do not set `DEMO_PASSWORD` in the production `.env`.
