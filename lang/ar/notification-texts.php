@@ -30,7 +30,7 @@ return [
     'admin_follow_up_soon' => ':title عن :place يستحق بتاريخ :date:amount',
     'admin_follow_up_now' => 'للدفع الآن: :title عن :place، يستحق بتاريخ :date:amount',
     'admin_follow_up_amount' => " (\u{200E}:amount)",
-    'admin_petty_cash' => "صرف :name مبلغ \u{200E}:amount من النثريات: :description. بانتظار الموافقة",
+    'admin_petty_cash' => "صرف :name مبلغ \u{200E}:amount من العهدة: :description. بانتظار الموافقة",
     'apartment' => 'الشقة :name',
     'commercial_unit' => 'المحل :name',
     'list_separator' => '، ',
