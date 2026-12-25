@@ -370,3 +370,5 @@ themselves; nothing to restart.
 maintenance, photos...) so every screen looks used, for screenshots in the user guides. **Never run it on the
 server.** It wipes the whole database first (after a confirmation; `--force` skips it) and refuses to run when
 `APP_ENV=production`. Do not set `DEMO_PASSWORD` in the production `.env`.
+The main admin comes from `ADMIN_*` in `.env`, and one client who owes money gets `DEMO_OWNER_PHONE`; both are in the
+table of logins it prints at the end.

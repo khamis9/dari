@@ -171,9 +171,9 @@ new #[Title('Dashboard')] class extends Component {
                 <x-figure :label="__('Owed now')" :cents="$accounts['outstanding']" owes :note="__(':owing of :total properties', ['owing' => $accounts['owing'], 'total' => $accounts['total']])" />
                 <x-figure :label="__('Held as credit')" :cents="$accounts['credit']" />
                 <x-figure :label="__('Charged in :month', ['month' => $month])" :cents="$accounts['charged_month']" />
-                <x-figure :label="__('Collected in :month', ['month' => $month])" :cents="$accounts['collected_month']" />
+                <x-figure :label="__('Collected from clients in :month', ['month' => $month])" :cents="$accounts['collected_month']" />
                 <x-figure :label="__('Charged in :year', ['year' => $year])" :cents="$accounts['charged_year']" />
-                <x-figure :label="__('Collected in :year', ['year' => $year])" :cents="$accounts['collected_year']" />
+                <x-figure :label="__('Collected from clients in :year', ['year' => $year])" :cents="$accounts['collected_year']" />
             </dl>
             <dl class="grid grid-cols-2 gap-x-3 gap-y-3.5 border-t border-line pt-3.5">
                 <x-figure :label="__('Clients')" :value="$accounts['clients']" />

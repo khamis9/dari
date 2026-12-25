@@ -18,10 +18,9 @@ new #[Title('My properties')] class extends Component {
             ->withSum('payments', 'amount_cents')
             // Rent collected for it this year, when the company rents it out (separate from the balance).
             ->withCount('leases')
-            ->withSum(['rentPayments as rent_this_year' => fn ($q) => $q->whereBetween('rent_payments.payment_date', [
-                \App\Models\Lease::today()->startOfYear()->toDateString(),
-                \App\Models\Lease::today()->endOfYear()->toDateString(),
-            ])], 'rent_payments.amount_cents')
+            ->withSum(['rentPayments as rent_this_year' => fn ($q) => $q
+                ->where('rent_payments.payment_date', '>=', \App\Models\Lease::today()->startOfYear()->toDateString())
+                ->where('rent_payments.payment_date', '<', \App\Models\Lease::today()->startOfYear()->addYear()->toDateString())], 'rent_payments.amount_cents')
             ->orderBy('building_id')->orderBy('name')
             ->get();
     }

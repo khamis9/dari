@@ -89,14 +89,16 @@ new #[Title('Tenant')] class extends Component {
                 <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                     @foreach ($this->leases as $lease)
                         @php($next = $lease->nextDueInstallment())
+                        @php($overdue = $lease->overdueCents())
                         <li wire:key="tenant-lease-{{ $lease->id }}">
                             <a href="{{ route('admin.leases.show', $lease) }}" wire:navigate class="pressable flex items-center gap-3 py-3.5" data-test="tenant-lease">
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-[15px] font-bold"><bdi>{{ $lease->property->fullLabel() }}</bdi></p>
                                     <p class="mt-0.5 text-[12.5px] text-muted">{{ $lease->starts_on->translatedFormat('j M Y') }} – {{ $lease->ends_on->translatedFormat('j M Y') }}</p>
                                     @if ($next)
-                                        <p @class(['mt-0.5 text-[12.5px]', 'font-semibold text-owes' => $next->isOverdue(), 'text-muted' => ! $next->isOverdue()])>
-                                            {{ __('Next due') }}: {{ $next->due_on->translatedFormat('j M Y') }} · <bdi dir="ltr">{{ Money::format($next->remainingCents()) }}</bdi>
+                                        <p @class(['mt-0.5 text-[12.5px]', 'font-semibold text-owes' => $overdue > 0, 'text-muted' => $overdue === 0])>
+                                            {{-- As on Rentals: everything late, or else the next installment. --}}
+                                            {{ $overdue > 0 ? __('Overdue') : __('Next due') }}: {{ $next->due_on->translatedFormat('j M Y') }} · <bdi dir="ltr">{{ Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>
                                         </p>
                                     @endif
                                 </div>

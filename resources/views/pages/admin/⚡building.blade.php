@@ -51,7 +51,6 @@ new #[Title('Building')] class extends Component {
             ->whereIn('property_id', $this->building->units()->select('id'))
             ->with('property:id,name,type,building_id,owner_id', 'property.owner:id,name')
             ->orderByDesc('payment_date')->orderByDesc('id')
-            ->limit(20)
             ->get();
     }
 

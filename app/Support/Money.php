@@ -11,13 +11,20 @@ class Money
 {
     /**
      * Parse what the manager typed into cents. Accepts Arabic/Persian digits,
-     * a decimal comma or the Arabic decimal separator, and an optional "$".
-     * Returns null when it is not a valid amount with at most 2 decimals.
+     * a decimal comma or the Arabic decimal separator, thousands separators ("1,500", "1,500.50") and an
+     * optional "$". Amounts have at most 2 decimals, so a comma before exactly 3 digits is never a decimal one.
+     * Returns null when it is not a valid amount.
      */
     public static function parse(string $input): ?int
     {
-        $value = str_replace(['٫', ','], '.', User::toLatinDigits($input));
-        $value = preg_replace('/[\s$]+/u', '', $value) ?? '';
+        $value = preg_replace('/[\s$]+/u', '', User::toLatinDigits($input)) ?? '';
+
+        // Whole groups of 3 digits only: "1,50" is 1.50, and "1,5000" or "1,500,00" is not an amount.
+        if (preg_match('/^[1-9]\d{0,2}(?:[,٬]\d{3})+(?:[.٫]\d{1,2})?$/u', $value) === 1) {
+            $value = str_replace([',', '٬'], '', $value);
+        }
+
+        $value = str_replace(['٫', ','], '.', $value);
 
         if (preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $value, $m) !== 1 || strlen(ltrim($m[1], '0')) > 12) {
             return null;

@@ -4,13 +4,17 @@ namespace App\Support;
 
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\RentInstallment;
+use App\Models\RentPayment;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
 /**
  * The admin home's summary figures:
- * - outstanding: what properties owe, all of them. A credit does not reduce what others owe.
- * - collected this month: payments dated in the current month, the month as it is in Beirut.
+ * - outstanding: what properties owe, all of them. A credit does not reduce what others owe. Rent is not part
+ *   of it: what tenants are late with is overdueRent.
+ * - collected this month: client payments and rent dated in the current month, the month as it is in Beirut
+ *   (the same figure as on the Dashboard).
  * - properties owing: how many units and standalone properties have a balance above zero.
  * Also what each card of the property grid is owed (a building: its units together), for its chip.
  */
@@ -23,6 +27,7 @@ final class AdminSummary
      */
     private function __construct(
         public readonly int $outstandingCents,
+        public readonly int $overdueRentCents,
         public readonly int $collectedThisMonthCents,
         public readonly int $propertiesOwing,
         public readonly int $propertiesTotal,
@@ -50,13 +55,14 @@ final class AdminSummary
         }
 
         // Payment dates have no time: compare whole dates, half-open, so it works the same on SQLite and MySQL.
-        $collected = (int) Payment::query()
-            ->where('payment_date', '>=', $month->toDateString())
-            ->where('payment_date', '<', $month->addMonth()->toDateString())
-            ->sum('amount_cents');
+        [$from, $before] = [$month->toDateString(), $month->addMonth()->toDateString()];
+        $collected = (int) Payment::query()->where('payment_date', '>=', $from)->where('payment_date', '<', $before)->sum('amount_cents')
+            + (int) RentPayment::query()->where('payment_date', '>=', $from)->where('payment_date', '<', $before)->sum('amount_cents');
 
         return new self(
             outstandingCents: array_sum($dueByProperty),
+            overdueRentCents: (int) RentInstallment::query()->overdue()->withSum('payments', 'amount_cents')->get()
+                ->sum(fn (RentInstallment $installment): int => $installment->remainingCents()),
             collectedThisMonthCents: $collected,
             propertiesOwing: $owing->count(),
             propertiesTotal: $owed->count(),

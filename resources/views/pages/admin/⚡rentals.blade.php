@@ -183,7 +183,8 @@ new #[Title('Rentals')] class extends Component {
                         @if ($next)
                             <span @class(['block font-semibold', 'text-owes' => $next->isOverdue()])>{{ $date($next->due_on) }}</span>
                             <bdi dir="ltr" @class(['mt-0.5 block w-fit font-latin text-[12.5px]', 'font-bold text-owes' => $overdue > 0, 'text-muted' => $overdue === 0])>{{ Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>
-                            @if ($overdue > 0)<span class="sr-only">{{ __('Overdue') }}</span>@endif
+                            {{-- Everything late, not only the installment of that date. --}}
+                            @if ($overdue > 0)<span class="block text-[12.5px] font-semibold text-owes">{{ __('Overdue') }}</span>@endif
                         @else
                             <x-rent-chip status="paid" />
                         @endif
@@ -224,7 +225,7 @@ new #[Title('Rentals')] class extends Component {
 
                         <dl class="grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-line pt-3 text-[13px]">
                             <div class="min-w-0">
-                                <dt class="text-[12px] text-muted">{{ __('Next due') }}</dt>
+                                <dt class="text-[12px] text-muted">{{ $overdue > 0 ? __('Overdue') : __('Next due') }}</dt>
                                 <dd @class(['mt-0.5 font-semibold', 'text-owes' => $overdue > 0])>
                                     @if ($next)
                                         {{ $date($next->due_on) }} · <bdi dir="ltr" class="font-latin">{{ Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>

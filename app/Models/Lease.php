@@ -227,7 +227,8 @@ class Lease extends Model
     /** Days until the renewal date (negative once it has passed). */
     public function daysToRenewal(): int
     {
-        return (int) self::today()->diffInDays($this->renews_on, false);
+        // Dates only: today is midnight in Beirut and the column midnight UTC, a few hours apart.
+        return (int) CarbonImmutable::parse(self::today()->toDateString())->diffInDays($this->renews_on->toDateString(), false);
     }
 
     /** The rent of each lease year, in cents: [1 => 240000, 2 => 300000]. Needs the rents (loaded or not). */

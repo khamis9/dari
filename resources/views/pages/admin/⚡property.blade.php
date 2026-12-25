@@ -106,9 +106,7 @@ new #[Title('Property')] class extends Component {
                 'created' => $p->created_at,
             ]);
 
-        return \App\Support\History::withBalanceAfter($charges->concat($payments)
-            ->sortBy([['date', 'desc'], ['created', 'desc']])
-            ->values());
+        return \App\Support\History::withBalanceAfter(\App\Support\History::newestFirst($charges, $payments));
     }
 
 }; ?>

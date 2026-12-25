@@ -79,7 +79,7 @@ class DocumentController extends Controller
 
     private function propertyStatementPdf(Request $request, Property $property, bool $download): Response
     {
-        [$from, $to] = $this->period($request);
+        [$from, $to] = $this->period($request, $property);
         $statement = Statement::forProperty($property, $from, $to);
 
         return $this->pdf($this->documents->statement($statement), $statement->fileName(), $download);
@@ -87,25 +87,25 @@ class DocumentController extends Controller
 
     private function clientStatementPdf(Request $request, User $client, bool $download): Response
     {
-        [$from, $to] = $this->period($request);
+        [$from, $to] = $this->period($request, $client);
         $statement = Statement::forClient($client, $from, $to);
 
         return $this->pdf($this->documents->statement($statement), $statement->fileName(), $download);
     }
 
     /**
-     * The statement's period from ?from=&to= (Y-m-d), by default this year up to today.
+     * The statement's period from ?from=&to= (Y-m-d), by default Statement::defaultPeriod().
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    private function period(Request $request): array
+    private function period(Request $request, Property|User $subject): array
     {
         $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
             'to' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:2100-12-31', 'after_or_equal:from'],
         ]);
 
-        [$defaultFrom, $defaultTo] = Statement::defaultPeriod();
+        [$defaultFrom, $defaultTo] = Statement::defaultPeriod($subject);
 
         return [
             $request->filled('from') ? CarbonImmutable::createFromFormat('!Y-m-d', $request->string('from')->value()) : $defaultFrom,

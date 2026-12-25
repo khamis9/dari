@@ -31,6 +31,7 @@ use App\Notifications\Admin\PettyCashAwaitingApproval;
 use App\Notifications\MaintenanceStatusChanged;
 use App\Notifications\NewAnnouncement;
 use App\Notifications\NewExpense;
+use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Http\File;
@@ -44,7 +45,8 @@ use Illuminate\Support\Str;
 /**
  * LOCAL ONLY: wipes the database and fills it with a year of rich, realistic, fictional data so that every
  * screen looks used, for screenshots in the user guides. Money goes through the real code (Expense splitting,
- * Payment receipts, the notifications), never raw inserts. Phone numbers are fake (03 000 NNN).
+ * Payment receipts, the notifications), never raw inserts. The main admin is yours, from ADMIN_* in .env, and one
+ * client who owes money has DEMO_OWNER_PHONE; every other phone number is fake (03 000 NNN).
  */
 class DemoShowcase extends Command
 {
@@ -72,6 +74,9 @@ class DemoShowcase extends Command
     /** @var list<User> */
     private array $clients = [];
 
+    /** The client who has DEMO_OWNER_PHONE, or null when it is not set. */
+    private ?User $phoneClient = null;
+
     /** @var array<string, Property> */
     private array $buildings = [];
 
@@ -89,6 +94,24 @@ class DemoShowcase extends Command
         $this->password = (string) config('building.demo.password');
         if ($this->password === '') {
             $this->error('Set DEMO_PASSWORD in .env first: every demo login uses it.');
+
+            return self::FAILURE;
+        }
+
+        // Before anything is wiped: without the main admin there is nobody to log in as.
+        foreach (['username', 'phone', 'password'] as $key) {
+            if (blank(config("building.admin.{$key}"))) {
+                $this->error('Set ADMIN_'.strtoupper($key).' in .env first: it is the main admin.');
+
+                return self::FAILURE;
+            }
+        }
+
+        $phone = config('building.demo.owner_phone');
+        if (blank($phone)) {
+            $this->warn('DEMO_OWNER_PHONE is empty: every client keeps a fake number, so WhatsApp buttons will not reach you.');
+        } elseif (User::normalizePhone($phone) === User::normalizePhone(config('building.admin.phone'))) {
+            $this->error('DEMO_OWNER_PHONE and ADMIN_PHONE are the same number: every login needs its own.');
 
             return self::FAILURE;
         }
@@ -138,6 +161,7 @@ class DemoShowcase extends Command
                 // Last of the money: payments settle everything charged above, whoever charged it.
                 $this->seedPayments($today);
                 $this->recordReceipts($today);
+                $this->givePhoneToClientWhoOwes();
                 $this->seedPettyCash($today);
                 $this->seedDocuments($today);
             });
@@ -188,15 +212,16 @@ class DemoShowcase extends Command
                 ['Jihad Khatib', 'جهاد خطيب'], ['Michel Boutros', 'ميشال بطرس'], ['Salma Fares', 'سلمى فارس'],
             ],
             'concierges' => [['Hassan Mrad', 'حسن مراد'], ['Mahmoud Daaboul', 'محمود دعبول']],
-            'admins' => [['Marc Hakim', 'مارك حكيم'], ['Maya Saab', 'مايا صعب'], ['Tarek Nassif', 'طارق ناصيف']],
+            // Besides the main admin, from .env.
+            'admins' => [['Maya Saab', 'مايا صعب'], ['Tarek Nassif', 'طارق ناصيف']],
         ];
     }
 
-    private function makeUser(Role $role, string $english, string $arabic, ?string $locale, ?string $username = null): User
+    private function makeUser(Role $role, string $english, string $arabic, ?string $locale): User
     {
         $user = new User([
             'name' => $locale === 'ar' ? $arabic : $english,
-            'username' => $username ?? Str::of($english)->lower()->replace(' ', '.')->toString(),
+            'username' => Str::of($english)->lower()->replace(' ', '.')->toString(),
             'phone' => sprintf('03000%03d', ++$this->phoneCounter),
             'locale' => $locale,
             'password' => $this->password,
@@ -211,8 +236,12 @@ class DemoShowcase extends Command
     {
         $names = $this->names();
 
+        // The main admin, from ADMIN_* in .env (the same seeder as production and demo:seed).
+        Artisan::call('db:seed', ['--force' => true]);
+        $this->admins[] = User::where('role', Role::Admin)->firstOrFail();
+
         foreach ($names['admins'] as $i => [$en, $ar]) {
-            $this->admins[] = $this->makeUser(Role::Admin, $en, $ar, $i === 1 ? 'ar' : 'en', $i === 0 ? 'admin' : null);
+            $this->admins[] = $this->makeUser(Role::Admin, $en, $ar, $i === 0 ? 'ar' : 'en');
         }
 
         // Half write in Arabic, half in English: each sees the app in that language.
@@ -1107,13 +1136,38 @@ class DemoShowcase extends Command
         }
     }
 
+    /** DEMO_OWNER_PHONE goes to the first client who owes in all and uses the app in English (their WhatsApp texts too). */
+    private function givePhoneToClientWhoOwes(): void
+    {
+        $phone = config('building.demo.owner_phone');
+        if (blank($phone)) {
+            return;
+        }
+
+        foreach ($this->clients as $client) {
+            if ($client->locale === 'en' && $this->owedBy($client) > 0) {
+                $client->update(['phone' => $phone]);
+                $this->phoneClient = $client;
+
+                return;
+            }
+        }
+    }
+
+    /** The client's balance, all their properties together. */
+    private function owedBy(User $client): int
+    {
+        return (int) $client->properties()->get()->sum(fn (Property $property): int => $property->balanceCents());
+    }
+
     private function printLogins(): void
     {
         $lease = Lease::query()->with('tenant')->orderBy('id')->first();
         $building = $this->buildings['Sahat Residence']->fresh(['concierge', 'representative']);
 
         $rows = [
-            ['Admin', $this->admins[0], '/admin'],
+            ['Main admin (ADMIN_* in .env)', $this->admins[0], '/admin', '(ADMIN_PASSWORD)'],
+            ...($this->phoneClient ? [['Client who owes '.Money::format($this->owedBy($this->phoneClient)).' (DEMO_OWNER_PHONE)', $this->phoneClient, '/my']] : []),
             ['Client (2 properties)', $this->clients[0], '/my'],
             ['Client, building representative', $building->representative, '/my'],
             ['Tenant', $lease->tenant, '/rent'],
@@ -1121,8 +1175,8 @@ class DemoShowcase extends Command
         ];
 
         $this->table(['Role', 'Name', 'Username', 'Phone', 'Password', 'Opens'], array_map(fn (array $row): array => [
-            $row[0], $row[1]->name, $row[1]->username, $row[1]->phone, $this->password, $row[2],
+            $row[0], $row[1]->name, $row[1]->username, $row[1]->phone, $row[3] ?? $this->password, $row[2],
         ], $rows));
-        $this->line('Every account (clients, tenants, concierges, admins) uses the same password. All phone numbers are fake (03 000 NNN).');
+        $this->line('Every other account (clients, tenants, concierges, the other admins) uses the same password, and a fake phone number (03 000 NNN).');
     }
 }

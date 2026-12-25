@@ -229,9 +229,11 @@ new #[Title('Client')] class extends Component {
                                         <p class="truncate text-[15px] font-bold"><bdi>{{ $property->isUnit() ? $property->building->name : $property->name }}</bdi></p>
                                         <p class="mt-0.5 truncate text-[12.5px] text-muted">{{ $property->isUnit() ? $property->label() : $property->type->label() }}</p>
                                     </div>
-                                    <p @class(['shrink-0 font-latin text-[15px] font-extrabold', 'text-owes' => $owed > 0, 'text-ok' => $owed <= 0])>
-                                        <bdi dir="ltr">{{ Money::format(abs($owed)) }}</bdi>
-                                    </p>
+                                    {{-- A credit has its minus, so that the rows add up to the balance above. --}}
+                                    <div @class(['shrink-0 text-end', 'text-owes' => $owed > 0, 'text-ok' => $owed <= 0]) data-test="client-property-balance">
+                                        <p class="font-latin text-[15px] font-extrabold"><bdi dir="ltr">{{ $owed < 0 ? '−'.Money::format(-$owed) : Money::format($owed) }}</bdi></p>
+                                        @if ($owed < 0)<p class="mt-0.5 text-[12.5px] font-semibold">{{ __('Credit') }}</p>@endif
+                                    </div>
                                 </a>
                             </li>
                         @endforeach

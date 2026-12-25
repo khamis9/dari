@@ -3,10 +3,12 @@
 namespace App\Support;
 
 use App\Models\Charge;
+use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -45,15 +47,23 @@ final class Statement
     }
 
     /**
-     * The default period: from 1 January of this year to today (Beirut).
+     * The default period: from 1 January of this year to today (Beirut), or to the latest charge or payment when
+     * one is dated later. The balance counts those too, so the statement closes at the balance on the page.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    public static function defaultPeriod(): array
+    public static function defaultPeriod(Property|User $subject): array
     {
-        $today = CarbonImmutable::now('Asia/Beirut')->startOfDay();
+        // A date without a time zone, like the dates of the charges and payments it is compared with.
+        $today = CarbonImmutable::parse(CarbonImmutable::now('Asia/Beirut')->toDateString());
 
-        return [$today->startOfYear(), $today];
+        $ids = $subject instanceof Property ? [$subject->id] : $subject->properties()->pluck('id')->all();
+        $latest = max(
+            (string) Expense::query()->whereHas('charges', fn (Builder $charges) => $charges->whereIn('property_id', $ids))->max('expense_date'),
+            (string) Payment::query()->whereIn('property_id', $ids)->max('payment_date'),
+        );
+
+        return [$today->startOfYear(), $latest === '' ? $today : $today->max(CarbonImmutable::parse($latest)->startOfDay())];
     }
 
     /**

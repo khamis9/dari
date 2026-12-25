@@ -23,7 +23,11 @@ use Illuminate\Support\Facades\Storage;
 */
 
 beforeEach(function () {
-    config(['building.demo.password' => 'demo-pass']);
+    config([
+        'building.demo.password' => 'demo-pass',
+        'building.demo.owner_phone' => '70 111 222',
+        'building.admin' => ['name' => 'Env Admin', 'username' => 'manager', 'phone' => '71 333 444', 'password' => 'admin-pass'],
+    ]);
     Storage::fake('public');
     Storage::fake('local');
 });
@@ -63,6 +67,20 @@ it('needs a demo password', function () {
         ->assertFailed();
 });
 
+it('needs the main admin and a different number for the client, before it wipes anything', function (array $config, string $message) {
+    User::factory()->create();
+    config($config);
+
+    $this->artisan('demo:showcase', ['--force' => true, '--no-wipe' => true])
+        ->expectsOutputToContain($message)
+        ->assertFailed();
+
+    expect(User::count())->toBe(1);
+})->with([
+    'no admin password' => [['building.admin.password' => null], 'ADMIN_PASSWORD'],
+    'one number for both' => [['building.demo.owner_phone' => '+961 71 333 444'], 'same number'],
+]);
+
 it('changes nothing when the confirmation is declined', function () {
     $this->artisan('demo:showcase', ['--no-wipe' => true])
         ->expectsConfirmation('Wipe this database and rebuild it with demo data?', 'no')
@@ -76,6 +94,8 @@ it('fills every table with realistic data', function () {
 
     $this->artisan('demo:showcase', ['--force' => true, '--no-wipe' => true, '--photos' => $folder])
         ->expectsOutputToContain('Demo data ready')
+        ->expectsOutputToContain('(ADMIN_PASSWORD)')
+        ->expectsOutputToContain('(DEMO_OWNER_PHONE)')
         ->assertSuccessful();
 
     // Every table of the app has rows (the framework's own housekeeping tables and web push subscriptions, which
@@ -87,7 +107,19 @@ it('fills every table with realistic data', function () {
         expect(DB::table($table)->count())->toBeGreaterThan(0, "Table {$table} is empty");
     }
 
-    // The people: 3 admins, about 40 clients in two languages, tenants and concierges, all with the demo password.
+    // The main admin is the one in .env, with its own password; the others use the demo password.
+    $main = User::where('username', 'manager')->sole();
+    expect($main->role)->toBe(Role::Admin)
+        ->and([$main->name, $main->phone])->toBe(['Env Admin', '71333444'])
+        ->and(Hash::check('admin-pass', $main->password))->toBeTrue()
+        ->and(Payment::where('collected_by_id', $main->id)->count())->toBeGreaterThan(10);
+
+    // DEMO_OWNER_PHONE belongs to one client, who owes money.
+    $owner = User::where('phone', '70111222')->sole();
+    expect($owner->role)->toBe(Role::Client)
+        ->and($owner->properties->sum(fn (Property $p): int => $p->balanceCents()))->toBeGreaterThan(0);
+
+    // The people: 3 admins, about 40 clients in two languages, tenants and concierges.
     expect(User::where('role', Role::Admin)->count())->toBe(3)
         ->and(User::where('role', Role::Client)->count())->toBe(40)
         ->and(User::where('role', Role::Client)->where('locale', 'ar')->count())->toBeGreaterThan(10)
@@ -95,8 +127,8 @@ it('fills every table with realistic data', function () {
         ->and(User::where('role', Role::Tenant)->count())->toBe(6)
         ->and(User::where('role', Role::Concierge)->count())->toBe(2)
         ->and(User::whereNull('password_set_at')->count())->toBe(0)
-        ->and(User::pluck('phone')->every(fn (string $phone): bool => preg_match('/^03000\d{3}$/', $phone) === 1))->toBeTrue();
-    foreach (User::all() as $user) {
+        ->and(User::whereKeyNot([$main->id, $owner->id])->pluck('phone')->every(fn (string $phone): bool => preg_match('/^03000\d{3}$/', $phone) === 1))->toBeTrue();
+    foreach (User::whereKeyNot($main->id)->get() as $user) {
         expect(Hash::check('demo-pass', $user->password))->toBeTrue();
     }
 
@@ -179,7 +211,9 @@ it('fills every table with realistic data', function () {
     }
 
     // Logins really work: each role lands on its own home.
-    foreach (['admin' => '/admin', 'nadine.khoury' => '/my', 'lina.sabbagh' => '/rent', 'hassan.mrad' => '/building'] as $username => $home) {
+    $this->post(route('login.store'), ['login' => 'manager', 'password' => 'admin-pass'])->assertRedirect('/admin');
+    auth()->logout();
+    foreach (['maya.saab' => '/admin', 'nadine.khoury' => '/my', 'lina.sabbagh' => '/rent', 'hassan.mrad' => '/building'] as $username => $home) {
         $this->post(route('login.store'), ['login' => $username, 'password' => 'demo-pass'])->assertRedirect($home);
         $this->get($home)->assertOk();
         auth()->logout();

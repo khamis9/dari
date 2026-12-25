@@ -142,6 +142,10 @@ new #[Title('Properties')] class extends Component {
             <p class="mt-2 font-latin text-[32px] font-extrabold tracking-[-1px]">
                 <x-amount :cents="$summary->outstandingCents" cents-class="text-[20px] text-on-ink-muted" />
             </p>
+            {{-- Rent is not in the figure above: say so, with what tenants are late with. --}}
+            @if ($summary->overdueRentCents > 0)
+                <p class="mt-1 text-[12.5px] text-on-ink-muted" data-test="overdue-rent">{!! __('Plus overdue rent: :amount', ['amount' => '<bdi dir="ltr" class="font-latin font-bold text-gold">'.e(\App\Support\Money::format($summary->overdueRentCents)).'</bdi>']) !!}</p>
+            @endif
         </div>
         <div class="rounded-[20px] bg-surface p-5 shadow-hairline">
             <p class="text-[13px] text-muted">{{ __('Collected in :month', ['month' => $summary->month->translatedFormat('F')]) }}</p>
@@ -169,6 +173,9 @@ new #[Title('Properties')] class extends Component {
         <p class="mt-1.5 font-latin text-[36px] font-extrabold tracking-[-1px]">
             <x-amount :cents="$summary->outstandingCents" cents-class="text-[22px] text-on-ink-muted" />
         </p>
+        @if ($summary->overdueRentCents > 0)
+            <p class="mt-1 text-[13px] text-on-ink-muted">{!! __('Plus overdue rent: :amount', ['amount' => '<bdi dir="ltr" class="font-latin font-bold text-gold">'.e(\App\Support\Money::format($summary->overdueRentCents)).'</bdi>']) !!}</p>
+        @endif
         <div class="mt-4 grid grid-cols-2 gap-3 border-t border-gold/30 pt-3.5">
             {{-- Opens the collection log (every receipt, who collected it). --}}
             <a href="{{ route('admin.receipts.index') }}" wire:navigate class="-m-1.5 rounded-xl p-1.5 transition-colors hover:bg-white/5" data-test="collected-link">

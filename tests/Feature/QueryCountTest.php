@@ -116,16 +116,16 @@ test('pages run a fixed number of queries, whatever the amount of data', functio
 
     expect($largeCount)->toBe($smallCount)->toBeLessThanOrEqual($max);
 })->with([
-    // The contract renewals, rent due, lease renewals and services due panels add one query or more each.
-    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 19],
+    // The contract renewals, rent due, lease renewals and services due panels add one query or more each; rent, two.
+    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 21],
     // Figures from every area, each a query or two.
     'dashboard' => [fn ($admin, $p) => [$admin, route('admin.dashboard')], 35],
     'building page' => [fn ($admin, $p) => [$admin, route('admin.buildings.show', $p['building'])], 12],
-    'admin apartment page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['apartment'])], 12],
+    'admin apartment page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['apartment'])], 14],
     'admin expense page' => [fn ($admin, $p) => [$admin, route('admin.expenses.show', $p['expense'])], 12],
     'standalone property page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['villa'])], 12],
     'clients list' => [fn ($admin, $p) => [$admin, route('admin.clients.index')], 12],
-    'client page' => [fn ($admin, $p) => [$admin, route('admin.clients.show', $p['owner'])], 12],
+    'client page' => [fn ($admin, $p) => [$admin, route('admin.clients.show', $p['owner'])], 14],
     'services list' => [fn ($admin, $p) => [$admin, route('admin.services.index')], 17],
     'service page' => [fn ($admin, $p) => [$admin, route('admin.services.show', $p['service'])], 14],
     'municipality fees' => [fn ($admin, $p) => [$admin, route('admin.tracking.index')], 12],

@@ -187,6 +187,10 @@ class Expense extends Model
             'created_at' => $now,
             'updated_at' => $now,
         ], array_keys($shares), $shares));
+
+        // The service or the maintenance request it charges, if any: once charged, its amount is the expense's.
+        ServiceItem::query()->where('expense_id', $this->id)->update(['amount_cents' => $this->amount_cents]);
+        MaintenanceRequest::query()->where('expense_id', $this->id)->update(['cost_cents' => $this->amount_cents]);
     }
 
     /**

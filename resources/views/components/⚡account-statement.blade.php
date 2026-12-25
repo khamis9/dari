@@ -32,7 +32,7 @@ new class extends Component {
 
         $this->authorizeSubject();
 
-        [$from, $to] = Statement::defaultPeriod();
+        [$from, $to] = Statement::defaultPeriod($this->subject());
         $this->from = $from->toDateString();
         $this->to = $to->toDateString();
     }

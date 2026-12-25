@@ -67,9 +67,7 @@ new #[Title('Property')] class extends Component {
                 'created' => $p->created_at,
             ]);
 
-        return \App\Support\History::withBalanceAfter($charges->concat($payments)
-            ->sortBy([['date', 'desc'], ['created', 'desc']])
-            ->values());
+        return \App\Support\History::withBalanceAfter(\App\Support\History::newestFirst($charges, $payments));
     }
 }; ?>
 
@@ -119,7 +117,7 @@ new #[Title('Property')] class extends Component {
         {{-- Rented out by the company: the rent collected for this property, apart from the balance. --}}
         @if ($this->rentPayments->isNotEmpty())
             @php($thisYear = $this->rentPayments->filter(fn ($p) => $p->payment_date->year === \App\Models\Lease::today()->year))
-            <section class="flex flex-col gap-3 rounded-[22px] bg-surface p-5 shadow-hairline lg:col-span-2 xl:col-span-1" aria-labelledby="rent-collected" data-test="rent-collected">
+            <section class="flex flex-col gap-3 rounded-[22px] bg-surface p-5 shadow-hairline lg:col-span-2 xl:col-span-1" aria-labelledby="rent-collected" data-test="rent-collected" x-data="{ all: false }">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 id="rent-collected" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Rent collected') }}</h2>
@@ -137,8 +135,9 @@ new #[Title('Property')] class extends Component {
                     </div>
                 </div>
                 <ul class="-mb-1 divide-y divide-line border-t border-line">
-                    @foreach ($this->rentPayments->take(12) as $payment)
-                        <li wire:key="rent-payment-{{ $payment->id }}" class="flex items-center justify-between gap-3 py-2.5" data-test="rent-collected-row">
+                    {{-- The latest 12, then the rest with one tap: together they add up to the total above. --}}
+                    @foreach ($this->rentPayments as $payment)
+                        <li wire:key="rent-payment-{{ $payment->id }}" @if ($loop->index >= 12) x-show="all" x-cloak @endif class="flex items-center justify-between gap-3 py-2.5" data-test="rent-collected-row">
                             <div class="min-w-0">
                                 <p class="truncate text-[14px] font-semibold">{{ $payment->payment_date->translatedFormat('j M Y') }} · <bdi>{{ $payment->lease->tenant->name }}</bdi></p>
                                 <p class="mt-0.5 text-[12.5px] text-muted">{{ __('For :period', ['period' => $payment->installment->period_from->translatedFormat('j M Y').' – '.$payment->installment->period_to->translatedFormat('j M Y')]) }}</p>
@@ -147,6 +146,9 @@ new #[Title('Property')] class extends Component {
                         </li>
                     @endforeach
                 </ul>
+                @if ($this->rentPayments->count() > 12)
+                    <div x-show="! all"><x-button variant="link" size="sm" x-on:click="all = true" data-test="rent-show-all">{{ __('Show all :count payments', ['count' => $this->rentPayments->count()]) }}</x-button></div>
+                @endif
             </section>
         @endif
         </div>

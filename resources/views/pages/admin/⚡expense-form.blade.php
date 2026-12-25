@@ -238,6 +238,8 @@ new #[Title('Expense')] class extends Component {
                     if (! $request->canBeCharged()) {
                         throw ValidationException::withMessages(['title' => __('The cost of this request was already charged.')]);
                     }
+                    // Its cost is now what was charged, also when another amount was typed here.
+                    $request->cost_cents = $expense->amount_cents;
                     $request->expense()->associate($expense)->save();
                 }
                 if ($this->serviceItem) {
@@ -245,6 +247,7 @@ new #[Title('Expense')] class extends Component {
                     if (! $item->canBeCharged()) {
                         throw ValidationException::withMessages(['title' => __('This was already charged.')]);
                     }
+                    $item->amount_cents = $expense->amount_cents;
                     $item->expense()->associate($expense)->save();
                 }
 
