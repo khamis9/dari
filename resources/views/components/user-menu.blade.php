@@ -12,7 +12,7 @@
         <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-gold ring-1 ring-ink-edge rtl:text-[15px]" aria-hidden="true">{{ $user->initial() }}</span>
         <span class="min-w-0 flex-1 collapsed:hidden">
             <span class="block truncate text-[14px] font-bold"><bdi>{{ $user->name }}</bdi></span>
-            <span class="block truncate text-[12px] text-muted">{{ match (true) { $user->isAdmin() => __('Admin'), $user->isConcierge() => __('Concierge'), $user->isTenant() => __('Tenant'), default => __('Client') } }}</span>
+            <span class="block truncate text-[12px] text-muted">{{ match (true) { $user->isAdmin() => __('Admin'), $user->isConcierge() => __('Building keeper'), $user->isTenant() => __('Tenant'), default => __('Client') } }}</span>
         </span>
     </button>
     @else

@@ -118,15 +118,15 @@ test('admin home shows the summary and each building’s status', function () {
         ]);
 });
 
-test('the summary month is written with the Lebanese month names in Arabic', function () {
+test('the summary month is written with the Arabic month names يناير … ديسمبر', function () {
     $this->travelTo(Carbon::parse('2026-12-07 10:00:00', 'UTC'));
     $this->admin->update(['locale' => 'ar']);
 
     $this->actingAs($this->admin)
         ->get(route('admin.home'))
         ->assertOk()
-        ->assertSee('كانون الأول')
-        ->assertDontSee('ديسمبر');
+        ->assertSee('ديسمبر')
+        ->assertDontSee('كانون');
 });
 
 test('compact amounts drop .00 but keep other cents', function () {

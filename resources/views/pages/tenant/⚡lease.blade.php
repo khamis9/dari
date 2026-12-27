@@ -3,6 +3,7 @@
 use App\Models\Lease;
 use App\Models\Property;
 use App\Pdf\Documents;
+use App\Support\Locales;
 use App\Support\Money;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -145,15 +146,18 @@ new #[Title('My lease')] class extends Component {
                 </ul>
             </section>
 
-            <section class="flex flex-col gap-2.5" aria-labelledby="rent-payments">
-                <h2 id="rent-payments" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Payments') }}</h2>
+            <section class="flex flex-col gap-2.5" aria-labelledby="rent-payments" x-data="{ pdfLang: '{{ app()->getLocale() }}' }">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="rent-payments" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Payments') }}</h2>
+                    @if ($this->payments->isNotEmpty())<x-pdf-lang />@endif
+                </div>
                 @if ($this->payments->isEmpty())
                     <x-empty-state icon="receipt">{{ __('No rent payments yet.') }}</x-empty-state>
                 @else
                     <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                         @foreach ($this->payments as $payment)
                             <li wire:key="payment-{{ $payment->id }}">
-                                <a href="{{ Documents::rentReceiptUrl($payment) }}" download class="pressable flex items-center gap-3 py-[13px]" data-test="tenant-receipt">
+                                <a @include('partials.pdf-link', ['urls' => Locales::each(fn ($l) => Documents::rentReceiptUrl($payment, $l))]) download class="pressable flex items-center gap-3 py-[13px]" data-test="tenant-receipt">
                                     <x-history-icon payment />
                                     <div class="min-w-0 flex-1">
                                         <p class="truncate text-[14.5px] font-semibold">{!! __('Receipt :number', ['number' => '<bdi dir="ltr" class="font-latin">'.e($payment->receiptNumber()).'</bdi>']) !!}</p>

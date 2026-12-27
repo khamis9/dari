@@ -52,7 +52,7 @@ new #[Title('Maintenance request')] class extends Component {
             $requester === null => __('Deleted account'),
             $requester->id === Auth::id() => __('You'),
             $requester->isTenant() => __('Tenant'),
-            $requester->isConcierge() => __('Concierge'),
+            $requester->isConcierge() => __('Building keeper'),
             default => __('Client'),
         };
     }

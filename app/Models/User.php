@@ -243,7 +243,7 @@ class User extends Authenticatable implements HasLocalePreference
 
     /**
      * A free username built from a phone: "client03123456", then "client03123456-2", ...
-     * A concierge's starts with "concierge", a tenant's with "tenant". (Accounts made before clients were called clients keep
+     * A building keeper's starts with "keeper", a tenant's with "tenant". (Accounts made before clients were called clients keep
      * their "owner…" usernames.)
      * It starts with letters so login never mistakes it for a phone number.
      */

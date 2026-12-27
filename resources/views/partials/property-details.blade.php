@@ -1,6 +1,7 @@
 {{--
     A property's details as label / value rows: type, region, exact location, cadastral number and,
-    outside buildings, floor and area. A unit shows its building's region and location.
+    outside buildings, floor and area. A unit shows its building's region,
+    neighborhood, location and cadastral area.
     Empty values are left out; a building or standalone property without a region says so.
 --}}
 @php
@@ -8,7 +9,9 @@
     $rows = array_filter([
         __('Type') => $property->type->label(),
         __('Region') => $region?->label() ?? ($property->isUnit() ? null : __('Not set')),
+        __('Neighborhood') => $property->effectiveNeighborhood(),
         __('Exact location') => $property->effectiveLocation(),
+        __('Cadastral area') => $property->effectiveCadastralArea(),
         __('Cadastral number') => $property->cadastralNumber(),
         __('Floor') => $property->isBuilding() || $property->floor === null ? null : (string) $property->floor,
         __('Area') => $property->isBuilding() || $property->area === null ? null : \App\Models\Property::displayArea($property->area).' m²',

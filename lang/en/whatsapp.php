@@ -16,7 +16,7 @@ return [
     'renewal' => "Hello :name,\nYour yearly contract with :app renews on :date.:fee\nThank you.\n:app",
     'renewal_fee' => 'Yearly fee: :amount',
     'receipt_pdf' => "Receipt voucher :number\n:place\nAmount received: :amount\nDate: :date\n\nThe receipt (PDF, link valid for :days days):\n:link\n\nThank you.\n:app",
-    'statement' => "Hello :name,\nYour account statement from :from to :to\n:place\n\nThe statement (PDF, link valid for :days days):\n:link\n\n:app",
+    'statement' => "Hello :name,\nYour statement of account from :from to :to\n:place\n\nThe statement (PDF, link valid for :days days):\n:link\n\n:app",
     'statement_all' => 'All your properties',
     'rent_due' => "Hello :name,\nRent for:\n:place\nAmount: :amount\nDue on: :date\nThank you.\n:app",
     'rent_overdue' => "Hello :name,\nRent for:\n:place\nAmount still due: :amount\nIt was due on :date. We kindly ask you to pay at your earliest convenience. Thank you.\n:app",

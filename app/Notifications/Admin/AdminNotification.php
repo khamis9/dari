@@ -72,7 +72,7 @@ abstract class AdminNotification extends AppNotification
     /** "5 January 2027", in the current language (Lebanese month names in Arabic). */
     protected static function date(string $date): string
     {
-        return Carbon::parse($date)->settings(['locale' => Locales::dateLocale(app()->getLocale())])->translatedFormat('j F Y');
+        return Carbon::parse($date)->settings(['locale' => app()->getLocale()])->translatedFormat('j F Y');
     }
 
     protected static function buildingName(Property $property): ?string

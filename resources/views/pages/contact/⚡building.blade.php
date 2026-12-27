@@ -45,7 +45,7 @@ new #[Title('Building')] class extends Component {
         </section>
 
         <p class="text-[13.5px] text-muted" data-test="contact-role">
-            {{ $building->concierge_id === auth()->id() ? __('You are the concierge of this building.') : __('You are the representative of this building.') }}
+            {{ $building->concierge_id === auth()->id() ? __('You are the building keeper here.') : __('You are the representative of this building.') }}
         </p>
 
         <section class="flex flex-col gap-3" aria-labelledby="announcements">

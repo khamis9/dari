@@ -98,7 +98,7 @@ new class extends Component {
             if ($existing === null) {
                 $concierge->role = Role::Concierge;
                 $concierge->phone = $this->conciergePhone;
-                $concierge->username = User::uniqueUsernameFromPhone($this->conciergePhone, prefix: 'concierge');
+                $concierge->username = User::uniqueUsernameFromPhone($this->conciergePhone, prefix: 'keeper');
                 $concierge->password = str()->random(64);
             }
 
@@ -125,7 +125,7 @@ new class extends Component {
         $this->inviteUrl = $link !== null ? WhatsApp::inviteUrl($this->building->concierge, $link) : null;
         $this->temporaryPassword = null;
 
-        Flux::toast(variant: 'success', text: $link !== null ? __('Concierge added. Send them the invite on WhatsApp.') : __('Concierge saved.'));
+        Flux::toast(variant: 'success', text: $link !== null ? __('Building keeper added. Send them the invite on WhatsApp.') : __('Building keeper saved.'));
     }
 
     public function removeConcierge(): void
@@ -143,7 +143,7 @@ new class extends Component {
         $this->inviteUrl = null;
         $this->temporaryPassword = null;
 
-        Flux::toast(variant: 'success', text: __('Concierge removed.'));
+        Flux::toast(variant: 'success', text: __('Building keeper removed.'));
     }
 
     public function saveRepresentative(): void
@@ -211,7 +211,7 @@ new class extends Component {
         <div class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-4 shadow-hairline" data-test="concierge">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-[12.5px] font-semibold text-muted">{{ __('Concierge') }}</p>
+                    <p class="text-[12.5px] font-semibold text-muted">{{ __('Building keeper') }}</p>
                     @if ($concierge)
                         <p class="mt-0.5 truncate text-[16px] font-bold"><bdi>{{ $concierge->name }}</bdi></p>
                         <p class="text-[13px] text-muted"><bdi dir="ltr">{{ User::displayPhone($concierge->phone) }}</bdi></p>
@@ -254,13 +254,13 @@ new class extends Component {
                     @if ($concierge)
                         <x-button size="sm" wire:click="edit('concierge')" data-test="change-concierge">{{ __('Change') }}</x-button>
                         <x-button size="sm" variant="link" wire:click="removeConcierge" data-test="remove-concierge"
-                                  wire:confirm="{{ __('Remove the concierge? If they are not the concierge of another building, they can no longer log in.') }}">{{ __('Remove') }}</x-button>
+                                  wire:confirm="{{ __('Remove the building keeper? If they are not the keeper of another building, they can no longer log in.') }}">{{ __('Remove') }}</x-button>
                         <x-button size="sm" variant="link" icon="share" wire:click="sendSetupLink" data-test="send-setup-link"
                                   wire:confirm="{{ __('Send a new setup link? Their current password and older links stop working and they are logged out.') }}">{{ __('Send new setup link') }}</x-button>
                         <x-button size="sm" variant="link" icon="key" wire:click="createTemporaryPassword" data-test="create-temporary-password"
                                   wire:confirm="{{ __('Create a temporary password instead? Setup links and the current password stop working and they are logged out.') }}">{{ __('Temporary password') }}</x-button>
                     @else
-                        <x-button size="sm" icon="plus" wire:click="edit('concierge')" data-test="add-concierge">{{ __('Add concierge') }}</x-button>
+                        <x-button size="sm" icon="plus" wire:click="edit('concierge')" data-test="add-concierge">{{ __('Add building keeper') }}</x-button>
                     @endif
                 </div>
             @endif

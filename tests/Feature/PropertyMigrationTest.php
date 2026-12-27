@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 | then migrated forward, checked, and rolled back.
 */
 
-const NEW_MIGRATIONS = ['2026_12_12_000001_move_buildings_and_apartments_into_properties.php', '2026_12_12_000002_create_contracts_table.php'];
+const NEW_MIGRATIONS = ['2026_12_12_000001_move_buildings_and_apartments_into_properties.php', '2026_12_12_000002_create_contracts_table.php', '2026_12_27_000001_add_area_neighborhood_and_sale_to_properties.php'];
 
 beforeEach(function () {
     $this->file = tempnam(sys_get_temp_dir(), 'legacy');
@@ -159,7 +159,7 @@ test('rolling back restores the old tables with the same rows', function () {
     $notification = $this->db->table('notifications')->value('data');
 
     migrateLegacy();
-    Artisan::call('migrate:rollback', ['--database' => 'legacy', '--step' => 2, '--force' => true]);
+    Artisan::call('migrate:rollback', ['--database' => 'legacy', '--step' => count(NEW_MIGRATIONS), '--force' => true]);
 
     expect(legacySnapshot($this->db, 'apartments', 'apartment_id', 'number', $oldBuildingName))->toBe($before)
         ->and($this->db->table('buildings')->orderBy('id')->get(['name', 'address', 'photo_path', 'notes'])->map(fn ($b) => (array) $b)->all())->toBe($buildings)
@@ -172,6 +172,6 @@ test('rolling back is refused while a standalone property exists', function () {
     migrateLegacy();
     $this->db->table('properties')->insert(['type' => 'villa', 'name' => 'Villa Faqra', 'owner_id' => 2, 'created_at' => now(), 'updated_at' => now()]);
 
-    expect(fn () => Artisan::call('migrate:rollback', ['--database' => 'legacy', '--step' => 2, '--force' => true]))
+    expect(fn () => Artisan::call('migrate:rollback', ['--database' => 'legacy', '--step' => count(NEW_MIGRATIONS), '--force' => true]))
         ->toThrow(RuntimeException::class);
 });

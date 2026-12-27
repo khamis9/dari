@@ -3,6 +3,7 @@
 use App\Models\Property;
 use App\Models\User;
 use App\Pdf\Documents;
+use App\Support\Locales;
 use App\Support\Statement;
 use App\Support\WhatsApp;
 use Carbon\CarbonImmutable;
@@ -82,18 +83,20 @@ new class extends Component {
         return $this->period ? Documents::statementUrl($this->subject(), ...$this->period) : null;
     }
 
-    #[Computed]
-    public function whatsappUrl(): ?string
+    /** The WhatsApp link in one language; without one, in the receiver's (or a client's own). */
+    private function whatsappLink(?string $locale = null): ?string
     {
-        if ($this->period === null) {
-            return null;
-        }
-
         $user = Auth::user();
 
         return $user->isAdmin()
-            ? WhatsApp::statementUrl($this->subject(), ...$this->period)
-            : WhatsApp::statementShareUrl($user, $this->subject(), ...$this->period);
+            ? WhatsApp::statementUrl($this->subject(), ...$this->period, locale: $locale)
+            : WhatsApp::statementShareUrl($user, $this->subject(), ...$this->period, locale: $locale);
+    }
+
+    #[Computed]
+    public function whatsappUrl(): ?string
+    {
+        return $this->period === null ? null : $this->whatsappLink();
     }
 
     private function subject(): Property|User
@@ -113,7 +116,7 @@ new class extends Component {
 
 <section class="flex flex-col gap-4 rounded-[22px] bg-surface p-5 shadow-hairline" aria-labelledby="statement-{{ $this->getId() }}" data-test="account-statement">
     <div>
-        <h2 id="statement-{{ $this->getId() }}" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Account statement') }}</h2>
+        <h2 id="statement-{{ $this->getId() }}" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Statement of account') }}</h2>
         <p class="mt-1 text-[13.5px] text-muted">
             {{ $property ? __('Every charge and payment over a period, with the balance, as a PDF.') : __('All properties: every charge and payment over a period, with the balance, as a PDF.') }}
         </p>
@@ -126,11 +129,15 @@ new class extends Component {
 
     @if ($this->downloadUrl)
         <div class="flex flex-col gap-2.5">
-            <x-button icon="download" :href="$this->downloadUrl" download data-test="statement-download">{{ __('Download PDF') }}</x-button>
+            <x-pdf-action icon="download" :urls="Locales::each(fn ($l) => Documents::statementUrl($this->subject(), ...$this->period, locale: $l))" download data-test="statement-download">{{ __('Download PDF') }}</x-pdf-action>
+            <x-pdf-action icon="print" :urls="Locales::each(fn ($l) => Documents::statementUrl($this->subject(), ...$this->period, locale: $l, print: true))" target="_blank" rel="noopener" data-test="statement-print">{{ __('Print') }}</x-pdf-action>
             @if ($this->whatsappUrl)
-                <x-button icon="whatsapp" :href="$this->whatsappUrl" target="_blank" rel="noopener" data-test="statement-whatsapp">
+                {{-- The admin sends it to the client, in the client's language unless another is chosen. --}}
+                <x-pdf-action icon="whatsapp" :urls="Locales::each(fn ($l) => $this->whatsappLink($l))"
+                              :default="auth()->user()->isAdmin() ? ($client ?? $property->owner)->preferredLocale() : app()->getLocale()"
+                              target="_blank" rel="noopener" data-test="statement-whatsapp">
                     {{ auth()->user()->isAdmin() ? __('Send statement on WhatsApp') : __('Share on WhatsApp') }}
-                </x-button>
+                </x-pdf-action>
             @endif
         </div>
     @endif

@@ -6,12 +6,13 @@
 --}}
 @props(['rows'])
 
-<section x-data="{ kind: 'all', q: '' }" aria-labelledby="history-heading"
+<section x-data="{ kind: 'all', q: '', pdfLang: '{{ app()->getLocale() }}' }" aria-labelledby="history-heading"
          {{ $attributes->class('overflow-hidden rounded-[20px] bg-surface leading-[normal] shadow-hairline') }}>
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <h2 id="history-heading" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('History') }}</h2>
         @if ($rows->isNotEmpty())
             <div class="flex flex-wrap items-center gap-2.5">
+                @if ($rows->contains(fn (array $row): bool => isset($row['hrefs'])))<x-pdf-lang />@endif
                 <x-search-input x-model="q" :placeholder="__('Search history')" class="w-[220px]" />
                 <div role="group" aria-label="{{ __('Show') }}" class="flex gap-1 rounded-[10px] bg-segment p-[3px]">
                     @foreach (['all' => __('All'), 'charge' => __('Charges'), 'payment' => __('Payments')] as $key => $label)
@@ -38,12 +39,13 @@
             @foreach ($rows as $index => $row)
                 @php($payment = $row['cents'] < 0)
                 <x-tr wire:key="{{ $row['key'] }}-row" :href="$row['href']" :navigate="empty($row['download'])" data-kind="{{ $payment ? 'payment' : 'charge' }}"
+                      :x-bind:data-href="isset($row['hrefs']) ? 'pdfLang === \'ar\' ? \''.$row['hrefs']['ar'].'\' : \''.$row['hrefs']['en'].'\'' : null"
                       :search="implode(' ', [$row['title'], $row['notes'] ?? null, $row['meta'] ?? null, $row['date']->translatedFormat('j M Y'), \App\Support\Money::format(abs($row['cents']))])"
                       :sort="['date' => count($rows) - $index, 'title' => $row['title'], 'type' => $payment ? __('Payment') : __('Charge'), 'amount' => $row['cents']]">
                     <td class="whitespace-nowrap text-muted">{{ $row['date']->translatedFormat('j M Y') }}</td>
                     <td>
                         @if ($row['href'])
-                            <a href="{{ $row['href'] }}" @if (empty($row['download'])) wire:navigate @else download @endif class="rounded-md font-semibold hover:underline"><bdi>{{ $row['title'] }}</bdi></a>
+                            <a @if (isset($row['hrefs'])) @include('partials.pdf-link', ['urls' => $row['hrefs']]) @else href="{{ $row['href'] }}" @endif @if (empty($row['download'])) wire:navigate @else download @endif class="rounded-md font-semibold hover:underline"><bdi>{{ $row['title'] }}</bdi></a>
                         @else
                             <span class="font-semibold"><bdi>{{ $row['title'] }}</bdi></span>
                         @endif

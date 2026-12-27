@@ -78,6 +78,9 @@
         @case('note')
             <path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>
             @break
+        @case('print')
+            <path d="M7 9V3h10v6M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A1.5 1.5 0 0 1 4.5 9h15a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17"/><path d="M7 14h10v7H7z"/>
+            @break
         @case('download')
             <path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 20h14"/>
             @break

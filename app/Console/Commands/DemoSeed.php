@@ -85,7 +85,7 @@ class DemoSeed extends Command
                     ['3A', 3, 185, 'Carla Rahme'], ['3B', 3, 220, 'Fadi Tannous'],
                 ],
                 'announcements' => [
-                    [52, 'New entrance door', 'The entrance door lock was replaced. Each apartment received two new keys from the concierge.'],
+                    [52, 'New entrance door', 'The entrance door lock was replaced. Each apartment received two new keys from the building keeper.'],
                     [30, 'Parking reminder', 'Please keep the shared driveway clear, especially in the morning. Visitors should park on the street.'],
                     [4, 'Stairs repainting', 'The stairwell will be repainted next week. Please avoid leaving items on the landings.'],
                 ],
@@ -95,7 +95,7 @@ class DemoSeed extends Command
                 'plot' => '872',
                 'address' => 'Jnah Waterfront Road, Jnah, Beirut',
                 'photo' => 'building3.jpg',
-                'notes' => 'Two elevators. Roof access only with the concierge.',
+                'notes' => 'Two elevators. Roof access only with the building keeper.',
                 'apartments' => [
                     ['2A', 2, 130, 'Mira Bou Khalil'], ['2B', 2, 145, 'Samir Hobeika'],
                     ['3A', 3, 160, 'Joumana Azar'], ['3B', 3, 175, 'Rami Karam'],
@@ -103,7 +103,7 @@ class DemoSeed extends Command
                     ['5A', 5, 220, 'Pierre Eid'],
                 ],
                 'announcements' => [
-                    [60, 'Welcome to the new concierge', 'Please welcome Mr. Hassan, who joins us as concierge. He is available from 7 am to 7 pm.'],
+                    [60, 'Welcome to the new building keeper', 'Please welcome Mr. Hassan, who joins us as building keeper. He is available from 7 am to 7 pm.'],
                     [35, 'Fire safety inspection', 'The civil defense inspection is scheduled for next month. Please keep the corridors free of storage.'],
                     [17, 'Elevator B slower than usual', 'The technician is aware that elevator B is slow and will visit during the monthly maintenance.'],
                     [9, 'Water tank cleaned', 'The water tank was cleaned and the water is safe to use again. Thank you for your patience.'],
@@ -116,7 +116,7 @@ class DemoSeed extends Command
     private const MONTHLY = [
         ['Generator diesel', 6, 420],
         ['Elevator maintenance', 12, 150],
-        ['Concierge salary', 1, 430],
+        ['Building keeper salary', 1, 430],
         ['Stairs cleaning', 20, 95],
         ['Common electricity', 25, 230],
     ];
@@ -257,7 +257,7 @@ class DemoSeed extends Command
         $this->info('Demo data ready.');
         $this->line('Admin:  '.config('building.admin.username').' / (ADMIN_PASSWORD)');
         $this->line('Clients: demo (phone '.$demoPhone.') and e.g. nadine.khoury, georges.haddad / (DEMO_PASSWORD)');
-        $this->line('Concierge: concierge / (DEMO_PASSWORD)');
+        $this->line('Building keeper: concierge / (DEMO_PASSWORD)');
         $this->line('Tenant: tenant / (DEMO_PASSWORD)');
 
         return self::SUCCESS;

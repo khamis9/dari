@@ -33,7 +33,7 @@ enum AdminAlert: string
     public function description(): string
     {
         return match ($this) {
-            self::Maintenance => __('A client, tenant or concierge sends a request.'),
+            self::Maintenance => __('A client, tenant or building keeper sends a request.'),
             self::Payment => __('Another admin records a payment or a rent payment.'),
             self::RentOverdue => __('A rent installment passes its due date unpaid.'),
             self::Renewal => __('A lease or a client contract renews soon.'),

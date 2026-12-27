@@ -261,7 +261,7 @@ class DemoShowcase extends Command
             ['name' => 'Cedars Building', 'region' => Region::Baabda, 'location' => 'Hazmieh Main Road, Hazmieh', 'plot' => '3310', 'floors' => 4, 'base' => 135, 'last' => 2,
                 'notes' => 'Entrance gate code changes every 6 months.'],
             ['name' => 'Marina Tower', 'region' => Region::Metn, 'location' => 'Waterfront Road, Jal el Dib', 'plot' => '872', 'floors' => 5, 'base' => 145, 'last' => 1,
-                'notes' => 'Two elevators. Roof access only with the concierge.'],
+                'notes' => 'Two elevators. Roof access only with the building keeper.'],
             ['name' => 'Rawda Heights', 'region' => Region::Aley, 'location' => 'Old Saida Road, Choueifat', 'plot' => '2210', 'floors' => 4, 'base' => 110, 'last' => 1,
                 'notes' => 'Water pump room is in the basement, key at the office.'],
         ];
@@ -431,11 +431,11 @@ class DemoShowcase extends Command
                 [4, 'دهان الدرج', 'تم دهان الدرج هذا الأسبوع. تجدون الصور قبل وبعد. يرجى عدم ترك أي أغراض على الطبقات.', ['before' => 2, 'after' => 2]],
             ],
             'Marina Tower' => [
-                [60, 'Welcome to the new concierge', 'Please welcome Mr. Hassan, who joins us as concierge. He is available from 7 am to 7 pm.', []],
+                [60, 'Welcome to the new building keeper', 'Please welcome Mr. Hassan, who joins us as building keeper. He is available from 7 am to 7 pm.', []],
                 [35, 'Fire safety inspection', 'The civil defense inspection is scheduled for next month. Please keep the corridors free of storage.', []],
                 [17, 'Elevator B slower than usual', 'The technician is aware that elevator B is slow and will visit during the monthly maintenance.', []],
                 [9, 'Lobby floor repair: before and after', 'The loose tiles in the lobby were replaced. Here is how it looked before the work, and after.', ['before' => 2, 'after' => 2]],
-                [3, 'Roof terrace open for residents', 'The roof terrace is open again after the cleaning. Please ask the concierge for the key.', ['gallery' => 3]],
+                [3, 'Roof terrace open for residents', 'The roof terrace is open again after the cleaning. Please ask the building keeper for the key.', ['gallery' => 3]],
             ],
             default => [
                 [58, 'ترحيب بالسكان', 'أهلاً بكم في بناية الروضة. للتواصل مع الإدارة يرجى الاتصال بالمكتب في أوقات الدوام.', []],
@@ -466,7 +466,7 @@ class DemoShowcase extends Command
 
                 $monthly = self::MONTHLY;
                 if ($hasConcierge) {
-                    $monthly[] = ['Concierge salary', 'راتب الحارس', 1, 430];
+                    $monthly[] = ['Building keeper salary', 'راتب حارس المبنى', 1, 430];
                 }
 
                 foreach ($monthly as [$en, $arabic, $day, $base]) {
@@ -573,7 +573,7 @@ class DemoShowcase extends Command
             [2, 20, ['Your chalet is ready for the season', 'The chalet was cleaned and checked. Here are photos of the work. Keys are with the office.'], ['ar' => ['الشاليه جاهز للموسم', 'تم تنظيف الشاليه وفحصه. تجدون صور العمل أدناه. المفاتيح في المكتب.']], ['gallery' => 3]],
             [3, 33, ['Rent collected this month', 'This month’s rent for your office was collected and is in your statement. Thank you.'], ['ar' => ['تم تحصيل إيجار هذا الشهر', 'تم تحصيل إيجار مكتبك لهذا الشهر وهو ظاهر في كشف الحساب. شكراً لك.']]],
             [5, 9, ['Quote for the balcony repair', 'The contractor’s quote for the balcony railing is ready. Please call us to approve it.'], ['ar' => ['عرض سعر لإصلاح الشرفة', 'أصبح عرض المقاول لإصلاح درابزين الشرفة جاهزاً. يرجى الاتصال بنا للموافقة عليه.']], ['before' => 1, 'after' => 1]],
-            [7, 3, ['Statement ready', 'Your account statement for the year is ready. You can ask us for a PDF copy.'], ['ar' => ['كشف الحساب جاهز', 'كشف حسابك السنوي جاهز. يمكنك طلب نسخة PDF منه.']]],
+            [7, 3, ['Statement ready', 'Your statement of account for the year is ready. You can ask us for a PDF copy.'], ['ar' => ['كشف الحساب جاهز', 'كشف حسابك السنوي جاهز. يمكنك طلب نسخة PDF منه.']]],
         ];
 
         foreach ($items as $item) {
@@ -1171,7 +1171,7 @@ class DemoShowcase extends Command
             ['Client (2 properties)', $this->clients[0], '/my'],
             ['Client, building representative', $building->representative, '/my'],
             ['Tenant', $lease->tenant, '/rent'],
-            ['Concierge', $building->concierge, '/building'],
+            ['Building keeper', $building->concierge, '/building'],
         ];
 
         $this->table(['Role', 'Name', 'Username', 'Phone', 'Password', 'Opens'], array_map(fn (array $row): array => [

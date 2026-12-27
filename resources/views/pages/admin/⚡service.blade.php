@@ -168,7 +168,7 @@ new #[Title('Service')] class extends Component {
                         <x-slot:head>
                             <x-th>{{ $payment ? __('Paid on') : __('Done on') }}</x-th>
                             <x-th>{{ __('Notes') }}</x-th>
-                            <x-th>{{ __('Documents') }}</x-th>
+                            <x-th>{{ __('Documents (count)') }}</x-th>
                             <x-th>{{ __('Charged') }}</x-th>
                             <x-th end>{{ __('Amount') }}</x-th>
                         </x-slot:head>

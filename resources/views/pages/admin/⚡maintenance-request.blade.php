@@ -117,7 +117,7 @@ new #[Title('Maintenance request')] class extends Component {
     $role = match (true) {
         $requester === null => null,
         $requester->isTenant() => __('Tenant'),
-        $requester->isConcierge() => __('Concierge'),
+        $requester->isConcierge() => __('Building keeper'),
         default => __('Client'),
     };
     $next = $maintenanceRequest->status->next();

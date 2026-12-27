@@ -50,7 +50,7 @@ final class Locales
         $previousDates = Date::getLocale();
 
         app()->setLocale($locale);
-        Date::setLocale(self::dateLocale($locale));
+        Date::setLocale($locale);
 
         try {
             return $callback();
@@ -58,6 +58,21 @@ final class Locales
             app()->setLocale($previous);
             Date::setLocale($previousDates);
         }
+    }
+
+    /**
+     * The same thing in every language: code => what the callback gives for it.
+     *
+     * @template T
+     *
+     * @param  callable(string): T  $callback
+     * @return array<string, T>
+     */
+    public static function each(callable $callback): array
+    {
+        $codes = self::codes();
+
+        return array_combine($codes, array_map($callback, $codes));
     }
 
     /**
@@ -87,14 +102,6 @@ final class Locales
     public static function label(string $locale): string
     {
         return self::SUPPORTED[$locale] ?? $locale;
-    }
-
-    /**
-     * Locale for dates: Arabic uses the month names written in Lebanon ("كانون الأول", not "ديسمبر").
-     */
-    public static function dateLocale(string $locale): string
-    {
-        return $locale === 'ar' ? 'ar_LB' : $locale;
     }
 
     /**

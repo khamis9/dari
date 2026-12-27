@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\AccountSetup;
+use App\Support\Money;
 use App\Validation\ClientRules;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
@@ -21,10 +22,12 @@ use Livewire\WithFileUploads;
 
 /*
 | Add or edit a property. Three kinds, each with its own fields:
-| - a building: name, region, exact location, plot and block, photo, notes (its units are added from it);
+| - a building: name, region, neighborhood, exact location, cadastral area, plot and block, photo, notes (its
+|   units are added from it);
 | - a unit of a building (apartment or commercial): number, floor, area, section, client;
-| - a standalone property (apartment, chalet, villa or commercial): client, name, region, location,
-|   plot / section / block, floor, area, photo, notes.
+| - a standalone property (apartment, chalet, villa or commercial): client, name, region, neighborhood,
+|   location, cadastral area, plot / section / block, floor, area, photo, notes.
+| Units and standalone properties can be marked for sale, with an optional asking price (admins only).
 */
 new #[Title('Property')] class extends Component {
     use WithFileUploads;
@@ -45,6 +48,10 @@ new #[Title('Property')] class extends Component {
     public string $name = '';
     public string $region = '';
     public string $location = '';
+    public string $neighborhood = '';
+    public string $cadastral_area = '';
+    public bool $for_sale = false;
+    public string $asking_price = '';
     public string $cadastral_plot = '';
     public string $cadastral_section = '';
     public string $cadastral_block = '';
@@ -72,6 +79,10 @@ new #[Title('Property')] class extends Component {
             $this->name = $property->name;
             $this->region = $property->region->value ?? '';
             $this->location = $property->location ?? '';
+            $this->neighborhood = $property->neighborhood ?? '';
+            $this->cadastral_area = $property->cadastral_area ?? '';
+            $this->for_sale = (bool) $property->for_sale;
+            $this->asking_price = $property->asking_price_cents === null ? '' : Money::toInput($property->asking_price_cents);
             $this->cadastral_plot = $property->cadastral_plot ?? '';
             $this->cadastral_section = $property->cadastral_section ?? '';
             $this->cadastral_block = $property->cadastral_block ?? '';
@@ -153,11 +164,25 @@ new #[Title('Property')] class extends Component {
         } else {
             $rules['region'] = ['required', Rule::enum(Region::class)];
             $rules['location'] = ['nullable', 'string', 'max:255'];
+            $rules['neighborhood'] = ['nullable', 'string', 'max:255'];
+            $rules['cadastral_area'] = ['nullable', 'string', 'max:255'];
             $rules['notes'] = ['nullable', 'string', 'max:5000'];
             $rules['photo'] = Property::photoRules();
         }
 
+        $askingCents = ! $building && $this->for_sale && trim($this->asking_price) !== '' ? Money::parse($this->asking_price) : null;
+
         if (! $building) {
+            $rules['for_sale'] = ['boolean'];
+
+            if ($this->for_sale) {
+                $rules['asking_price'] = ['nullable', function (string $attribute, mixed $value, Closure $fail) use ($askingCents): void {
+                    if ($askingCents === null || $askingCents <= 0) {
+                        $fail(__('Enter an amount like 125 or 125.50.'));
+                    }
+                }];
+            }
+
             $rules['floor'] = ['nullable', 'integer', 'between:-10,200'];
             // A unit's area splits the building's expenses: it is required there.
             $rules['area'] = [$unit ? 'required' : 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999.99'];
@@ -174,6 +199,9 @@ new #[Title('Property')] class extends Component {
         $this->validate($rules, Property::photoMessages(), [
             'name' => $unit ? __('Unit number') : __('Name'),
             'region' => __('Region'),
+            'neighborhood' => __('Neighborhood'),
+            'cadastral_area' => __('Cadastral area'),
+            'asking_price' => __('Asking price (USD)'),
             'floor' => __('Floor'),
             'area' => __('Area (m²)'),
             'client_id' => __('Client'),
@@ -183,7 +211,7 @@ new #[Title('Property')] class extends Component {
 
         $newClient = null;
 
-        $property = DB::transaction(function () use (&$newClient, $building, $unit) {
+        $property = DB::transaction(function () use (&$newClient, $building, $unit, $askingCents) {
             $ownerId = null;
 
             if (! $building && $this->clientMode === 'new') {
@@ -209,6 +237,10 @@ new #[Title('Property')] class extends Component {
                 'name' => trim($this->name),
                 'region' => $unit ? null : $this->region,
                 'location' => $unit ? null : ($this->location ?: null),
+                'neighborhood' => $unit ? null : (trim($this->neighborhood) ?: null),
+                'cadastral_area' => $unit ? null : (trim($this->cadastral_area) ?: null),
+                'for_sale' => ! $building && $this->for_sale,
+                'asking_price_cents' => $askingCents,
                 'cadastral_plot' => $unit ? null : ($this->cadastral_plot ?: null),
                 'cadastral_section' => $building ? null : ($this->cadastral_section ?: null),
                 'cadastral_block' => $unit ? null : ($this->cadastral_block ?: null),
@@ -352,7 +384,9 @@ new #[Title('Property')] class extends Component {
                         </optgroup>
                     @endforeach
                 </flux:select>
+                <flux:input wire:model="neighborhood" :label="__('Neighborhood')" dir="auto" />
                 <flux:input wire:model="location" :label="__('Exact location')" :description="__('Street, building, landmark or a map link')" />
+                <flux:input wire:model="cadastral_area" :label="__('Cadastral area')" dir="auto" />
             @endunless
 
             {{-- Cadastral number: عقار / القسم / بلوك. A building has the plot and block, a unit its section. --}}
@@ -375,6 +409,17 @@ new #[Title('Property')] class extends Component {
                 <div class="grid grid-cols-2 gap-3">
                     <flux:input wire:model="floor" :label="__('Floor')" inputmode="numeric" dir="ltr" />
                     <flux:input wire:model="area" :label="__('Area (m²)')" inputmode="decimal" :required="$unit" dir="ltr" />
+                </div>
+            @endunless
+
+            @unless ($isBuilding)
+                <div class="flex flex-col gap-3" data-test="sale">
+                    <flux:checkbox wire:model.live="for_sale" :label="__('For sale')" />
+
+                    @if ($for_sale)
+                        <flux:input wire:model="asking_price" :label="__('Asking price (USD)')" :description="__('Optional. Only admins see that it is for sale, and the price.')"
+                                    inputmode="decimal" dir="ltr" placeholder="0.00" data-test="asking-price" />
+                    @endif
                 </div>
             @endunless
 

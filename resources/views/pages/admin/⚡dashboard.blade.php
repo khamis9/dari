@@ -155,7 +155,7 @@ new #[Title('Dashboard')] class extends Component {
         </div>
 
         <a href="{{ route('admin.maintenance.index') }}" wire:navigate class="pressable flex min-w-0 flex-col rounded-[20px] bg-surface p-3.5 shadow-hairline lg:p-5" data-test="open-maintenance">
-            <p class="text-[13px] text-muted">{{ __('Open maintenance requests') }}</p>
+            <p class="text-[13px] text-muted">{{ __('Open maintenance requests (count)') }}</p>
             <p class="mt-1.5 font-latin text-[24px] font-extrabold tracking-[-0.8px] lg:text-[30px]">{{ $maintenance['open'] }}</p>
             <p @class(['mt-auto flex items-center gap-1.5 pt-2 text-[12px] font-semibold', 'text-owes' => $maintenance['urgent'] > 0, 'text-muted' => $maintenance['urgent'] === 0])>
                 @if ($maintenance['urgent'] > 0)<x-icon name="alert" :size="14" />@endif
@@ -176,10 +176,10 @@ new #[Title('Dashboard')] class extends Component {
                 <x-figure :label="__('Collected from clients in :year', ['year' => $year])" :cents="$accounts['collected_year']" />
             </dl>
             <dl class="grid grid-cols-2 gap-x-3 gap-y-3.5 border-t border-line pt-3.5">
-                <x-figure :label="__('Clients')" :value="$accounts['clients']" />
-                <x-figure :label="__('Buildings')" :value="$accounts['buildings']" />
-                <x-figure :label="__('Units in buildings')" :value="$accounts['units']" />
-                <x-figure :label="__('Other properties')" :value="$accounts['standalone']" />
+                <x-figure :label="__('Clients (count)')" :value="$accounts['clients']" />
+                <x-figure :label="__('Buildings (count)')" :value="$accounts['buildings']" />
+                <x-figure :label="__('Units in buildings (count)')" :value="$accounts['units']" />
+                <x-figure :label="__('Other properties (count)')" :value="$accounts['standalone']" />
             </dl>
             @if ($accounts['top']->isNotEmpty())
                 <div class="border-t border-line pt-3.5">
@@ -203,7 +203,7 @@ new #[Title('Dashboard')] class extends Component {
 
         <x-dashboard-card id="rentals" icon="key" :title="__('Rentals')" :href="route('admin.rentals.index')" :link="__('All leases')">
             <dl class="grid grid-cols-2 gap-x-3 gap-y-3.5">
-                <x-figure :label="__('Active leases')" :value="$rentals['active']" :note="$rentals['upcoming'] > 0 ? __(':count starting later', ['count' => $rentals['upcoming']]) : null" />
+                <x-figure :label="__('Active leases (count)')" :value="$rentals['active']" :note="$rentals['upcoming'] > 0 ? __(':count starting later', ['count' => $rentals['upcoming']]) : null" />
                 <x-figure :label="__('Overdue rent')" :cents="$rentals['overdue']" owes :note="$rentals['overdue_count'] > 0 ? trans_choice(':count installment|:count installments', $rentals['overdue_count']) : null" />
                 <x-figure :label="__('Rent due in :month', ['month' => $month])" :cents="$rentals['due_month']" />
                 <x-figure :label="__('Still to collect this month')" :cents="$rentals['due_month_left']" />
@@ -223,8 +223,8 @@ new #[Title('Dashboard')] class extends Component {
 
         <x-dashboard-card id="renewals" icon="calendar" :title="__('Renewals coming')" :href="route('admin.tracking.index', ['area' => TrackingArea::Dates->value])" :link="__('All dates')">
             <dl class="grid grid-cols-2 gap-x-3">
-                <x-figure :label="__('Leases, next 60 days')" :value="$renewals['leases']->count()" />
-                <x-figure :label="__('Client contracts, next 30 days')" :value="$renewals['contracts']->count()" />
+                <x-figure :label="__('Leases, next 60 days (count)')" :value="$renewals['leases']->count()" />
+                <x-figure :label="__('Client contracts, next 30 days (count)')" :value="$renewals['contracts']->count()" />
             </dl>
             @if ($renewalCount === 0)
                 <p class="border-t border-line pt-3.5 text-[14px] text-muted">{{ __('No renewals coming up.') }}</p>
@@ -246,9 +246,9 @@ new #[Title('Dashboard')] class extends Component {
         <x-dashboard-card id="maintenance" icon="wrench" :title="__('Maintenance')" :href="route('admin.maintenance.index')" :link="__('All requests')">
             <dl class="grid grid-cols-2 gap-x-3 gap-y-3.5">
                 @foreach (\App\Enums\MaintenanceStatus::open() as $status)
-                    <x-figure :label="$status->label()" :value="$maintenance['by_status'][$status->value]" />
+                    <x-figure :label="__(match ($status->value) { 'submitted' => 'Submitted (count)', 'received' => 'Received (count)', 'assigned' => 'Assigned (count)', default => 'In progress (count)' })" :value="$maintenance['by_status'][$status->value]" />
                 @endforeach
-                <x-figure :label="__('Completed, not closed')" :value="$maintenance['completed']" />
+                <x-figure :label="__('Completed, not closed (count)')" :value="$maintenance['completed']" />
                 <x-figure :label="__('Costs not charged')" :cents="$maintenance['uncharged']" :note="$maintenance['uncharged_count'] > 0 ? trans_choice(':count request|:count requests', $maintenance['uncharged_count']) : null" />
             </dl>
             @if ($maintenance['list']->isNotEmpty())
@@ -298,7 +298,7 @@ new #[Title('Dashboard')] class extends Component {
                 @endforeach
             </ul>
             <dl class="grid grid-cols-2 gap-x-3 gap-y-3.5 border-t border-line pt-3.5">
-                <x-figure :label="__('Active services')" :value="$services['active']" :note="$services['due'] > 0 ? __(':count due soon', ['count' => $services['due']]) : null" />
+                <x-figure :label="__('Active services (count)')" :value="$services['active']" :note="$services['due'] > 0 ? __(':count due soon', ['count' => $services['due']]) : null" />
                 <x-figure :label="__('Cost of work done in :year', ['year' => $year])" :cents="$services['cents']" :note="trans_choice(':count job|:count jobs', $services['done'])" />
                 <x-figure :label="__('Done, not charged')" :cents="$services['uncharged']" :note="$services['uncharged_count'] > 0 ? trans_choice(':count job|:count jobs', $services['uncharged_count']) : null" />
             </dl>

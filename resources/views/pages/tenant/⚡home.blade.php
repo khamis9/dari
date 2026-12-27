@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Locales;
 use App\Models\RentPayment;
 use App\Pdf\Documents;
 use App\Support\Money;
@@ -105,12 +106,15 @@ new #[Title('My rent')] class extends Component {
 
     {{-- The latest rent payments, each opening its receipt. --}}
     @if ($this->latestPayments->isNotEmpty())
-        <section class="flex flex-col gap-2.5 lg:max-w-[720px]" aria-labelledby="latest-rent-payments">
-            <h2 id="latest-rent-payments" class="text-[19px] font-bold ltr:tracking-[-0.3px] rtl:leading-[1.3]">{{ __('Latest payments') }}</h2>
+        <section class="flex flex-col gap-2.5 lg:max-w-[720px]" aria-labelledby="latest-rent-payments" x-data="{ pdfLang: '{{ app()->getLocale() }}' }">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="latest-rent-payments" class="text-[19px] font-bold ltr:tracking-[-0.3px] rtl:leading-[1.3]">{{ __('Latest payments') }}</h2>
+                <x-pdf-lang />
+            </div>
             <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                 @foreach ($this->latestPayments as $payment)
                     <li wire:key="latest-rent-payment-{{ $payment->id }}">
-                        <a href="{{ Documents::rentReceiptUrl($payment) }}" download class="pressable flex items-center gap-3 py-[13px]" data-test="tenant-receipt">
+                        <a @include('partials.pdf-link', ['urls' => Locales::each(fn ($l) => Documents::rentReceiptUrl($payment, $l))]) download class="pressable flex items-center gap-3 py-[13px]" data-test="tenant-receipt">
                             <x-history-icon payment />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-[14.5px] font-semibold">{!! __('Receipt :number', ['number' => '<bdi dir="ltr" class="font-latin">'.e($payment->receiptNumber()).'</bdi>']) !!}</p>

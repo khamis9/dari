@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Enums\PropertyType;
 use App\Enums\Region;
+use App\Support\Locales;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +33,10 @@ use InvalidArgumentException;
  * @property string $name Building name, unit number ("3B") or standalone label.
  * @property Region|null $region Units: see effectiveRegion().
  * @property string|null $location
+ * @property string|null $cadastral_area المنطقة العقارية. Units: see effectiveCadastralArea().
+ * @property string|null $neighborhood الحي. Units: see effectiveNeighborhood().
+ * @property bool $for_sale Units and standalone properties; admins only, never shown to anyone else.
+ * @property int|null $asking_price_cents Optional, only while for sale.
  * @property string|null $cadastral_plot عقار
  * @property string|null $cadastral_section القسم
  * @property string|null $cadastral_block بلوك
@@ -46,7 +52,10 @@ use InvalidArgumentException;
 #[Fillable([
     'type', 'building_id', 'owner_id', 'name', 'region', 'location',
     'cadastral_plot', 'cadastral_section', 'cadastral_block', 'floor', 'area', 'photo_path', 'notes',
+    'cadastral_area', 'neighborhood', 'for_sale', 'asking_price_cents',
 ])]
+// Admins only: never in an array or JSON of a property (which could reach a client's browser).
+#[Hidden(['for_sale', 'asking_price_cents'])]
 class Property extends Model
 {
     /** @use HasFactory<PropertyFactory> */
@@ -86,6 +95,8 @@ class Property extends Model
             'region' => Region::class,
             'floor' => 'integer',
             'area' => 'decimal:2',
+            'for_sale' => 'boolean',
+            'asking_price_cents' => 'integer',
         ];
     }
 
@@ -202,6 +213,18 @@ class Property extends Model
         return $this->isUnit() ? $this->building?->location : $this->location;
     }
 
+    /** Units take their building's cadastral area. */
+    public function effectiveCadastralArea(): ?string
+    {
+        return $this->isUnit() ? $this->building?->cadastral_area : $this->cadastral_area;
+    }
+
+    /** Units take their building's neighborhood. */
+    public function effectiveNeighborhood(): ?string
+    {
+        return $this->isUnit() ? $this->building?->neighborhood : $this->neighborhood;
+    }
+
     /**
      * How a client or a message names it: "Apartment 3B" for a unit, the name for anything else.
      */
@@ -211,9 +234,12 @@ class Property extends Model
             return $this->name;
         }
 
+        // A left-to-right mark keeps "3B" in one piece after the Arabic word (without it: "3 … B").
+        $name = Locales::isRtl() ? "\u{200E}{$this->name}" : $this->name;
+
         return $this->type === PropertyType::Commercial
-            ? __('Commercial unit :name', ['name' => $this->name])
-            : __('Apartment :name', ['name' => $this->name]);
+            ? __('Commercial unit :name', ['name' => $name])
+            : __('Apartment :name', ['name' => $name]);
     }
 
     /** With its building: "Sahat Residence · Apartment 3B", or just the name of a standalone property. */

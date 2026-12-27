@@ -16,66 +16,70 @@ use Illuminate\Support\Facades\URL;
 /**
  * The two PDFs, receipt voucher (for a payment or a rent payment) and account statement, and the links
  * to them: one for the logged-in admin, client or tenant, and a signed one that expires, to send on WhatsApp (it opens without logging in).
- * Both documents carry English and Arabic side by side, whoever opens them.
+ * Each document is in one language, English or Arabic, chosen by whoever asks for it (?lang=).
  */
 class Documents
 {
     public function __construct(private PdfRenderer $renderer) {}
 
-    public function receipt(Payment $payment): string
+    public function receipt(Payment $payment, string $locale): string
     {
         $payment->loadMissing('property.building', 'property.owner');
 
-        return $this->renderer->render('pdf.receipt', ['payment' => $payment], 'Receipt voucher '.$payment->receiptNumber());
+        return Locales::with($locale, fn (): string => $this->renderer->render('pdf.receipt', ['payment' => $payment], __('Receipt voucher').' '.$payment->receiptNumber()));
     }
 
     /** A tenant's rent payment: the same voucher, for the rent of one installment's period. */
-    public function rentReceipt(RentPayment $payment): string
+    public function rentReceipt(RentPayment $payment, string $locale): string
     {
         $payment->loadMissing('lease.property.building', 'installment');
 
-        return $this->renderer->render('pdf.receipt', ['rentPayment' => $payment], 'Receipt voucher '.$payment->receiptNumber());
+        return Locales::with($locale, fn (): string => $this->renderer->render('pdf.receipt', ['rentPayment' => $payment], __('Receipt voucher').' '.$payment->receiptNumber()));
     }
 
-    public function statement(Statement $statement): string
+    public function statement(Statement $statement, string $locale): string
     {
-        return $this->renderer->render('pdf.statement', ['statement' => $statement], 'Account statement');
+        return Locales::with($locale, fn (): string => $this->renderer->render('pdf.statement', ['statement' => $statement], __('Statement of account')));
     }
 
-    /** Download for the logged-in admin or client. */
-    public static function receiptUrl(Payment $payment): string
+    /** For the logged-in admin or client: a download, or ($print) shown in the browser to print. */
+    public static function receiptUrl(Payment $payment, ?string $locale = null, bool $print = false): string
     {
-        return route('documents.receipt', $payment);
+        return route('documents.receipt', ['payment' => $payment, ...self::options($locale, $print)]);
     }
 
-    public static function sharedReceiptUrl(Payment $payment): string
+    public static function sharedReceiptUrl(Payment $payment, ?string $locale = null): string
     {
-        return URL::temporarySignedRoute('documents.shared.receipt', self::linkExpiry(), ['payment' => $payment]);
+        return URL::temporarySignedRoute('documents.shared.receipt', self::linkExpiry(), ['payment' => $payment, ...self::options($locale)]);
     }
 
-    /** Download for the logged-in admin or tenant. */
-    public static function rentReceiptUrl(RentPayment $payment): string
+    /** For the logged-in admin or tenant. */
+    public static function rentReceiptUrl(RentPayment $payment, ?string $locale = null, bool $print = false): string
     {
-        return route('documents.rent-receipt', $payment);
+        return route('documents.rent-receipt', ['rentPayment' => $payment, ...self::options($locale, $print)]);
     }
 
-    public static function sharedRentReceiptUrl(RentPayment $payment): string
+    public static function sharedRentReceiptUrl(RentPayment $payment, ?string $locale = null): string
     {
-        return URL::temporarySignedRoute('documents.shared.rent-receipt', self::linkExpiry(), ['rentPayment' => $payment]);
+        return URL::temporarySignedRoute('documents.shared.rent-receipt', self::linkExpiry(), ['rentPayment' => $payment, ...self::options($locale)]);
     }
 
-    public static function statementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to): string
+    public static function statementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to, ?string $locale = null, bool $print = false): string
     {
+        $parameters = [...self::period($from, $to), ...self::options($locale, $print)];
+
         return $subject instanceof Property
-            ? route('documents.statements.property', ['property' => $subject, ...self::period($from, $to)])
-            : route('documents.statements.client', ['client' => $subject, ...self::period($from, $to)]);
+            ? route('documents.statements.property', ['property' => $subject, ...$parameters])
+            : route('documents.statements.client', ['client' => $subject, ...$parameters]);
     }
 
-    public static function sharedStatementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to): string
+    public static function sharedStatementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to, ?string $locale = null): string
     {
+        $parameters = [...self::period($from, $to), ...self::options($locale)];
+
         return $subject instanceof Property
-            ? URL::temporarySignedRoute('documents.shared.statements.property', self::linkExpiry(), ['property' => $subject, ...self::period($from, $to)])
-            : URL::temporarySignedRoute('documents.shared.statements.client', self::linkExpiry(), ['client' => $subject, ...self::period($from, $to)]);
+            ? URL::temporarySignedRoute('documents.shared.statements.property', self::linkExpiry(), ['property' => $subject, ...$parameters])
+            : URL::temporarySignedRoute('documents.shared.statements.client', self::linkExpiry(), ['client' => $subject, ...$parameters]);
     }
 
     public static function linkDays(): int
@@ -88,25 +92,27 @@ class Documents
         return now()->addDays(self::linkDays());
     }
 
-    /**
-     * A date in English and in Arabic (month names as written in Lebanon): ["11 December 2026", "11 كانون الأول 2026"].
-     *
-     * @return array{0: string, 1: string}
-     */
-    public static function dates(DateTimeInterface $date): array
+    /** A date in the PDF's language: "11 December 2026", "11 ديسمبر 2026". */
+    public static function date(DateTimeInterface $date): string
     {
-        $date = Carbon::instance($date);
-
-        return [
-            $date->copy()->settings(['locale' => 'en'])->translatedFormat('j F Y'),
-            $date->copy()->settings(['locale' => Locales::dateLocale('ar')])->translatedFormat('j F Y'),
-        ];
+        return Carbon::instance($date)->settings(['locale' => app()->getLocale()])->translatedFormat('j F Y');
     }
 
     /**
-     * Text of either language placed inside a left-to-right cell: when it starts as Arabic it is embedded
-     * right to left (RLE … PDF), so "Sahat Residence · الشقة 3B" or a date keeps its order. (mPDF takes the
-     * direction of a table cell, not of a block inside it.)
+     * An amount, phone or page number, kept left to right inside an Arabic PDF. An English PDF needs no
+     * marks, and its font would draw them as boxes.
+     */
+    public static function ltr(string $text): string
+    {
+        return Locales::isRtl() ? "\u{202A}{$text}\u{202C}" : $text;
+    }
+
+    /**
+     * Text of either language placed in a table cell of the other direction: it is embedded in its own
+     * direction (RLE or LRE … PDF), so "Sahat Residence · الشقة 3B" or a date keeps its order. (mPDF takes
+     * the direction of a table cell, not of a block inside it.) In an Arabic PDF, text that has any Arabic
+     * stays right to left, so "Sahat Residence · الشقة 3B" reads in that order. The left-to-right mark of a
+     * unit label becomes an embedding here: the PDF fonts would draw the mark itself as a box.
      */
     public static function text(?string $text): string
     {
@@ -114,37 +120,24 @@ class Documents
             return '';
         }
 
+        $text = preg_replace('/\x{200E}(.+)$/u', "\u{202A}$1\u{202C}", $text);
+
         preg_match('/[\p{Arabic}\p{Latin}]/u', $text, $m);
+        $arabic = isset($m[0]) && preg_match('/\p{Arabic}/u', $m[0]) === 1;
 
-        return isset($m[0]) && preg_match('/\p{Arabic}/u', $m[0]) === 1 ? "\u{202B}{$text}\u{202C}" : $text;
-    }
-
-    /** Arabic text inside a left-to-right cell, embedded right to left. */
-    public static function rtl(string $text): string
-    {
-        return "\u{202B}{$text}\u{202C}";
-    }
-
-    /**
-     * A translated text in English and in Arabic.
-     *
-     * @param  array<string, mixed>  $replace
-     * @return array{0: string, 1: string}
-     */
-    public static function t(string $key, array $replace = []): array
-    {
-        return [__($key, $replace, 'en'), __($key, $replace, 'ar')];
+        return match (true) {
+            $arabic && ! Locales::isRtl() => "\u{202B}{$text}\u{202C}",
+            Locales::isRtl() && preg_match('/\p{Arabic}/u', $text) !== 1 => "\u{202A}{$text}\u{202C}",
+            default => $text,
+        };
     }
 
     /**
-     * Something whose wording depends on the language, in English and in Arabic.
-     *
-     * @param  callable(): string  $text
-     * @return array{0: string, 1: string}
+     * @return array{lang?: string, print?: int}
      */
-    public static function both(callable $text): array
+    private static function options(?string $locale, bool $print = false): array
     {
-        return [Locales::with('en', $text), Locales::with('ar', $text)];
+        return [...($locale === null ? [] : ['lang' => $locale]), ...($print ? ['print' => 1] : [])];
     }
 
     /**

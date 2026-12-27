@@ -30,7 +30,7 @@ class SetLocale
         }
 
         app()->setLocale($locale);
-        Date::setLocale(Locales::dateLocale($locale));
+        Date::setLocale($locale);
 
         return $next($request);
     }

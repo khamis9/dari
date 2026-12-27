@@ -6,7 +6,6 @@ use App\Models\Lease;
 use App\Notifications\Admin\LeaseRenewalDue;
 use App\Notifications\Admin\PaymentRecorded;
 use App\Notifications\Admin\RentWentOverdue;
-use App\Support\Locales;
 use Illuminate\Support\Carbon;
 
 /**
@@ -59,6 +58,6 @@ abstract class LeaseNotification extends AppNotification
     /** "5 January 2027", in the current language (Lebanese month names in Arabic). */
     protected static function date(string $date): string
     {
-        return Carbon::parse($date)->settings(['locale' => Locales::dateLocale(app()->getLocale())])->translatedFormat('j F Y');
+        return Carbon::parse($date)->settings(['locale' => app()->getLocale()])->translatedFormat('j F Y');
     }
 }

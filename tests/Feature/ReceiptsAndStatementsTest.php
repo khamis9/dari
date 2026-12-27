@@ -6,7 +6,9 @@ use App\Models\Payment;
 use App\Models\Property;
 use App\Models\User;
 use App\Pdf\Documents;
+use App\Support\Locales;
 use App\Support\Statement;
+use App\Support\WhatsApp;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
@@ -99,16 +101,25 @@ test('the payment form records who collected it and what it is for; the collecto
     $this->get(route('admin.payments.edit', $payment))->assertOk()->assertSeeInOrder(['Receipt', '2026/1', 'Collected by', 'Rami Admin']);
     $this->get(route('admin.receipts.index'))->assertOk()->assertSee('2026/1')->assertSee('Rami Admin')->assertSee('Georges Haddad');
 
-    // The PDF is rendered from a view that never names the collector.
-    $html = view('pdf.receipt', ['payment' => $payment->load('property.building')])->render();
+    // The PDF is rendered from a view that never names the collector. One language each.
+    $payment->load('property.building');
+    $html = view('pdf.receipt', ['payment' => $payment])->render();
+    $arabic = Locales::with('ar', fn () => view('pdf.receipt', ['payment' => $payment])->render());
     expect($html)->not->toContain('Rami Admin')
         ->and($html)->toContain('2026/1')
         ->and($html)->toContain('Georges Haddad')
         ->and($html)->toContain('Common areas, first half')
         ->and($html)->toContain('One hundred and twenty US dollars')
-        ->and($html)->toContain('فقط مئة وعشرون دولاراً أميركياً لا غير')
-        ->and($html)->toContain('إدارة أملاك الغير')
-        ->and($html)->toContain('Third-party property management');
+        ->and($html)->toContain('Third-party property management')
+        ->and($html)->not->toMatch('/\p{Arabic}/u')
+        ->and($arabic)->toContain('فقط مئة وعشرون دولاراً أميركياً لا غير', 'إدارة أملاك الغير', 'سند قبض')
+        ->and($arabic)->not->toContain('Third-party property management', 'Receipt voucher', 'One hundred');
+
+    $statement = fn (string $locale): string => Locales::with($locale, fn () => view('pdf.statement', [
+        'statement' => Statement::forProperty($this->apt, CarbonImmutable::parse('2026-01-01'), CarbonImmutable::parse('2026-12-31')),
+    ])->render());
+    expect($statement('en'))->toContain('Statement of account', 'Opening balance')->not->toMatch('/\p{Arabic}/u')
+        ->and($statement('ar'))->toContain('كشف حساب', 'الرصيد الافتتاحي')->not->toContain('Statement of account', 'Opening balance');
 });
 
 test('a period on the receipt needs both dates, in order', function () {
@@ -144,6 +155,14 @@ test('the receipts log searches by number, client and collector, and is for admi
 test('the receipt is a real PDF with the Arabic and Latin fonts embedded, downloaded as a file', function () {
     $payment = receiptPay($this->apt, 123456);
 
+    // In the app's language unless another is asked for; Arabic has its own font.
+    $arabic = $this->actingAs($this->admin)->get(route('documents.receipt', ['payment' => $payment, 'lang' => 'ar']))->assertOk()->getContent();
+    expect($arabic)->toStartWith('%PDF-')->toContain('IBMPlexSansArabic');
+
+    $this->get(route('documents.receipt', ['payment' => $payment, 'print' => 1]))
+        ->assertOk()
+        ->assertHeader('Content-Disposition', 'inline; filename="receipt-2026-1.pdf"');
+
     $response = $this->actingAs($this->admin)->get(route('documents.receipt', $payment))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf')
@@ -151,9 +170,9 @@ test('the receipt is a real PDF with the Arabic and Latin fonts embedded, downlo
 
     $pdf = $response->getContent();
     expect($pdf)->toStartWith('%PDF-')
-        // Arabic is set in IBM Plex Sans Arabic (shaped by mPDF's OpenType engine), Latin in Plus Jakarta Sans.
-        ->and($pdf)->toContain('IBMPlexSansArabic')
-        ->and($pdf)->toContain('PlusJakartaSans');
+        // English is set in Plus Jakarta Sans only; Arabic in IBM Plex Sans Arabic (shaped by mPDF's OpenType engine).
+        ->and($pdf)->toContain('PlusJakartaSans')
+        ->and($pdf)->not->toContain('IBMPlexSansArabic');
 });
 
 test('statement: opening balance, every charge and payment of the period with the running balance, closing balance', function () {
@@ -240,7 +259,7 @@ test('the client sees each payment\'s receipt in their history, as a PDF link', 
         ->assertOk()
         ->assertSee('Receipt 2026/1')
         ->assertSee(route('documents.receipt', $payment), false)
-        ->assertSee('Account statement');
+        ->assertSee('Statement of account');
 });
 
 // ---------------------------------------------------------------- WhatsApp links
@@ -306,10 +325,18 @@ test('the statement goes to the client on WhatsApp in their language; a client s
 
     $text = receiptWaText($card->instance()->whatsappUrl);
     expect($card->instance()->whatsappUrl)->toStartWith('https://wa.me/9613123456?text=')
-        ->and($text)->toContain('كشف حسابك من 1 كانون الثاني 2026 إلى 30 حزيران 2026')
+        ->and($text)->toContain('كشف حسابك من 1 يناير 2026 إلى 30 يونيو 2026')
         ->and($text)->toContain('جميع عقاراتك');
 
     $link = receiptSharedLink($text);
+    expect($link)->toContain('lang=ar');
+
+    // The admin may choose English instead: the message and the PDF both.
+    $english = receiptWaText(WhatsApp::statementUrl($this->owner, CarbonImmutable::parse('2026-01-01'), CarbonImmutable::parse('2026-06-30'), 'en'));
+    expect($english)->toContain('Your statement of account from 1 January 2026')
+        ->and(receiptSharedLink($english))->toContain('lang=en');
+    $card->assertSee(e(WhatsApp::statementUrl($this->owner, CarbonImmutable::parse('2026-01-01'), CarbonImmutable::parse('2026-06-30'), 'en')), false);
+
     auth()->logout();
     $this->get($link)->assertOk()->assertHeader('Content-Type', 'application/pdf');
     $this->travel(8)->days();

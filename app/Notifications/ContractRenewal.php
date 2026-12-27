@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Models\Contract;
-use App\Support\Locales;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 
@@ -33,7 +32,7 @@ class ContractRenewal extends AppNotification
     public static function render(array $params): string
     {
         $date = Carbon::parse((string) ($params['date'] ?? 'today'))
-            ->settings(['locale' => Locales::dateLocale(app()->getLocale())])
+            ->settings(['locale' => app()->getLocale()])
             ->translatedFormat('j F Y');
 
         return isset($params['cents'])

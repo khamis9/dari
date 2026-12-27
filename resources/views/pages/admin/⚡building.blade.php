@@ -140,7 +140,7 @@ new #[Title('Building')] class extends Component {
             </div>
             <div class="grid grid-rows-3 gap-3">
                 <div class="flex items-center justify-between gap-3 rounded-2xl bg-surface px-[18px] py-3.5 shadow-hairline">
-                    <span class="text-[13.5px] text-muted">{{ __('Units') }}</span>
+                    <span class="text-[13.5px] text-muted">{{ __('Units (count)') }}</span>
                     <span class="font-latin text-[22px] font-extrabold">{{ $this->units->count() }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-3 rounded-2xl bg-surface px-[18px] py-3.5 shadow-hairline">
@@ -189,7 +189,7 @@ new #[Title('Building')] class extends Component {
 
         <section class="grid grid-cols-3 gap-2.5 lg:hidden">
             <div class="rounded-2xl bg-surface p-3">
-                <p class="text-[12px] font-medium text-muted">{{ __('Units') }}</p>
+                <p class="text-[12px] font-medium text-muted">{{ __('Units (count)') }}</p>
                 <p class="mt-1 font-latin text-[20px] font-extrabold">{{ $this->units->count() }}</p>
             </div>
             <div class="rounded-2xl bg-surface p-3">
@@ -271,7 +271,7 @@ new #[Title('Building')] class extends Component {
                               :search="implode(' ', [$apt->name, $apt->type->label(), $apt->owner?->name, $apt->owner?->phone, $apt->owner ? \App\Models\User::displayPhone($apt->owner->phone) : null])"
                               :sort="['unit' => $apt->name, 'owner' => $apt->owner?->name, 'floor' => $apt->floor, 'area' => (float) $apt->area, 'balance' => $balance]">
                             <td><x-unit-tile variant="sm" :number="$apt->name" /></td>
-                            <td class="font-semibold"><bdi>{{ $apt->owner?->name ?? __('No client') }}</bdi></td>
+                            <td class="font-semibold"><bdi>{{ $apt->owner?->name ?? __('No client') }}</bdi> <x-sale-chip :property="$apt" class="ms-1.5" /></td>
                             <td class="text-fg-2">{{ $apt->floor ?? '—' }}</td>
                             <td class="text-fg-2"><bdi dir="ltr" class="font-latin">{{ Property::displayArea($apt->area) }} m²</bdi></td>
                             <td @class(['text-end font-latin font-bold', 'text-owes' => $balance > 0, 'text-ok' => $balance <= 0])><bdi dir="ltr">{{ Money::format(abs($balance)) }}</bdi></td>
@@ -292,6 +292,7 @@ new #[Title('Building')] class extends Component {
                                     <p class="mt-0.5 text-[12.5px] text-muted">
                                         @if ($apt->type !== \App\Enums\PropertyType::Apartment){{ $apt->type->label() }} · @endif @if ($apt->floor !== null){{ __('Floor :floor', ['floor' => $apt->floor]) }} · @endif<bdi dir="ltr">{{ Property::displayArea($apt->area) }} m²</bdi>
                                     </p>
+                                    <x-sale-chip :property="$apt" class="mt-1" />
                                 </div>
                                 <div @class(['shrink-0 text-end', 'text-owes' => $balance > 0, 'text-ok' => $balance <= 0]) data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">
                                     <p class="font-latin text-[15px] font-extrabold"><bdi dir="ltr">{{ Money::format(abs($balance)) }}</bdi></p>

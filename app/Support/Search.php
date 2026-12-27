@@ -53,12 +53,14 @@ final class Search
                 ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like))));
     }
 
-    /** Buildings and standalone properties by name, location or cadastral plot (عقار). */
+    /** Buildings and standalone properties by name, location, cadastral plot (عقار) or area, neighborhood or client. */
     public static function topLevelProperties(Builder $query, string $search): void
     {
         self::everyWord($query, self::clean($search), fn (Builder $q, string $like) => $q->where('name', 'like', $like)
             ->orWhere('location', 'like', $like)
             ->orWhere('cadastral_plot', 'like', $like)
+            ->orWhere('cadastral_area', 'like', $like)
+            ->orWhere('neighborhood', 'like', $like)
             ->orWhereHas('owner', fn (Builder $o) => $o->where('name', 'like', $like)));
     }
 

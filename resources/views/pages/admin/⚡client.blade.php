@@ -228,6 +228,7 @@ new #[Title('Client')] class extends Component {
                                     <div class="min-w-0 flex-1">
                                         <p class="truncate text-[15px] font-bold"><bdi>{{ $property->isUnit() ? $property->building->name : $property->name }}</bdi></p>
                                         <p class="mt-0.5 truncate text-[12.5px] text-muted">{{ $property->isUnit() ? $property->label() : $property->type->label() }}</p>
+                                        <x-sale-chip :property="$property" class="mt-1" />
                                     </div>
                                     {{-- A credit has its minus, so that the rows add up to the balance above. --}}
                                     <div @class(['shrink-0 text-end', 'text-owes' => $owed > 0, 'text-ok' => $owed <= 0]) data-test="client-property-balance">

@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Locales;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Pdf\Documents;
@@ -62,7 +63,8 @@ new #[Title('Property')] class extends Component {
                 'title' => __('Payment'),
                 'meta' => __('Receipt :number', ['number' => $p->receiptNumber()]),
                 'cents' => -$p->amount_cents,
-                'href' => Documents::receiptUrl($p),
+                'href' => Documents::receiptUrl($p, app()->getLocale()),
+                'hrefs' => Locales::each(fn (string $l): string => Documents::receiptUrl($p, $l)),
                 'download' => true,
                 'created' => $p->created_at,
             ]);
@@ -155,8 +157,11 @@ new #[Title('Property')] class extends Component {
 
         <x-history-table :rows="$this->history" class="max-lg:hidden" />
 
-        <section class="flex flex-col gap-2.5 lg:hidden">
-            <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('History') }}</h2>
+        <section class="flex flex-col gap-2.5 lg:hidden" x-data="{ pdfLang: '{{ app()->getLocale() }}' }">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('History') }}</h2>
+                @if ($this->history->contains(fn (array $row): bool => isset($row['hrefs'])))<x-pdf-lang />@endif
+            </div>
 
             @if ($this->history->isEmpty())
                 <x-empty-state icon="clock">{{ __('Nothing here yet.') }}</x-empty-state>
@@ -164,7 +169,7 @@ new #[Title('Property')] class extends Component {
                 <ul class="divide-y divide-line rounded-[20px] bg-surface px-4 py-1 shadow-hairline">
                     @foreach ($this->history as $row)
                         <li wire:key="{{ $row['key'] }}">
-                            <{{ $row['href'] ? 'a' : 'div' }} @if ($row['href']) href="{{ $row['href'] }}" @if (empty($row['download'])) wire:navigate @else download @endif @endif
+                            <{{ $row['href'] ? 'a' : 'div' }} @if ($row['href']) @if (isset($row['hrefs'])) @include('partials.pdf-link', ['urls' => $row['hrefs']]) @else href="{{ $row['href'] }}" @endif @if (empty($row['download'])) wire:navigate @else download @endif @endif
                                @class(['flex items-center gap-3 py-[13px]', 'pressable' => $row['href']])>
                                 <x-history-icon :payment="$row['cents'] < 0" />
                                 <div class="min-w-0 flex-1">

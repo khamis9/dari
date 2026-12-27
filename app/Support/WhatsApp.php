@@ -16,8 +16,9 @@ use DateTimeInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * wa.me links with a prefilled message (to a client or a tenant), always in the receiver's saved language (Arabic by default),
- * whatever language the admin who sends it is using.
+ * wa.me links with a prefilled message (to a client or a tenant), in the receiver's saved language (Arabic by default),
+ * whatever language the admin who sends it is using. A message with a PDF can be asked in the other language: the
+ * message and the PDF then both use it.
  */
 class WhatsApp
 {
@@ -41,7 +42,6 @@ class WhatsApp
         return self::link($client, __('whatsapp.receipt', [
             'place' => self::placeLines($property, $locale),
             'amount' => Money::format($payment->amount_cents),
-            // Month names as written in Lebanon, like the rest of the app ("كانون الأول", not "ديسمبر").
             'date' => self::date($payment->payment_date, $locale),
             'balance' => self::balanceLine($property->balanceCents(), $locale),
             'app' => __(config('app.name'), [], $locale),
@@ -51,7 +51,7 @@ class WhatsApp
     /**
      * The receipt voucher as a PDF: a signed link that expires, for the client. Null without a client.
      */
-    public static function receiptPdfUrl(Payment $payment): ?string
+    public static function receiptPdfUrl(Payment $payment, ?string $locale = null): ?string
     {
         $property = $payment->property;
         $client = $property->owner;
@@ -60,14 +60,14 @@ class WhatsApp
             return null;
         }
 
-        $locale = $client->preferredLocale();
+        $locale ??= $client->preferredLocale();
 
         return self::link($client, __('whatsapp.receipt_pdf', [
             'number' => $payment->receiptNumber(),
             'place' => self::placeLines($property, $locale),
             'amount' => Money::format($payment->amount_cents),
             'date' => self::date($payment->payment_date, $locale),
-            'link' => Documents::sharedReceiptUrl($payment),
+            'link' => Documents::sharedReceiptUrl($payment, $locale),
             'days' => Documents::linkDays(),
             'app' => __(config('app.name'), [], $locale),
         ], $locale));
@@ -77,7 +77,7 @@ class WhatsApp
      * An account statement as a PDF (signed link that expires), from the admin to the client: one property's,
      * or all the client's properties. Null when the property has no client.
      */
-    public static function statementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to): ?string
+    public static function statementUrl(Property|User $subject, CarbonImmutable $from, CarbonImmutable $to, ?string $locale = null): ?string
     {
         $client = $subject instanceof Property ? $subject->owner : $subject;
 
@@ -85,16 +85,16 @@ class WhatsApp
             return null;
         }
 
-        return self::link($client, self::statementText($client, $subject, $from, $to, $client->preferredLocale()));
+        return self::link($client, self::statementText($client, $subject, $from, $to, $locale ?? $client->preferredLocale()));
     }
 
     /**
      * A client sends their own statement on (to anyone they pick in WhatsApp): the same message, in their
      * current language.
      */
-    public static function statementShareUrl(User $client, Property|User $subject, CarbonImmutable $from, CarbonImmutable $to): string
+    public static function statementShareUrl(User $client, Property|User $subject, CarbonImmutable $from, CarbonImmutable $to, ?string $locale = null): string
     {
-        return 'https://wa.me/?text='.rawurlencode(self::statementText($client, $subject, $from, $to, app()->getLocale()));
+        return 'https://wa.me/?text='.rawurlencode(self::statementText($client, $subject, $from, $to, $locale ?? app()->getLocale()));
     }
 
     private static function statementText(User $client, Property|User $subject, CarbonImmutable $from, CarbonImmutable $to, string $locale): string
@@ -104,7 +104,7 @@ class WhatsApp
             'from' => self::date($from, $locale),
             'to' => self::date($to, $locale),
             'place' => $subject instanceof Property ? self::placeLines($subject, $locale) : __('whatsapp.statement_all', [], $locale),
-            'link' => Documents::sharedStatementUrl($subject, $from, $to),
+            'link' => Documents::sharedStatementUrl($subject, $from, $to, $locale),
             'days' => Documents::linkDays(),
             'app' => __(config('app.name'), [], $locale),
         ], $locale);
@@ -237,11 +237,11 @@ class WhatsApp
     }
 
     /** A rent payment's receipt voucher as a PDF: a signed link that expires. */
-    public static function rentReceiptPdfUrl(RentPayment $payment): string
+    public static function rentReceiptPdfUrl(RentPayment $payment, ?string $locale = null): string
     {
         $payment->loadMissing('lease.tenant', 'lease.property.building', 'installment');
         $tenant = $payment->lease->tenant;
-        $locale = $tenant->preferredLocale();
+        $locale ??= $tenant->preferredLocale();
 
         return self::link($tenant, __('whatsapp.rent_receipt_pdf', [
             'number' => $payment->receiptNumber(),
@@ -249,7 +249,7 @@ class WhatsApp
             'period' => self::period($payment->installment, $locale),
             'amount' => Money::format($payment->amount_cents),
             'date' => self::date($payment->payment_date, $locale),
-            'link' => Documents::sharedRentReceiptUrl($payment),
+            'link' => Documents::sharedRentReceiptUrl($payment, $locale),
             'days' => Documents::linkDays(),
             'app' => __(config('app.name'), [], $locale),
         ], $locale));
@@ -308,6 +308,6 @@ class WhatsApp
 
     private static function date(DateTimeInterface $date, string $locale): string
     {
-        return Carbon::instance($date)->settings(['locale' => Locales::dateLocale($locale)])->translatedFormat('j F Y');
+        return Carbon::instance($date)->settings(['locale' => $locale])->translatedFormat('j F Y');
     }
 }

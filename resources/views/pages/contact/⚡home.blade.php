@@ -48,7 +48,7 @@ new #[Title('My buildings')] class extends Component {
                         <div class="px-3 pt-3 pb-3.5 lg:px-4">
                             <p class="line-clamp-2 text-[15px] leading-[1.25] font-bold wrap-anywhere" dir="auto">{{ $building->name }}</p>
                             <p class="mt-0.5 text-[12.5px] text-muted">
-                                {{ $building->concierge_id === auth()->id() ? __('Concierge') : __('Building representative') }}
+                                {{ $building->concierge_id === auth()->id() ? __('Building keeper') : __('Building representative') }}
                             </p>
                         </div>
                     </a>

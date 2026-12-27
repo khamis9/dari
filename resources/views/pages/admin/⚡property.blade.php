@@ -2,6 +2,7 @@
 
 use App\Models\Payment;
 use App\Models\Property;
+use App\Support\Locales;
 use App\Support\Money;
 use App\Support\WhatsApp;
 use Livewire\Attributes\Computed;
@@ -141,10 +142,11 @@ new #[Title('Property')] class extends Component {
                     </span>
                 </p>
                 @if ($this->receiptPdfUrl)
-                    <x-button icon="whatsapp" :href="$this->receiptPdfUrl" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-button>
+                    <x-pdf-action icon="whatsapp" :urls="Locales::each(fn ($l) => WhatsApp::receiptPdfUrl($this->receiptPayment, $l))" :default="$owner->preferredLocale()" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-pdf-action>
                 @endif
                 <x-button icon="whatsapp" :href="$this->receiptUrl" target="_blank" rel="noopener">{{ __('Send receipt on WhatsApp') }}</x-button>
-                <x-button variant="link" size="sm" icon="download" :href="\App\Pdf\Documents::receiptUrl($this->receiptPayment)" download class="-my-1">{{ __('Download receipt PDF') }}</x-button>
+                <x-pdf-action icon="download" :urls="Locales::each(fn ($l) => \App\Pdf\Documents::receiptUrl($this->receiptPayment, $l))" download data-test="receipt-download">{{ __('Download receipt PDF') }}</x-pdf-action>
+                <x-pdf-action icon="print" :urls="Locales::each(fn ($l) => \App\Pdf\Documents::receiptUrl($this->receiptPayment, $l, print: true))" target="_blank" rel="noopener" data-test="receipt-print">{{ __('Print') }}</x-pdf-action>
             </section>
         @endif
 
@@ -174,6 +176,7 @@ new #[Title('Property')] class extends Component {
                         {{ __('No client') }}
                     @endif
                 </p>
+                <x-sale-chip :property="$property" price class="mt-1.5" />
             </div>
         </section>
 

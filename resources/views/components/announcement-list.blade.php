@@ -13,7 +13,7 @@
             <x-th key="date">{{ __('Date') }}</x-th>
             <x-th key="title">{{ __('Title') }}</x-th>
             <x-th>{{ __('Message') }}</x-th>
-            <x-th key="photos" end>{{ __('Photos') }}</x-th>
+            <x-th key="photos" end>{{ __('Photos (count)') }}</x-th>
         </x-slot:head>
         @foreach ($announcements as $announcement)
             <x-tr wire:key="announcement-row-{{ $announcement->id }}" :href="route('admin.announcements.edit', $announcement)"

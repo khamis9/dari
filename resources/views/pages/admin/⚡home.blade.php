@@ -14,7 +14,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Title('Properties')] class extends Component {
-    /** The grid's filter: all, or one property type. Kept in the address (?type=). */
+    /** The grid's filter: all, one property type, or those for sale (units too). Kept in the address (?type=). */
     #[Url(except: 'all')]
     public string $type = 'all';
 
@@ -22,23 +22,28 @@ new #[Title('Properties')] class extends Component {
     {
         $this->authorize('viewAny', Property::class);
 
-        if ($this->type !== 'all' && PropertyType::tryFrom($this->type) === null) {
-            $this->type = 'all';
-        }
+        $this->show($this->type);
     }
 
     public function show(string $type): void
     {
-        $this->type = $type === 'all' || PropertyType::tryFrom($type) !== null ? $type : 'all';
+        $this->type = in_array($type, ['all', 'sale'], true) || PropertyType::tryFrom($type) !== null ? $type : 'all';
     }
 
-    /** Buildings and standalone properties (units are inside their building). */
+    /**
+     * Buildings and standalone properties (units are inside their building). "For sale" lists what is for
+     * sale instead: standalone properties and units.
+     */
     #[Computed]
     public function properties()
     {
         return Property::query()
-            ->topLevel()
-            ->when($this->type !== 'all', fn ($q) => $q->where('type', $this->type))
+            ->when(
+                $this->type === 'sale',
+                fn ($q) => $q->chargeable()->where('for_sale', true)->with('building:id,name,region,photo_path')
+                    ->withSum('charges', 'amount_cents')->withSum('payments', 'amount_cents'),
+                fn ($q) => $q->topLevel()->when($this->type !== 'all', fn ($one) => $one->where('type', $this->type)),
+            )
             ->withCount('units')
             ->with('owner:id,name')
             ->orderBy('name')
@@ -154,14 +159,14 @@ new #[Title('Properties')] class extends Component {
             </p>
         </div>
         <div class="rounded-[20px] bg-surface p-5 shadow-hairline">
-            <p class="text-[13px] text-muted">{{ __('Properties owing') }}</p>
+            <p class="text-[13px] text-muted">{{ __('Properties owing (count)') }}</p>
             <p class="mt-2 flex items-baseline gap-1.5 text-[32px] font-extrabold tracking-[-1px]">
                 <span @class(['font-latin', 'text-owes' => $summary->propertiesOwing > 0])>{{ $summary->propertiesOwing }}</span>
                 <span class="text-[18px] font-semibold tracking-normal text-muted">{{ __('of :total', ['total' => $summary->propertiesTotal]) }}</span>
             </p>
         </div>
         <div class="rounded-[20px] bg-surface p-5 shadow-hairline">
-            <p class="text-[13px] text-muted">{{ __('Properties managed') }}</p>
+            <p class="text-[13px] text-muted">{{ __('Properties managed (count)') }}</p>
             <p class="mt-2 font-latin text-[32px] font-extrabold tracking-[-1px]">{{ $this->propertiesTotal }}</p>
         </div>
     </section>
@@ -183,7 +188,7 @@ new #[Title('Properties')] class extends Component {
                 <p class="mt-0.5 font-latin text-[17px] font-bold text-gold"><bdi dir="ltr">{{ \App\Support\Money::format($summary->collectedThisMonthCents) }}</bdi></p>
             </a>
             <div>
-                <p class="text-[12px] text-on-ink-muted">{{ __('Properties owing') }}</p>
+                <p class="text-[12px] text-on-ink-muted">{{ __('Properties owing (count)') }}</p>
                 <p class="mt-0.5 text-[17px] font-bold text-gold">{{ __(':owing of :total', ['owing' => $summary->propertiesOwing, 'total' => $summary->propertiesTotal]) }}</p>
             </div>
         </div>
@@ -242,7 +247,7 @@ new #[Title('Properties')] class extends Component {
 
         @if ($this->propertiesTotal > 0)
             <div role="group" aria-label="{{ __('Show') }}" class="flex flex-wrap gap-1.5" data-test="type-filters">
-                @foreach (['all' => __('All'), ...collect(PropertyType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->pluralLabel()])->all()] as $key => $label)
+                @foreach (['all' => __('All'), ...collect(PropertyType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->pluralLabel()])->all(), 'sale' => __('For sale')] as $key => $label)
                     <button type="button" wire:click="show('{{ $key }}')" data-test="type-{{ $key }}" aria-pressed="{{ $type === $key ? 'true' : 'false' }}"
                             class="h-9 rounded-full bg-segment px-3.5 text-[13px] font-semibold text-muted transition-colors hover:text-fg aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-gold">
                         {{ $label }}
@@ -256,22 +261,24 @@ new #[Title('Properties')] class extends Component {
         @else
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4">
                 @foreach ($this->properties as $property)
-                    @php($due = $summary->dueFor($property->id))
+                    {{-- A unit (only in "For sale"): its own balance, its building's name, photo and region. --}}
+                    @php($due = $property->isUnit() ? max(0, $property->balanceCents()) : $summary->dueFor($property->id))
                     <a href="{{ $property->isBuilding() ? route('admin.buildings.show', $property) : route('admin.properties.show', $property) }}" wire:navigate wire:key="property-{{ $property->id }}"
                        class="pressable flex min-w-0 flex-col overflow-hidden rounded-[18px] bg-surface shadow-card" data-test="property-card">
-                        <x-property-photo :property="$property" class="aspect-square w-full lg:aspect-auto lg:h-[150px]" />
+                        <x-property-photo :property="$property->isUnit() ? $property->building : $property" class="aspect-square w-full lg:aspect-auto lg:h-[150px]" />
                         <div class="flex flex-col gap-2 px-3 pt-3 pb-3.5 lg:px-4 lg:pt-3.5 lg:pb-4">
                             <div class="min-w-0">
-                                <p class="line-clamp-2 text-[15px] leading-[1.25] font-bold wrap-anywhere" dir="auto">{{ $property->name }}</p>
+                                <p class="line-clamp-2 text-[15px] leading-[1.25] font-bold wrap-anywhere" dir="auto">@if ($property->isUnit())<x-place :property="$property" />@else{{ $property->name }}@endif</p>
                                 <p class="mt-0.5 line-clamp-2 text-[12.5px] text-muted wrap-anywhere">
                                     @if ($property->isBuilding())
                                         {{ $property->region?->label() ?? $property->type->label() }} · {{ trans_choice(':count unit|:count units', $property->units_count) }}
                                     @else
-                                        {{ $property->type->label() }}@if ($property->region) · {{ $property->region->label() }}@endif
+                                        {{ $property->type->label() }}@if ($region = $property->effectiveRegion()) · {{ $region->label() }}@endif
                                         @if ($property->owner) · <bdi>{{ $property->owner->name }}</bdi>@endif
                                     @endif
                                 </p>
                             </div>
+                            <x-sale-chip :property="$property" price class="self-start" />
                             @if ($due > 0)
                                 <x-status-chip owes class="self-start">
                                     {!! __(':amount due', ['amount' => '<bdi dir="ltr" class="font-latin">'.e(\App\Support\Money::compact($due)).'</bdi>']) !!}

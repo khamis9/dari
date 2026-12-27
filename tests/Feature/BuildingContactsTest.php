@@ -51,7 +51,7 @@ test('the admin adds a concierge by name and phone, with the same WhatsApp invit
         ->assertHasNoErrors();
 
     $concierge = User::firstWhere('phone', '03777888');
-    expect($concierge)->role->toBe(Role::Concierge)->username->toBe('concierge03777888')
+    expect($concierge)->role->toBe(Role::Concierge)->username->toBe('keeper03777888')
         ->and($concierge->accountStatus())->toBe('invited')
         ->and($this->building->fresh()->concierge_id)->toBe($concierge->id)
         ->and($component->get('inviteUrl'))->toStartWith('https://wa.me/9613777888?text=');

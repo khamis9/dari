@@ -2,6 +2,7 @@
 
 namespace App\Pdf;
 
+use App\Support\Locales;
 use Illuminate\Support\Facades\File;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
@@ -28,6 +29,7 @@ class PdfRenderer
     public function render(string $view, array $data, string $title): string
     {
         $mpdf = $this->make();
+        $mpdf->SetDirectionality(Locales::dir());
         $mpdf->SetTitle($title);
         $mpdf->SetAuthor(__(config('app.name')));
         $mpdf->SetCreator(__(config('app.name')));

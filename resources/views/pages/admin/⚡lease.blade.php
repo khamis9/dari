@@ -7,6 +7,7 @@ use App\Models\RentPayment;
 use App\Models\User;
 use App\Notifications\LeaseNotification;
 use App\Pdf\Documents;
+use App\Support\Locales;
 use App\Support\Money;
 use App\Support\WhatsApp;
 use Illuminate\Support\Facades\DB;
@@ -136,9 +137,10 @@ new #[Title('Lease')] class extends Component {
                             <span class="mt-0.5 block text-[13px] font-medium text-muted" data-test="receipt-number">{!! __('Receipt :number', ['number' => '<bdi dir="ltr" class="font-latin">'.e($receipt->receiptNumber()).'</bdi>']) !!}</span>
                         </span>
                     </p>
-                    <x-button icon="whatsapp" :href="WhatsApp::rentReceiptPdfUrl($receipt)" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-button>
+                    <x-pdf-action icon="whatsapp" :urls="Locales::each(fn ($l) => WhatsApp::rentReceiptPdfUrl($receipt, $l))" :default="$tenant->preferredLocale()" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-pdf-action>
                     <x-button icon="whatsapp" :href="WhatsApp::rentReceiptUrl($receipt)" target="_blank" rel="noopener">{{ __('Send receipt on WhatsApp') }}</x-button>
-                    <x-button variant="link" size="sm" icon="download" :href="Documents::rentReceiptUrl($receipt)" download class="-my-1">{{ __('Download receipt PDF') }}</x-button>
+                    <x-pdf-action icon="download" :urls="Locales::each(fn ($l) => Documents::rentReceiptUrl($receipt, $l))" download data-test="receipt-download">{{ __('Download receipt PDF') }}</x-pdf-action>
+                    <x-pdf-action icon="print" :urls="Locales::each(fn ($l) => Documents::rentReceiptUrl($receipt, $l, print: true))" target="_blank" rel="noopener" data-test="receipt-print">{{ __('Print') }}</x-pdf-action>
                 </section>
             @endif
 
@@ -333,8 +335,11 @@ new #[Title('Lease')] class extends Component {
             </section>
 
             {{-- Rent payments with their receipts. --}}
-            <section class="flex flex-col gap-2.5" aria-labelledby="rent-payments">
-                <h2 id="rent-payments" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Rent payments') }}</h2>
+            <section class="flex flex-col gap-2.5" aria-labelledby="rent-payments" x-data="{ pdfLang: '{{ app()->getLocale() }}' }">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="rent-payments" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Rent payments') }}</h2>
+                    @if ($this->payments->isNotEmpty())<x-pdf-lang />@endif
+                </div>
 
                 @if ($this->payments->isEmpty())
                     <x-empty-state icon="receipt">{{ __('No rent payments yet.') }}</x-empty-state>
@@ -357,7 +362,7 @@ new #[Title('Lease')] class extends Component {
                                     </div>
                                     <p class="shrink-0 font-latin text-[15px] font-bold text-ok"><bdi dir="ltr">{{ Money::format($payment->amount_cents) }}</bdi></p>
                                 </a>
-                                <a href="{{ Documents::rentReceiptUrl($payment) }}" download class="-me-2 flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-fg/5 hover:text-fg"
+                                <a @include('partials.pdf-link', ['urls' => Locales::each(fn ($l) => Documents::rentReceiptUrl($payment, $l))]) download class="-me-2 flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-fg/5 hover:text-fg"
                                    aria-label="{{ __('Download receipt :number', ['number' => $payment->receiptNumber()]) }}" data-test="rent-receipt-download">
                                     <x-icon name="download" :size="18" />
                                 </a>

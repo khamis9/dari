@@ -4,6 +4,7 @@ use App\Models\Property;
 use App\Models\Payment;
 use App\Notifications\Admin\PaymentRecorded;
 use App\Pdf\Documents;
+use App\Support\Locales;
 use App\Support\Money;
 use App\Support\WhatsApp;
 use Flux\Flux;
@@ -159,10 +160,12 @@ new #[Title('Payment')] class extends Component {
                         </p>
                     </div>
                 </div>
-                <div class="grid gap-2.5 sm:grid-cols-2">
-                    <x-button icon="download" :href="Documents::receiptUrl($payment)" download data-test="receipt-download">{{ __('Download PDF') }}</x-button>
-                    @if ($pdfLink = WhatsApp::receiptPdfUrl($payment->fresh(['property.owner', 'property.building'])))
-                        <x-button icon="whatsapp" :href="$pdfLink" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-button>
+                <div class="grid gap-2.5 lg:grid-cols-2">
+                    <x-pdf-action icon="download" :urls="Locales::each(fn ($l) => Documents::receiptUrl($payment, $l))" download data-test="receipt-download">{{ __('Download PDF') }}</x-pdf-action>
+                    <x-pdf-action icon="print" :urls="Locales::each(fn ($l) => Documents::receiptUrl($payment, $l, print: true))" target="_blank" rel="noopener" data-test="receipt-print">{{ __('Print') }}</x-pdf-action>
+                    @php($sent = $payment->fresh(['property.owner', 'property.building']))
+                    @if ($client = $sent->property->owner)
+                        <x-pdf-action icon="whatsapp" :urls="Locales::each(fn ($l) => WhatsApp::receiptPdfUrl($sent, $l))" :default="$client->preferredLocale()" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-pdf-action>
                     @endif
                 </div>
             </section>

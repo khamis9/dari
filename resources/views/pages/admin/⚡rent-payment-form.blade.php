@@ -4,6 +4,7 @@ use App\Models\RentInstallment;
 use App\Models\RentPayment;
 use App\Notifications\Admin\PaymentRecorded;
 use App\Pdf\Documents;
+use App\Support\Locales;
 use App\Support\Money;
 use App\Support\WhatsApp;
 use Flux\Flux;
@@ -190,9 +191,10 @@ new #[Title('Rent payment')] class extends Component {
                         </p>
                     </div>
                 </div>
-                <div class="grid gap-2.5 sm:grid-cols-2">
-                    <x-button icon="download" :href="Documents::rentReceiptUrl($rentPayment)" download data-test="receipt-download">{{ __('Download PDF') }}</x-button>
-                    <x-button icon="whatsapp" :href="WhatsApp::rentReceiptPdfUrl($rentPayment)" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-button>
+                <div class="grid gap-2.5 lg:grid-cols-2">
+                    <x-pdf-action icon="download" :urls="Locales::each(fn ($l) => Documents::rentReceiptUrl($rentPayment, $l))" download data-test="receipt-download">{{ __('Download PDF') }}</x-pdf-action>
+                    <x-pdf-action icon="print" :urls="Locales::each(fn ($l) => Documents::rentReceiptUrl($rentPayment, $l, print: true))" target="_blank" rel="noopener" data-test="receipt-print">{{ __('Print') }}</x-pdf-action>
+                    <x-pdf-action icon="whatsapp" :urls="Locales::each(fn ($l) => WhatsApp::rentReceiptPdfUrl($rentPayment, $l))" :default="$rentPayment->lease->tenant->preferredLocale()" target="_blank" rel="noopener" data-test="receipt-pdf-whatsapp">{{ __('Send receipt PDF on WhatsApp') }}</x-pdf-action>
                 </div>
             </section>
         @endif

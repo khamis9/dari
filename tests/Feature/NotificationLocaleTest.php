@@ -185,7 +185,7 @@ test('WhatsApp receipts and reminders follow the owner\'s language, whatever the
     $receipt = whatsappText(WhatsApp::receiptUrl($payment));
     $reminder = whatsappText(WhatsApp::reminderUrl($this->property));
 
-    expect($receipt)->toContain('إيصال دفع', 'المبلغ المستلم: '.LRM.'$100.00', '9 كانون الأول 2026', 'الرصيد المتبقي: '.LRM.'$50.00')
+    expect($receipt)->toContain('إيصال دفع', 'المبلغ المستلم: '.LRM.'$100.00', '9 ديسمبر 2026', 'الرصيد المتبقي: '.LRM.'$50.00')
         ->and($receipt)->not->toContain('Payment receipt')
         ->and($reminder)->toContain('الرصيد المتبقي: '.LRM.'$50.00')->not->toContain('Remaining balance');
 
