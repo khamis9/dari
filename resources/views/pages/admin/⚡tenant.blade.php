@@ -98,7 +98,7 @@ new #[Title('Tenant')] class extends Component {
                                     @if ($next)
                                         <p @class(['mt-0.5 text-[12.5px]', 'font-semibold text-owes' => $overdue > 0, 'text-muted' => $overdue === 0])>
                                             {{-- As on Rentals: everything late, or else the next installment. --}}
-                                            {{ $overdue > 0 ? __('Overdue') : __('Next due') }}: {{ $next->due_on->translatedFormat('j M Y') }} · <bdi dir="ltr">{{ Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>
+                                            {{ $overdue > 0 ? \App\Enums\RentStatus::Overdue->label() : __('Next due') }}: {{ $next->due_on->translatedFormat('j M Y') }} · <bdi dir="ltr">{{ Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>
                                         </p>
                                     @endif
                                 </div>

@@ -12,11 +12,5 @@
     'bg-segment text-fg-2' => $status === 'upcoming',
 ]) }}>
     <x-icon :name="match ($status) { 'paid' => 'check', 'upcoming' => 'clock', 'partial' => 'cash', default => 'alert' }" :size="12" :stroke="2.4" />
-    {{ match ($status) {
-        'paid' => __('Paid'),
-        'overdue' => __('Overdue'),
-        'due_soon' => __('Due soon'),
-        'partial' => __('Partly paid'),
-        default => __('Upcoming'),
-    } }}
+    {{ \App\Enums\RentStatus::from($status)->label() }}
 </span>

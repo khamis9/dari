@@ -206,17 +206,13 @@ new #[Title('Petty cash')] class extends Component {
                        :description="$spending ? __('It counts in your balance once an admin approves it.') : __('It is added to the admin’s petty cash balance.')" />
 
         @if ($entry?->status === PettyCashStatus::Rejected)
-            <x-notice :heading="__('Rejected')">{{ $entry->rejection_reason }}</x-notice>
+            <x-notice :heading="PettyCashStatus::Rejected->label()">{{ $entry->rejection_reason }}</x-notice>
         @endif
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline" data-test="petty-cash-form">
             @unless ($spending)
-                <flux:select wire:model="holder_id" :label="__('Given to')" data-test="holder-field">
-                    <flux:select.option value="">{{ __('Choose an admin') }}</flux:select.option>
-                    @foreach ($this->admins as $admin)
-                        <flux:select.option value="{{ $admin->id }}">{{ $admin->name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-picker wire:model="holder_id" :label="__('Given to')" :placeholder="__('Choose an admin')" data-test="holder-field"
+                          :options="$this->admins->map(fn ($admin) => ['value' => $admin->id, 'label' => $admin->name])" />
             @endunless
 
             <div class="grid grid-cols-2 gap-3">

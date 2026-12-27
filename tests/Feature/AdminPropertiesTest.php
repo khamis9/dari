@@ -30,8 +30,8 @@ test('admin can create a building with a photo', function () {
         ->assertHasNoErrors();
 
     $b = Property::firstWhere('name', 'Cedar Tower');
-    expect($b->type)->toBe(PropertyType::Building)
-        ->and($b->region)->toBe(Region::Beirut)
+    expect($b->type)->equals(PropertyType::Building)->toBeTrue()
+        ->and($b->region)->equals(Region::Beirut)->toBeTrue()
         ->and($b->location)->toBe('Hamra, Beirut');
     Storage::disk('public')->assertExists($b->photo_path);
 });

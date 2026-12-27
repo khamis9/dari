@@ -9,6 +9,7 @@ return [
     'reminder_line' => ":place\n:balance",
     'unit_place' => "البناية: :building\nالشقة: :unit",
     'commercial_place' => "البناية: :building\nالوحدة التجارية: :unit",
+    'typed_place' => "البناية: :building\n:type: :unit",
     'property_place' => 'العقار: :property',
     'balance_due' => "الرصيد المتبقي: \u{200E}:amount",
     'credit' => "رصيد دائن لك: \u{200E}:amount",

@@ -8,6 +8,7 @@ return [
     'reminder_line' => ":place\n:balance",
     'unit_place' => "Building: :building\nApartment: :unit",
     'commercial_place' => "Building: :building\nCommercial unit: :unit",
+    'typed_place' => "Building: :building\n:type: :unit",
     'property_place' => 'Property: :property',
     'balance_due' => 'Remaining balance: :amount',
     'credit' => 'Credit: :amount',

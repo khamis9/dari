@@ -416,12 +416,8 @@ new #[Title('Lease')] class extends Component {
                     </div>
                 </dl>
             @else
-                <flux:select wire:model="property_id" :label="__('Property')" data-test="lease-property">
-                    <flux:select.option value="">{{ __('Choose a property') }}</flux:select.option>
-                    @foreach ($this->properties as $property)
-                        <flux:select.option value="{{ $property->id }}">{{ $property->fullLabel() }}@if ($property->owner) · {{ $property->owner->name }}@endif</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-picker wire:model="property_id" :label="__('Property')" :placeholder="__('Choose a property')" data-test="lease-property"
+                          :options="$this->properties->map(fn ($property) => ['value' => $property->id, 'label' => $property->fullLabel(), 'detail' => $property->owner?->name])" />
 
                 <flux:fieldset class="flex flex-col gap-3 [&>[data-flux-legend]]:mb-0!">
                     <flux:legend>{{ __('Tenant') }}</flux:legend>
@@ -432,12 +428,7 @@ new #[Title('Lease')] class extends Component {
                     </flux:radio.group>
 
                     @if ($tenantMode === 'existing')
-                        <flux:select wire:model="tenant_id" :label="__('Tenant')" data-test="lease-tenant">
-                            <flux:select.option value="">{{ __('Choose a tenant') }}</flux:select.option>
-                            @foreach ($this->tenants as $tenant)
-                                <flux:select.option value="{{ $tenant->id }}">{{ $tenant->name }} · &#x2066;{{ User::displayPhone($tenant->phone) }}&#x2069;</flux:select.option>
-                            @endforeach
-                        </flux:select>
+                        <x-picker wire:model="tenant_id" :label="__('Tenant')" :placeholder="__('Choose a tenant')" data-test="lease-tenant" :options="User::pickerItems($this->tenants)" />
                     @else
                         <flux:input wire:model="tenant_name" :label="__('Name')" required autocomplete="off" />
                         <x-phone-input wire:model="tenant_phone" :label="__('Phone')"
@@ -461,11 +452,8 @@ new #[Title('Lease')] class extends Component {
             <flux:fieldset class="flex flex-col gap-4 border-t border-line pt-5 [&>[data-flux-legend]]:mb-0!">
                 <flux:legend>{{ __('Rent') }}</flux:legend>
 
-                <flux:select wire:model.live="frequency_months" :label="__('Paid every')" :disabled="$locked" data-test="frequency">
-                    @foreach (Lease::FREQUENCIES as $months)
-                        <flux:select.option :value="(string) $months">{{ Lease::frequencyLabel($months) }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-picker wire:model.live="frequency_months" :label="__('Paid every')" :disabled="$locked" data-test="frequency"
+                          :options="array_map(fn (int $months) => ['value' => $months, 'label' => Lease::frequencyLabel($months)], Lease::FREQUENCIES)" />
 
                 <div class="grid grid-cols-2 gap-3">
                     @foreach ($rents as $i => $rent)

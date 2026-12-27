@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 | then migrated forward, checked, and rolled back.
 */
 
-const NEW_MIGRATIONS = ['2026_12_12_000001_move_buildings_and_apartments_into_properties.php', '2026_12_12_000002_create_contracts_table.php', '2026_12_27_000001_add_area_neighborhood_and_sale_to_properties.php'];
+const NEW_MIGRATIONS = ['2026_12_12_000001_move_buildings_and_apartments_into_properties.php', '2026_12_12_000002_create_contracts_table.php', '2026_12_27_000001_add_area_neighborhood_and_sale_to_properties.php', '2026_12_27_000002_create_options_table.php'];
 
 beforeEach(function () {
     $this->file = tempnam(sys_get_temp_dir(), 'legacy');

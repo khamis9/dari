@@ -290,7 +290,7 @@ new #[Title('Building')] class extends Component {
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-[15px] font-bold"><bdi>{{ $apt->owner?->name ?? __('No client') }}</bdi></p>
                                     <p class="mt-0.5 text-[12.5px] text-muted">
-                                        @if ($apt->type !== \App\Enums\PropertyType::Apartment){{ $apt->type->label() }} · @endif @if ($apt->floor !== null){{ __('Floor :floor', ['floor' => $apt->floor]) }} · @endif<bdi dir="ltr">{{ Property::displayArea($apt->area) }} m²</bdi>
+                                        @if (! $apt->type->equals(\App\Enums\PropertyType::Apartment)){{ $apt->type->label() }} · @endif @if ($apt->floor !== null){{ __('Floor :floor', ['floor' => $apt->floor]) }} · @endif<bdi dir="ltr">{{ Property::displayArea($apt->area) }} m²</bdi>
                                     </p>
                                     <x-sale-chip :property="$apt" class="mt-1" />
                                 </div>

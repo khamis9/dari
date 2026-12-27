@@ -8,7 +8,7 @@
     <legend class="mb-2 text-sm font-medium text-fg">{{ $legend }}</legend>
     <div class="grid gap-0.5 rounded-[14px] bg-segment p-1 dark:bg-[#262626] {{ $columns }}">
         @foreach ($options as $value => $label)
-            <label class="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[11px] px-2 text-[14px] font-semibold text-muted transition-colors has-checked:bg-ink has-checked:font-bold has-checked:text-gold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)">
+            <label class="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[11px] px-2 py-1 text-center leading-tight text-[14px] font-semibold text-muted transition-colors has-checked:bg-ink has-checked:font-bold has-checked:text-gold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)">
                 <input type="radio" name="{{ $name }}" value="{{ $value }}" {{ $attributes->whereStartsWith('wire:model') }} class="sr-only">
                 @isset($icons[$value])
                     <x-icon :name="$icons[$value]" :size="16" />

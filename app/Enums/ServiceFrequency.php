@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Support\Options;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -16,9 +17,10 @@ enum ServiceFrequency: string
     case Yearly = 'yearly';
     case OnRequest = 'on_request';
 
-    public function label(): string
+    /** $variant: the wording of this place, shown until an admin renames it. */
+    public function label(?string $variant = null): string
     {
-        return match ($this) {
+        return Options::label(OptionList::ServiceFrequency, $this->value, match ($this) {
             self::OneTime => __('One-time'),
             self::Weekly => __('Weekly'),
             self::TwiceMonthly => __('Twice a month'),
@@ -26,7 +28,7 @@ enum ServiceFrequency: string
             self::Quarterly => __('Quarterly'),
             self::Yearly => __('Yearly'),
             self::OnRequest => __('On request'),
-        };
+        }, $variant);
     }
 
     /** Has dates of its own: the next one follows from the last. */

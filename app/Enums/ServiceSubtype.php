@@ -2,9 +2,10 @@
 
 namespace App\Enums;
 
-use Illuminate\Support\Str;
-
-/** The sub-types of the service catalogue. The value starts with its type: "caring.cleaning". */
+/**
+ * The sub-types of services the app came with, by code: it starts with its type, "caring.cleaning". The full
+ * list, with every name, is in the database (OptionList::ServiceSubtype, App\Models\Option); admins add to it.
+ */
 enum ServiceSubtype: string
 {
     case Electrical = 'maintenance.electrical';
@@ -42,46 +43,4 @@ enum ServiceSubtype: string
     case TransferOfOwnership = 'legal.transfer_of_ownership';
     case Registration = 'legal.registration';
     case LegalOther = 'legal.other';
-
-    public function type(): ServiceType
-    {
-        return ServiceType::from(Str::before($this->value, '.'));
-    }
-
-    public function isOther(): bool
-    {
-        return str_ends_with($this->value, '.other');
-    }
-
-    public function label(): string
-    {
-        return match ($this) {
-            self::Electrical => __('Electrical'),
-            self::Sanitary => __('Sanitary'),
-            self::Fixing => __('Fixing'),
-            self::Outside => __('Outside'),
-            self::Inside => __('Inside'),
-            self::Painting => __('Painting'),
-            self::Tiling => __('Tiling'),
-            self::MunicipalityFees => __('Municipality fees'),
-            self::Telephone => __('Telephone'),
-            self::Electricity => __('Electricity'),
-            self::CommonCharges => __('Common charges'),
-            self::GeneratorFuel => __('Generator fuel'),
-            self::Cleaning => __('Cleaning'),
-            self::PestControl => __('Pest control'),
-            self::Laundry => __('Laundry'),
-            self::BuyingGoods => __('Buying goods'),
-            self::Buying => __('Buying'),
-            self::Selling => __('Selling'),
-            self::Renting => __('Renting'),
-            self::CollectingRent => __('Collecting rent'),
-            self::Campaigns => __('Campaigns'),
-            self::Inheritance => __('Inheritance'),
-            self::TransferOfOwnership => __('Transfer of ownership'),
-            self::Registration => __('Registration'),
-            self::MaintenanceOther, self::RenovationOther, self::FollowUpOther,
-            self::CaringOther, self::MarketingOther, self::LegalOther => __('Other (category)'),
-        };
-    }
 }

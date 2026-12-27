@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\OptionList;
 use App\Models\Concerns\HasAttachments;
 use App\Support\Money;
+use App\Support\Options;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -264,9 +266,14 @@ class Lease extends Model
     }
 
     /** "Every month", "Every 3 months", ... */
-    public static function frequencyLabel(int $months): string
+    public static function frequencyLabel(int $months, ?string $variant = null): string
     {
-        return $months === 1 ? __('Every month') : __('Every :count months', ['count' => $months]);
+        return Options::label(
+            OptionList::RentFrequency,
+            (string) $months,
+            $months === 1 ? __('Every month') : __('Every :count months', ['count' => $months]),
+            $variant,
+        );
     }
 
     /** "Year 1 $2,400 · Year 2 $3,000": the rent of each lease year, compact. Needs the rents. */

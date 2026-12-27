@@ -68,7 +68,7 @@ new #[Title('Maintenance')] class extends Component {
 
 @php
     $searching = trim($search) !== '';
-    $filters = ['open' => __('Open (filter)'), 'new' => __('New'), 'completed' => __('Completed'), 'closed' => __('Closed')];
+    $filters = ['open' => __('Open (filter)'), 'new' => __('New'), 'completed' => MaintenanceStatus::Completed->label(), 'closed' => MaintenanceStatus::Closed->label()];
     $totals = trans_choice(':count open request|:count open requests', $this->totals['open']).' · '.__(':count new', ['count' => $this->totals['new']]);
 @endphp
 

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\MaintenanceCategory;
+use App\Casts\AsOption;
 use App\Enums\MaintenancePriority;
 use App\Enums\MaintenanceStatus;
 use App\Notifications\Admin\NewMaintenanceRequest;
@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int $id
  * @property int $property_id
  * @property int|null $requester_id
- * @property MaintenanceCategory $category
+ * @property Option $category
  * @property MaintenancePriority $priority
  * @property string $description
  * @property MaintenanceStatus $status
@@ -70,7 +70,7 @@ class MaintenanceRequest extends Model
     protected function casts(): array
     {
         return [
-            'category' => MaintenanceCategory::class,
+            'category' => AsOption::class.':maintenance_category',
             'priority' => MaintenancePriority::class,
             'status' => MaintenanceStatus::class,
             'cost_cents' => 'integer',

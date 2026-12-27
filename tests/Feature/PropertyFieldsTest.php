@@ -25,14 +25,17 @@ test('buildings and standalone properties take a cadastral area and a neighborho
 
     Livewire::test('pages::admin.property-form', ['property' => $this->building])
         ->set('region', 'beirut')
-        ->set('cadastral_area', 'المزرعة')
-        ->set('neighborhood', 'Badaro')
+        ->set('cadastral_area', 'Mazraa')
+        ->call('save')
+        ->assertHasErrors('cadastral_area')
+        ->call('addOption', 'cadastral_area', ['name_en' => 'Mazraa', 'name_ar' => 'المزرعة'])
+        ->call('addOption', 'neighborhood', ['name_en' => 'Badaro', 'name_ar' => 'بدارو'])
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($this->building->fresh()->only('cadastral_area', 'neighborhood'))->toBe(['cadastral_area' => 'المزرعة', 'neighborhood' => 'Badaro']);
+    expect($this->building->fresh())->cadastral_area->label()->toBe('Mazraa')->neighborhood->label('ar')->toBe('بدارو');
 
-    foreach (['المزرعة', 'badaro'] as $search) {
+    foreach (['المزرعة', 'mazraa', 'badaro', 'بدارو'] as $search) {
         $found = Property::query()->topLevel();
         Search::topLevelProperties($found, $search);
         expect($found->pluck('name')->all())->toBe(['Cedar Tower']);
@@ -40,7 +43,7 @@ test('buildings and standalone properties take a cadastral area and a neighborho
 
     // The building's page, and its units (which take them from their building).
     foreach ([route('admin.buildings.show', $this->building), route('admin.properties.show', $this->apt)] as $page) {
-        $this->get($page)->assertOk()->assertSeeInOrder(['Neighborhood', 'Badaro', 'Cadastral area', 'المزرعة']);
+        $this->get($page)->assertOk()->assertSeeInOrder(['Neighborhood', 'Badaro', 'Cadastral area', 'Mazraa']);
     }
 });
 

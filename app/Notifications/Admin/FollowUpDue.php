@@ -3,10 +3,11 @@
 namespace App\Notifications\Admin;
 
 use App\Enums\AdminAlert;
-use App\Enums\ServiceSubtype;
+use App\Enums\OptionList;
 use App\Models\ServiceItem;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Options;
 
 /**
  * A follow-up payment (made by the company for a client) falls due: sent 7 days before its due date, then on
@@ -55,7 +56,7 @@ class FollowUpDue extends AdminNotification
 
     public static function render(array $params): string
     {
-        $title = filled($params['title'] ?? null) ? $params['title'] : (string) ServiceSubtype::tryFrom((string) ($params['subtype'] ?? ''))?->label();
+        $title = filled($params['title'] ?? null) ? $params['title'] : (Options::find(OptionList::ServiceSubtype, (string) ($params['subtype'] ?? ''))?->label() ?? __('Service'));
         $cents = $params['cents'] ?? null;
 
         return __('notification-texts.'.(($params['now'] ?? false) ? 'admin_follow_up_now' : 'admin_follow_up_soon'), [

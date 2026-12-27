@@ -1,5 +1,5 @@
 {{--
-    Settings sections: a segmented switch (Profile / Security / Appearance, + Admins and Notifications for admins) and the open section in a card.
+    Settings sections: a segmented switch (Profile / Security / Appearance, + Options, Admins and Notifications for admins) and the open section in a card.
     $current names the open section (set by the page, so it stays right after Livewire updates).
 --}}
 @props(['current', 'heading' => null, 'subheading' => null, 'actions' => null])
@@ -12,6 +12,7 @@
     ];
 
     if (auth()->user()->isAdmin()) {
+        $sections['options'] = [route('admin.options.index'), __('Options')];
         $sections['admins'] = [route('admin.admins.index'), __('Admins')];
         $sections['notifications'] = [route('admin.notification-settings.edit'), __('Notifications')];
     }

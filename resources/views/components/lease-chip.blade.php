@@ -16,10 +16,5 @@
     'bg-segment text-fg-2' => ! $due && $status !== 'active',
 ]) }}>
     <x-icon :name="$due ? 'clock' : match ($status) { 'active' => 'check', 'renewed' => 'key', 'upcoming' => 'clock', default => 'ban' }" :size="12" :stroke="2.4" />
-    {{ $due ? __('Renewal due') : match ($status) {
-        'active' => __('Active'),
-        'upcoming' => __('Starts later'),
-        'renewed' => __('Renewed'),
-        default => __('Ended'),
-    } }}
+    {{ ($due ? \App\Enums\LeaseStatus::RenewalDue : \App\Enums\LeaseStatus::from($status))->label() }}
 </span>

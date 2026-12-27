@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Enums\ServiceSubtype;
+use App\Enums\OptionList;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Service;
@@ -59,8 +59,8 @@ final class Search
         self::everyWord($query, self::clean($search), fn (Builder $q, string $like) => $q->where('name', 'like', $like)
             ->orWhere('location', 'like', $like)
             ->orWhere('cadastral_plot', 'like', $like)
-            ->orWhere('cadastral_area', 'like', $like)
-            ->orWhere('neighborhood', 'like', $like)
+            ->orWhereIn('cadastral_area', Options::matching(OptionList::CadastralArea, self::word($like)))
+            ->orWhereIn('neighborhood', Options::matching(OptionList::Neighborhood, self::word($like)))
             ->orWhereHas('owner', fn (Builder $o) => $o->where('name', 'like', $like)));
     }
 
@@ -150,7 +150,7 @@ final class Search
     }
 
     /**
-     * Services by title, type or sub-type (as named in the current language), property, unit number, building
+     * Services by title, type or sub-type (as named in either language), property, unit number, building
      * or client: "cleaning sahat", "nadine".
      *
      * @param  Builder<Service>  $query
@@ -158,11 +158,9 @@ final class Search
     public static function services(Builder $query, string $search): void
     {
         self::everyWord($query, self::clean($search), function (Builder $q, string $like): void {
-            $word = mb_strtolower(trim($like, '%'));
-            $named = array_filter(ServiceSubtype::cases(), fn (ServiceSubtype $s): bool => str_contains(mb_strtolower($s->label().' '.$s->type()->label()), $word));
-
             $q->where('title', 'like', $like)
-                ->orWhereIn('subtype', array_map(fn (ServiceSubtype $s): string => $s->value, $named))
+                ->orWhereIn('type', Options::matching(OptionList::ServiceType, self::word($like)))
+                ->orWhereIn('subtype', Options::matching(OptionList::ServiceSubtype, self::word($like)))
                 ->orWhereHas('client', fn (Builder $c) => $c->where('name', 'like', $like))
                 ->orWhereHas('property', fn (Builder $p) => $p->where('name', 'like', $like)
                     ->orWhereHas('building', fn (Builder $b) => $b->where('name', 'like', $like))
@@ -186,6 +184,12 @@ final class Search
         $digits = preg_replace('/^00/', '', $digits);
 
         return array_values(array_filter([$digits, str_starts_with($digits, '961') ? substr($digits, 3) : null]));
+    }
+
+    /** The word inside a LIKE, to look for among the options' names. */
+    private static function word(string $like): string
+    {
+        return trim($like, '%');
     }
 
     /**

@@ -2,10 +2,12 @@
 
 namespace Database\Factories;
 
+use App\Enums\OptionList;
 use App\Enums\PropertyType;
 use App\Enums\Region;
 use App\Models\Property;
 use App\Models\User;
+use App\Support\Options;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -51,7 +53,7 @@ class PropertyFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'type' => $type,
             'owner_id' => $owner->id,
-            'name' => $type->label().' '.fake()->city(),
+            'name' => Options::get(OptionList::PropertyType, $type)->label().' '.fake()->city(),
             'area' => '250.00',
         ]);
     }

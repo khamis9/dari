@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\LeaseStatus;
+use App\Enums\RentStatus;
 use App\Models\Lease;
 use App\Models\Property;
 use App\Models\RentInstallment;
@@ -87,7 +89,7 @@ new #[Title('Rentals')] class extends Component {
 @php
     $leases = $this->leases;
     $searching = trim($search) !== '';
-    $filters = ['current' => __('Current'), 'upcoming' => __('Upcoming (leases)'), 'due_soon' => __('Due soon'), 'overdue' => __('Overdue'), 'renewal' => __('Renewal (60 days)'), 'past' => __('Past')];
+    $filters = ['current' => __('Current'), 'upcoming' => LeaseStatus::Upcoming->label(__('Upcoming (leases)')), 'due_soon' => RentStatus::DueSoon->label(), 'overdue' => RentStatus::Overdue->label(), 'renewal' => __('Renewal (60 days)'), 'past' => __('Past')];
     $date = fn ($d) => $d?->translatedFormat('j M Y');
 @endphp
 
@@ -182,7 +184,7 @@ new #[Title('Rentals')] class extends Component {
                             <span @class(['block font-semibold', 'text-owes' => $next->isOverdue()])>{{ $date($next->due_on) }}</span>
                             <bdi dir="ltr" @class(['mt-0.5 block w-fit font-latin text-[12.5px]', 'font-bold text-owes' => $overdue > 0, 'text-muted' => $overdue === 0])>{{ Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>
                             {{-- Everything late, not only the installment of that date. --}}
-                            @if ($overdue > 0)<span class="block text-[12.5px] font-semibold text-owes">{{ __('Overdue') }}</span>@endif
+                            @if ($overdue > 0)<span class="block text-[12.5px] font-semibold text-owes">{{ RentStatus::Overdue->label() }}</span>@endif
                         @else
                             <x-rent-chip status="paid" />
                         @endif
@@ -223,7 +225,7 @@ new #[Title('Rentals')] class extends Component {
 
                         <dl class="grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-line pt-3 text-[13px]">
                             <div class="min-w-0">
-                                <dt class="text-[12px] text-muted">{{ $overdue > 0 ? __('Overdue') : __('Next due') }}</dt>
+                                <dt class="text-[12px] text-muted">{{ $overdue > 0 ? RentStatus::Overdue->label() : __('Next due') }}</dt>
                                 <dd @class(['mt-0.5 font-semibold', 'text-owes' => $overdue > 0])>
                                     @if ($next)
                                         {{ $date($next->due_on) }} · <bdi dir="ltr" class="font-latin">{{ Money::format($overdue > 0 ? $overdue : $next->remainingCents()) }}</bdi>

@@ -9,7 +9,7 @@
     $html = match (true) {
         $common && $property->isBuilding() => $isolated($property->name).' · '.e(__('Common areas')),
         $property->isUnit() => $isolated($property->building->name).' · '.str_replace("\x1A", $isolated($property->name),
-            e($property->type === \App\Enums\PropertyType::Commercial ? __('Commercial unit :name', ['name' => "\x1A"]) : __('Apartment :name', ['name' => "\x1A"]))),
+            e(\App\Models\Property::unitLabel($property->type->value, "\x1A"))),
         default => $isolated($property->name),
     };
 @endphp

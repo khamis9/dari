@@ -1,7 +1,5 @@
 <?php
 
-use App\Enums\PropertyType;
-use App\Enums\Region;
 use App\Enums\SplitMode;
 use App\Models\Expense;
 use App\Models\Property;
@@ -33,7 +31,7 @@ test('the admin adds a standalone villa for an existing client, with its region 
         ->assertHasNoErrors();
 
     $villa = Property::firstWhere('name', 'Villa Faqra');
-    expect($villa)->type->toBe(PropertyType::Villa)->region->toBe(Region::Keserwan)->building_id->toBeNull()
+    expect($villa)->type->value->toBe('villa')->region->value->toBe('keserwan')->building_id->toBeNull()
         ->owner_id->toBe($this->client->id)->area->toBe('420.00')
         ->and($villa->isStandalone())->toBeTrue()
         ->and($villa->cadastralNumber())->toBe('Plot 512 · Section 3 · Block A');

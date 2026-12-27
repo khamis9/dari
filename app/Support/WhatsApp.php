@@ -292,7 +292,7 @@ class WhatsApp
     }
 
     /**
-     * Where the money is for: "Building: X / Apartment: 3B" for a unit, "Property: Villa Faqra" otherwise.
+     * Where the money is for: "Building: X / Apartment: 3B" for a unit (or "Office: 3B"), "Property: Villa Faqra" otherwise.
      */
     public static function placeLines(Property $property, string $locale): string
     {
@@ -300,7 +300,14 @@ class WhatsApp
             return __('whatsapp.property_place', ['property' => $property->name], $locale);
         }
 
-        return __($property->type === PropertyType::Commercial ? 'whatsapp.commercial_place' : 'whatsapp.unit_place', [
+        $own = Property::ownTypeName($property->type->value, $locale);
+
+        return __(match (true) {
+            $own !== null => 'whatsapp.typed_place',
+            $property->type->equals(PropertyType::Commercial) => 'whatsapp.commercial_place',
+            default => 'whatsapp.unit_place',
+        }, [
+            'type' => $own,
             'building' => $property->building->name,
             'unit' => $property->name,
         ], $locale);

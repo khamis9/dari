@@ -217,7 +217,7 @@ new #[Title('Lease')] class extends Component {
                             [__('Signing date'), $date($lease->signed_on)],
                             [__('Period'), $date($lease->starts_on).' – '.$date($lease->ends_on)],
                             [__('Renewal date'), $date($lease->renews_on)],
-                            [__('Paid every'), trans_choice(':count month|:count months', $lease->frequency_months)],
+                            [__('Paid every'), Lease::frequencyLabel($lease->frequency_months, trans_choice(':count month|:count months', $lease->frequency_months))],
                             [__('Payment method'), __('Cash')],
                         ];
                     @endphp

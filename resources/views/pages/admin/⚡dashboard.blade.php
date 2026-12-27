@@ -1,13 +1,14 @@
 <?php
 
 use App\Enums\MaintenancePriority;
-use App\Enums\Region;
+use App\Enums\OptionList;
 use App\Enums\Role;
 use App\Enums\TrackingArea;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\Dashboard;
 use App\Support\Money;
+use App\Support\Options;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -18,7 +19,7 @@ use Livewire\Component;
 | properties or those of one region and/or one client (App\Support\Dashboard says what each filter takes in).
 */
 new #[Title('Dashboard')] class extends Component {
-    /** A Region value, or empty for all. Kept in the address (?region=). */
+    /** A region's code, or empty for all. Kept in the address (?region=). */
     #[Url(except: '')]
     public string $region = '';
 
@@ -46,7 +47,7 @@ new #[Title('Dashboard')] class extends Component {
     /** An unknown region or client in the address means no filter. */
     private function keepKnown(): void
     {
-        if (Region::tryFrom($this->region) === null) {
+        if (Options::find(OptionList::Region, $this->region) === null) {
             $this->region = '';
         }
 
@@ -64,7 +65,7 @@ new #[Title('Dashboard')] class extends Component {
     #[Computed]
     public function figures(): Dashboard
     {
-        return new Dashboard(Region::tryFrom($this->region), $this->clients->firstWhere('id', (int) $this->client));
+        return new Dashboard(Options::find(OptionList::Region, $this->region), $this->clients->firstWhere('id', (int) $this->client));
     }
 }; ?>
 
@@ -94,22 +95,10 @@ new #[Title('Dashboard')] class extends Component {
     {{-- The filters apply to everything below, petty cash aside. --}}
     <div class="flex flex-col gap-2.5">
         <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(0,240px)_minmax(0,280px)_auto] lg:justify-start" data-test="filters">
-            <flux:select wire:model.live="region" :label="__('Region')" data-test="filter-region">
-                <option value="">{{ __('All regions') }}</option>
-                @foreach (Region::grouped() as $governorate => $districts)
-                    <optgroup label="{{ $governorate }}">
-                        @foreach ($districts as $district)
-                            <option value="{{ $district->value }}">{{ $district->label() }}</option>
-                        @endforeach
-                    </optgroup>
-                @endforeach
-            </flux:select>
-            <flux:select wire:model.live="client" :label="__('Client')" data-test="filter-client">
-                <option value="">{{ __('All clients') }}</option>
-                @foreach ($this->clients as $option)
-                    <option value="{{ $option->id }}">{{ $option->name }}</option>
-                @endforeach
-            </flux:select>
+            <x-picker wire:model.live="region" :label="__('Region')" data-test="filter-region"
+                      :options="[['value' => '', 'label' => __('All regions')], ...Options::filterable(OptionList::Region)->map->toPicker()]" />
+            <x-picker wire:model.live="client" :label="__('Client')" data-test="filter-client"
+                      :options="[['value' => '', 'label' => __('All clients')], ...$this->clients->map(fn ($option) => ['value' => $option->id, 'label' => $option->name])]" />
             @if ($figures->isFiltered())
                 <x-button variant="link" size="sm" icon="close" wire:click="clear" data-test="clear-filters" class="max-lg:col-span-2 max-lg:justify-self-start">{{ __('Clear filters') }}</x-button>
             @endif
@@ -246,7 +235,7 @@ new #[Title('Dashboard')] class extends Component {
         <x-dashboard-card id="maintenance" icon="wrench" :title="__('Maintenance')" :href="route('admin.maintenance.index')" :link="__('All requests')">
             <dl class="grid grid-cols-2 gap-x-3 gap-y-3.5">
                 @foreach (\App\Enums\MaintenanceStatus::open() as $status)
-                    <x-figure :label="__(match ($status->value) { 'submitted' => 'Submitted (count)', 'received' => 'Received (count)', 'assigned' => 'Assigned (count)', default => 'In progress (count)' })" :value="$maintenance['by_status'][$status->value]" />
+                    <x-figure :label="$status->label(__(match ($status->value) { 'submitted' => 'Submitted (count)', 'received' => 'Received (count)', 'assigned' => 'Assigned (count)', default => 'In progress (count)' }))" :value="$maintenance['by_status'][$status->value]" />
                 @endforeach
                 <x-figure :label="__('Completed, not closed (count)')" :value="$maintenance['completed']" />
                 <x-figure :label="__('Costs not charged')" :cents="$maintenance['uncharged']" :note="$maintenance['uncharged_count'] > 0 ? trans_choice(':count request|:count requests', $maintenance['uncharged_count']) : null" />

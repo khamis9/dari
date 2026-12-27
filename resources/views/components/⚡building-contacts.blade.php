@@ -280,12 +280,8 @@ new class extends Component {
 
             @if ($editing === 'representative')
                 <form wire:submit="saveRepresentative" class="flex flex-col gap-4" data-test="representative-form">
-                    <flux:select wire:model="representativeId" :label="__('Representative')" required>
-                        <flux:select.option value="">{{ __('Choose a client') }}</flux:select.option>
-                        @foreach ($this->clients as $client)
-                            <flux:select.option :value="$client->id">{{ $client->name }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
+                    <x-picker wire:model="representativeId" :label="__('Representative')" :placeholder="__('Choose a client')" required
+                              :options="$this->clients->map(fn ($client) => ['value' => $client->id, 'label' => $client->name])" />
                     <div class="grid grid-cols-2 gap-2.5">
                         <x-button variant="link" type="button" wire:click="cancel">{{ __('Cancel') }}</x-button>
                         <x-button type="submit">{{ __('Save') }}</x-button>

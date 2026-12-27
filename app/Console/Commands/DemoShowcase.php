@@ -992,7 +992,7 @@ class DemoShowcase extends Command
                     charge: $charged && $for instanceof Property && ! $for->isBuilding() ? $for : null);
 
                 if ($item !== null) {
-                    $this->attachPdf($item, $subtype->type()->isPayment() ? 'receipt' : 'invoice', $due);
+                    $this->attachPdf($item, $service->type->isPayment() ? 'receipt' : 'invoice', $due);
                 }
             }
 

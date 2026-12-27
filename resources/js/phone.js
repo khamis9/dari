@@ -1,3 +1,5 @@
+import { fold, latin } from './text';
+
 /*
  * Phone country picker (resources/views/components/phone-input.blade.php). The form's value stays what it
  * always was: a Lebanese number as typed ("03 123 456"), any other with its code ("+965 5123 4567").
@@ -6,23 +8,7 @@
 
 const DEFAULT = 'LB';
 
-// Arabic-Indic and Persian digits to 0-9, without the invisible direction marks copied along from WhatsApp.
-const latin = (value) =>
-    String(value ?? '')
-        .replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0x0f))
-        .replace(/\p{Cf}/gu, '');
-
 const international = /^\s*(\+|00)/;
-
-// What is searched: lower case, no accents, and Arabic written without hamzas still matches.
-const fold = (value) =>
-    latin(value)
-        .normalize('NFKD')
-        .replace(/\p{M}/gu, '')
-        .replace(/ى/g, 'ي')
-        .replace(/ة/g, 'ه')
-        .toLowerCase()
-        .trim();
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('phoneInput', (countries) => ({

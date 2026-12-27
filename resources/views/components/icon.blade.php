@@ -138,6 +138,15 @@
         @case('sort')
             <path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>
             @break
+        @case('eye')
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>
+            @break
+        @case('eye-off')
+            <path d="M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.3M6.2 7.6A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4-.9M10 10a2.8 2.8 0 0 0 4 4M4 4l16 16"/>
+            @break
+        @case('grip')
+            <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>
+            @break
         @case('sidebar')
             <rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>
             @break

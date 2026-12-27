@@ -1,14 +1,17 @@
 <?php
 
+use App\Enums\OptionList;
 use App\Enums\PropertyType;
 use App\Models\Announcement;
 use App\Models\Contract;
 use App\Models\Lease;
+use App\Models\Option;
 use App\Models\Payment;
 use App\Models\RentPayment;
 use App\Models\Property;
 use App\Models\ServiceItem;
 use App\Support\AdminSummary;
+use App\Support\Options;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -28,7 +31,19 @@ new #[Title('Properties')] class extends Component {
 
     public function show(string $type): void
     {
-        $this->type = in_array($type, ['all', 'sale'], true) || PropertyType::tryFrom($type) !== null ? $type : 'all';
+        $this->type = in_array($type, ['all', 'sale'], true) || $this->types->contains('value', $type) ? $type : 'all';
+    }
+
+    /** The filters: buildings, the types offered for standalone properties, and any other one of them has. */
+    #[Computed]
+    public function types()
+    {
+        $used = Property::query()->topLevel()->toBase()->distinct()->pluck('type');
+
+        return Options::all(OptionList::PropertyType)
+            ->filter(fn (Option $o): bool => ($o->for_standalone && ! $o->isHidden()) || $used->contains($o->value))
+            ->prepend(Options::get(OptionList::PropertyType, PropertyType::Building))
+            ->values();
     }
 
     /**
@@ -264,7 +279,7 @@ new #[Title('Properties')] class extends Component {
 
         @if ($this->propertiesTotal > 0)
             <div role="group" aria-label="{{ __('Show') }}" class="flex flex-wrap gap-1.5" data-test="type-filters">
-                @foreach (['all' => __('All'), ...collect(PropertyType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->pluralLabel()])->all(), 'sale' => __('For sale')] as $key => $label)
+                @foreach (['all' => __('All'), ...$this->types->mapWithKeys(fn ($t) => [$t->value => $t->pluralLabel()])->all(), 'sale' => __('For sale')] as $key => $label)
                     <button type="button" wire:click="show('{{ $key }}')" data-test="type-{{ $key }}" aria-pressed="{{ $type === $key ? 'true' : 'false' }}"
                             class="h-9 rounded-full bg-segment px-3.5 text-[13px] font-semibold text-muted transition-colors hover:text-fg aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-gold">
                         {{ $label }}

@@ -1,14 +1,19 @@
 <?php
 
+use App\Enums\Governorate;
+use App\Enums\OptionList;
 use App\Enums\PropertyType;
-use App\Enums\Region;
 use App\Enums\Role;
+use App\Livewire\Concerns\AddsOptions;
+use App\Models\Option;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\AccountSetup;
 use App\Support\Money;
+use App\Support\Options;
 use App\Validation\ClientRules;
 use Flux\Flux;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,13 +29,14 @@ use Livewire\WithFileUploads;
 | Add or edit a property. Three kinds, each with its own fields:
 | - a building: name, region, neighborhood, exact location, cadastral area, plot and block, photo, notes (its
 |   units are added from it);
-| - a unit of a building (apartment or commercial): number, floor, area, section, client;
-| - a standalone property (apartment, chalet, villa or commercial): client, name, region, neighborhood,
-|   location, cadastral area, plot / section / block, floor, area, photo, notes.
+| - a unit of a building (of a type allowed for units): number, floor, area, section, client;
+| - a standalone property (of a type allowed for them): client, name, region, neighborhood, location,
+|   cadastral area, plot / section / block, floor, area, photo, notes.
 | Units and standalone properties can be marked for sale, with an optional asking price (admins only).
+| Types, regions, cadastral areas and neighborhoods are lists admins manage, and can add to from here.
 */
 new #[Title('Property')] class extends Component {
-    use WithFileUploads;
+    use AddsOptions, WithFileUploads;
 
     /** The building a new or edited unit belongs to; null for a building or a standalone property. */
     #[Locked]
@@ -79,8 +85,8 @@ new #[Title('Property')] class extends Component {
             $this->name = $property->name;
             $this->region = $property->region->value ?? '';
             $this->location = $property->location ?? '';
-            $this->neighborhood = $property->neighborhood ?? '';
-            $this->cadastral_area = $property->cadastral_area ?? '';
+            $this->neighborhood = $property->neighborhood->value ?? '';
+            $this->cadastral_area = $property->cadastral_area->value ?? '';
             $this->for_sale = (bool) $property->for_sale;
             $this->asking_price = $property->asking_price_cents === null ? '' : Money::toInput($property->asking_price_cents);
             $this->cadastral_plot = $property->cadastral_plot ?? '';
@@ -95,11 +101,14 @@ new #[Title('Property')] class extends Component {
             $this->building = $building;
             $this->type = PropertyType::Apartment->value;
         } else {
-            $this->type = PropertyType::tryFrom((string) request()->query('type'))?->value ?? PropertyType::Building->value;
+            $types = $this->types()->pluck('value');
+            $asked = request()->query('type');
+            $this->type = $types->contains($asked) ? $asked : PropertyType::Building->value;
 
             if ($this->forClient !== '' && $this->clients->contains('id', (int) $this->forClient)) {
                 $this->client_id = $this->forClient;
-                $this->type = $this->type === PropertyType::Building->value ? PropertyType::Apartment->value : $this->type;
+                // A client owns properties, not buildings: the first standalone type.
+                $this->type = $this->type === PropertyType::Building->value ? ($types[1] ?? $this->type) : $this->type;
             }
         }
 
@@ -125,18 +134,63 @@ new #[Title('Property')] class extends Component {
     }
 
     /**
-     * Types this form may choose from: a unit's; a building stays a building; a standalone property
-     * stays standalone; a new top-level property may be either.
+     * Types this form may choose from: those allowed for units; a building stays a building; a standalone
+     * property stays standalone; a new top-level property may be either. The type it has now is always one.
      *
-     * @return list<PropertyType>
+     * @return Collection<int, Option>
      */
-    public function types(): array
+    public function types(): Collection
     {
+        $building = Options::get(OptionList::PropertyType, PropertyType::Building);
+
         return match (true) {
-            $this->isUnit() => PropertyType::unitTypes(),
-            $this->property?->isBuilding() => [PropertyType::Building],
-            $this->property !== null => PropertyType::standaloneTypes(),
-            default => PropertyType::cases(),
+            $this->isUnit() => Options::propertyTypes(unit: true, current: $this->property?->type->value),
+            $this->property?->isBuilding() => collect([$building]),
+            $this->property !== null => Options::propertyTypes(unit: false, current: $this->property->type->value),
+            default => Options::propertyTypes(unit: false)->prepend($building),
+        };
+    }
+
+    /** A list as this form offers it, with what the property has now even if it was hidden since. */
+    public function choices(string $field): Collection
+    {
+        return Options::visible(OptionList::from($field), current: $this->property?->{$field}?->value);
+    }
+
+    protected function addableOptions(): array
+    {
+        $type = ['list' => OptionList::PropertyType, 'uses' => array_keys($this->uses())];
+
+        if ($this->isUnit()) {
+            return ['type' => $type];
+        }
+
+        return [
+            ...($this->property?->isBuilding() ? [] : ['type' => $type]),
+            'region' => ['list' => OptionList::Region],
+            'cadastral_area' => ['list' => OptionList::CadastralArea],
+            'neighborhood' => ['list' => OptionList::Neighborhood],
+        ];
+    }
+
+    /** Where a type added here can be used: at least where this form needs it. */
+    private function uses(): array
+    {
+        return $this->isUnit()
+            ? ['units' => __('Units in a building'), 'both' => __('Units and standalone properties')]
+            : ['standalone' => __('Standalone properties'), 'both' => __('Units and standalone properties')];
+    }
+
+    /** What x-picker needs to add an option to a field's list. */
+    public function adding(string $field): array
+    {
+        return ['field' => $field] + match ($field) {
+            'type' => ['uses' => $this->uses(), 'defaults' => ['use' => array_key_first($this->uses())]],
+            'region' => [
+                'groups' => array_map(fn (Governorate $g): array => ['value' => $g->value, 'label' => $g->label()], Governorate::cases()),
+                'defaults' => ['group' => ''],
+            ],
+            default => [],
         };
     }
 
@@ -152,7 +206,7 @@ new #[Title('Property')] class extends Component {
         $unit = $this->isUnit();
 
         $rules = [
-            'type' => ['required', Rule::in(array_map(fn (PropertyType $t) => $t->value, $this->types()))],
+            'type' => ['required', Rule::in($this->types()->pluck('value'))],
             'name' => ['required', 'string', $unit ? 'max:50' : 'max:255'],
             'cadastral_plot' => ['nullable', 'string', 'max:30'],
             'cadastral_section' => ['nullable', 'string', 'max:30'],
@@ -162,10 +216,10 @@ new #[Title('Property')] class extends Component {
         if ($unit) {
             $rules['name'][] = Rule::unique('properties', 'name')->where('building_id', $this->building->id)->ignore($this->property?->id);
         } else {
-            $rules['region'] = ['required', Rule::enum(Region::class)];
+            $rules['region'] = ['required', Rule::in($this->choices('region')->pluck('value'))];
             $rules['location'] = ['nullable', 'string', 'max:255'];
-            $rules['neighborhood'] = ['nullable', 'string', 'max:255'];
-            $rules['cadastral_area'] = ['nullable', 'string', 'max:255'];
+            $rules['neighborhood'] = ['nullable', Rule::in($this->choices('neighborhood')->pluck('value'))];
+            $rules['cadastral_area'] = ['nullable', Rule::in($this->choices('cadastral_area')->pluck('value'))];
             $rules['notes'] = ['nullable', 'string', 'max:5000'];
             $rules['photo'] = Property::photoRules();
         }
@@ -198,6 +252,7 @@ new #[Title('Property')] class extends Component {
 
         $this->validate($rules, Property::photoMessages(), [
             'name' => $unit ? __('Unit number') : __('Name'),
+            'type' => __('Type'),
             'region' => __('Region'),
             'neighborhood' => __('Neighborhood'),
             'cadastral_area' => __('Cadastral area'),
@@ -237,8 +292,8 @@ new #[Title('Property')] class extends Component {
                 'name' => trim($this->name),
                 'region' => $unit ? null : $this->region,
                 'location' => $unit ? null : ($this->location ?: null),
-                'neighborhood' => $unit ? null : (trim($this->neighborhood) ?: null),
-                'cadastral_area' => $unit ? null : (trim($this->cadastral_area) ?: null),
+                'neighborhood' => $unit ? null : ($this->neighborhood ?: null),
+                'cadastral_area' => $unit ? null : ($this->cadastral_area ?: null),
                 'for_sale' => ! $building && $this->for_sale,
                 'asking_price_cents' => $askingCents,
                 'cadastral_plot' => $unit ? null : ($this->cadastral_plot ?: null),
@@ -338,13 +393,9 @@ new #[Title('Property')] class extends Component {
         @endif
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
-            @if (count($this->types()) > 1)
-                <flux:select wire:model.live="type" :label="__('Type')" data-test="property-type">
-                    @foreach ($this->types() as $option)
-                        <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-            @endif
+            @unless ($property?->isBuilding())
+                <x-picker wire:model.live="type" :label="__('Type')" :options="$this->types()->map->toPicker()" :add="$this->adding('type')" data-test="property-type" />
+            @endunless
 
             @if (! $isBuilding)
                 <flux:fieldset class="flex flex-col gap-3 [&>[data-flux-legend]]:mb-0!">
@@ -356,12 +407,7 @@ new #[Title('Property')] class extends Component {
                     </flux:radio.group>
 
                     @if ($clientMode === 'existing')
-                        <flux:select wire:model="client_id" :label="__('Client')">
-                            <flux:select.option value="">{{ __('Choose a client') }}</flux:select.option>
-                            @foreach ($this->clients as $client)
-                                <flux:select.option value="{{ $client->id }}">{{ $client->name }} · &#x2066;{{ \App\Models\User::displayPhone($client->phone) }}&#x2069;</flux:select.option>
-                            @endforeach
-                        </flux:select>
+                        <x-picker wire:model="client_id" :label="__('Client')" :placeholder="__('Choose a client')" :options="User::pickerItems($this->clients)" data-test="property-client" />
                     @else
                         <flux:input wire:model="client_name" :label="__('Name')" required autocomplete="off" />
                         <x-phone-input wire:model="client_phone" :label="__('Phone')"
@@ -374,19 +420,11 @@ new #[Title('Property')] class extends Component {
             <flux:input wire:model="name" :label="$unit ? __('Unit number') : __('Name')" :placeholder="$unit ? __('e.g. 3B') : null" required />
 
             @unless ($unit)
-                <flux:select wire:model="region" :label="__('Region')" required data-test="region">
-                    <option value="">{{ __('Choose a region') }}</option>
-                    @foreach (Region::grouped() as $governorate => $districts)
-                        <optgroup label="{{ $governorate }}">
-                            @foreach ($districts as $district)
-                                <option value="{{ $district->value }}">{{ $district->label() }}</option>
-                            @endforeach
-                        </optgroup>
-                    @endforeach
-                </flux:select>
-                <flux:input wire:model="neighborhood" :label="__('Neighborhood')" dir="auto" />
+                @php($none = [['value' => '', 'label' => __('Not set')]])
+                <x-picker wire:model="region" :label="__('Region')" :placeholder="__('Choose a region')" required :options="$this->choices('region')->map->toPicker()" :add="$this->adding('region')" data-test="region" />
+                <x-picker wire:model="neighborhood" :label="__('Neighborhood')" :options="[...$none, ...$this->choices('neighborhood')->map->toPicker()]" :add="$this->adding('neighborhood')" data-test="neighborhood" />
                 <flux:input wire:model="location" :label="__('Exact location')" :description="__('Street, building, landmark or a map link')" />
-                <flux:input wire:model="cadastral_area" :label="__('Cadastral area')" dir="auto" />
+                <x-picker wire:model="cadastral_area" :label="__('Cadastral area')" :options="[...$none, ...$this->choices('cadastral_area')->map->toPicker()]" :add="$this->adding('cadastral_area')" data-test="cadastral-area" />
             @endunless
 
             {{-- Cadastral number: عقار / القسم / بلوك. A building has the plot and block, a unit its section. --}}

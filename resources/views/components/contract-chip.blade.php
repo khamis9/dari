@@ -9,8 +9,7 @@
     $label = match (true) {
         $contract === null => __('No contract'),
         $due => __('Renewal due'),
-        $contract->isYearly() => __('Yearly'),
-        default => __('One-time'),
+        default => $contract->type->label($contract->isYearly() ? __('Yearly') : null),
     };
 @endphp
 

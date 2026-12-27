@@ -705,7 +705,7 @@ class DemoSeed extends Command
                     charge: $charged && $for instanceof Property ? $for : null);
 
                 if ($item !== null) {
-                    $this->attachDemoPdf($item, $subtype->type()->isPayment() ? 'receipt' : 'invoice', $due);
+                    $this->attachDemoPdf($item, $service->type->isPayment() ? 'receipt' : 'invoice', $due);
                 }
             }
 

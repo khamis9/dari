@@ -273,12 +273,8 @@ new #[Title('Service')] class extends Component {
                             </span>
                         </label>
                         @if ($charge && $chargeable->count() > 1)
-                            <flux:select wire:model="charge_to" :label="__('Property')" data-test="charge-to">
-                                <flux:select.option value="">{{ __('Choose a property') }}</flux:select.option>
-                                @foreach ($chargeable as $option)
-                                    <flux:select.option value="{{ $option->id }}">{{ $option->fullLabel() }}</flux:select.option>
-                                @endforeach
-                            </flux:select>
+                            <x-picker wire:model="charge_to" :label="__('Property')" :placeholder="__('Choose a property')" data-test="charge-to"
+                                      :options="$chargeable->map(fn ($option) => ['value' => $option->id, 'label' => $option->fullLabel()])" />
                         @endif
                     </div>
                 @endif
@@ -331,12 +327,8 @@ new #[Title('Service')] class extends Component {
                         <x-button variant="gold" icon="receipt" :href="route('admin.service-items.charge', $item)" data-test="charge-cost">{{ __('Charge the cost') }}</x-button>
                     @else
                         @if ($chargeable->count() > 1)
-                            <flux:select wire:model="charge_to" :label="__('Property')" data-test="charge-to">
-                                <flux:select.option value="">{{ __('Choose a property') }}</flux:select.option>
-                                @foreach ($chargeable as $option)
-                                    <flux:select.option value="{{ $option->id }}">{{ $option->fullLabel() }}</flux:select.option>
-                                @endforeach
-                            </flux:select>
+                            <x-picker wire:model="charge_to" :label="__('Property')" :placeholder="__('Choose a property')" data-test="charge-to"
+                                      :options="$chargeable->map(fn ($option) => ['value' => $option->id, 'label' => $option->fullLabel()])" />
                         @else
                             <p class="text-[13.5px] leading-relaxed text-muted">{{ __('The whole amount is charged to :property.', ['property' => $chargeable->first()->fullLabel()]) }}</p>
                         @endif

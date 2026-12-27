@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Enums\PropertyType;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\Locales;
@@ -95,20 +94,21 @@ abstract class AppNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * How a notification names a property, from what it saved: "apartment 3B", "commercial unit 2",
-     * or a standalone property's name. Saved before properties: a unit number, so an apartment.
+     * How a notification names a property, from what it saved: "apartment 3B", "commercial unit 2", "Office 4"
+     * (a type admins added), or a standalone property's name. Saved before properties: a unit number, so an apartment.
      *
-     * @param  array<string, mixed>  $saved  ['name' => ..., 'kind' => 'apartment'|'commercial'|'named']
+     * @param  array<string, mixed>  $saved  ['name' => ..., 'kind' => a unit's type, or 'named']
      */
     public static function propertyLabel(array $saved): string
     {
         $name = (string) ($saved['name'] ?? '');
 
-        return match ($saved['kind'] ?? 'apartment') {
-            'named' => $name,
-            'commercial' => __('notification-texts.commercial_unit', ['name' => $name]),
-            default => __('notification-texts.apartment', ['name' => $name]),
-        };
+        $kind = (string) ($saved['kind'] ?? 'apartment');
+
+        return $kind === 'named' ? $name : Property::unitLabel($kind, $name, [
+            'apartment' => 'notification-texts.apartment',
+            'commercial' => 'notification-texts.commercial_unit',
+        ]);
     }
 
     /**
@@ -120,11 +120,7 @@ abstract class AppNotification extends Notification implements ShouldQueue
     {
         return [
             'name' => $property->name,
-            'kind' => match (true) {
-                ! $property->isUnit() => 'named',
-                $property->type === PropertyType::Commercial => 'commercial',
-                default => 'apartment',
-            },
+            'kind' => $property->isUnit() ? $property->type->value : 'named',
         ];
     }
 

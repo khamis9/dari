@@ -4,14 +4,15 @@ namespace App\Support;
 
 use App\Enums\MaintenancePriority;
 use App\Enums\MaintenanceStatus;
+use App\Enums\OptionList;
 use App\Enums\PettyCashStatus;
 use App\Enums\Region;
 use App\Enums\Role;
-use App\Enums\ServiceType;
 use App\Models\Charge;
 use App\Models\Contract;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
+use App\Models\Option;
 use App\Models\Payment;
 use App\Models\PettyCashEntry;
 use App\Models\Property;
@@ -41,7 +42,7 @@ final class Dashboard
     public readonly CarbonImmutable $today;
 
     public function __construct(
-        public readonly ?Region $region = null,
+        public readonly Option|Region|null $region = null,
         public readonly ?User $client = null,
     ) {
         $this->today = CarbonImmutable::instance(Contract::today());
@@ -196,7 +197,7 @@ final class Dashboard
      * Services of each type: how many are going on and due, and what was done this year and what it cost. Also
      * everything done with an amount that was never charged.
      *
-     * @return array{types: array<string, array{type: ServiceType, active: int, due: int, done: int, cents: int}>, active: int, due: int, done: int, cents: int, uncharged: int, uncharged_count: int}
+     * @return array{types: array<string, array{type: Option, active: int, due: int, done: int, cents: int}>, active: int, due: int, done: int, cents: int, uncharged: int, uncharged_count: int}
      */
     public function services(): array
     {
@@ -206,19 +207,19 @@ final class Dashboard
         $items = fn (): Builder => ServiceItem::query()->whereIn('service_id', $services()->select('id'));
 
         $all = $services()->get(['id', 'type', 'status']);
-        $typeOf = $all->pluck('type', 'id');
+        $typeOf = $all->mapWithKeys(fn (Service $s): array => [$s->id => $s->type->value]);
         $due = $items()->due()->get(['service_id']);
         [$from, $before] = $this->yearRange();
         $done = $items()->where('done_on', '>=', $from)->where('done_on', '<', $before)->get(['service_id', 'amount_cents']);
 
         $types = [];
-        foreach (ServiceType::cases() as $type) {
-            $ofType = fn (ServiceItem $item): bool => $typeOf[$item->service_id] === $type;
+        foreach (Options::filterable(OptionList::ServiceType) as $type) {
+            $ofType = fn (ServiceItem $item): bool => $type->equals($typeOf[$item->service_id]);
             $doneOfType = $done->filter($ofType);
 
             $types[$type->value] = [
                 'type' => $type,
-                'active' => $all->filter(fn (Service $s): bool => $s->type === $type && $s->status->isActive())->count(),
+                'active' => $all->filter(fn (Service $s): bool => $s->type->equals($type) && $s->status->isActive())->count(),
                 'due' => $due->filter($ofType)->count(),
                 'done' => $doneOfType->count(),
                 'cents' => (int) $doneOfType->sum('amount_cents'),

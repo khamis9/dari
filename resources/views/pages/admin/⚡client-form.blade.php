@@ -217,12 +217,8 @@ new #[Title('Client')] class extends Component {
                         <p class="text-[13.5px] leading-relaxed text-muted">{{ __('Add a property for this client first to charge a yearly fee.') }}</p>
                         <flux:error name="fee_property_id" />
                     @else
-                        <flux:select wire:model="fee_property_id" :label="__('Charged to')">
-                            <flux:select.option value="">{{ __('Choose a property') }}</flux:select.option>
-                            @foreach ($this->feeProperties as $property)
-                                <flux:select.option :value="$property->id">{{ $property->fullLabel() }}</flux:select.option>
-                            @endforeach
-                        </flux:select>
+                        <x-picker wire:model="fee_property_id" :label="__('Charged to')" :placeholder="__('Choose a property')"
+                                  :options="$this->feeProperties->map(fn ($property) => ['value' => $property->id, 'label' => $property->fullLabel()])" />
                     @endif
                 @endif
             </flux:fieldset>

@@ -79,7 +79,7 @@ new #[Title('Services')] class extends Component {
 
 @php
     $searching = trim($search) !== '';
-    $filters = ['active' => __('Active (services)'), 'due' => __('Due or overdue'), 'completed' => __('Completed (services)'), 'cancelled' => __('Cancelled')];
+    $filters = ['active' => __('Active (services)'), 'due' => __('Due or overdue'), 'completed' => ServiceStatus::Completed->label(), 'cancelled' => ServiceStatus::Cancelled->label()];
     $totals = trans_choice(':count active service|:count active services', $this->totals['active']).' · '.__(':count due or overdue', ['count' => $this->totals['due']]);
 
     $tiles = [];

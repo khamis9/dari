@@ -2,6 +2,9 @@
 
 namespace App\Enums;
 
+use App\Models\Option;
+use App\Support\Options;
+
 /** What the company keeps track of, one list each. Petty cash, the fourth, has its own pages. */
 enum TrackingArea: string
 {
@@ -12,7 +15,7 @@ enum TrackingArea: string
     public function label(): string
     {
         return match ($this) {
-            self::Municipality => __('Municipality fees'),
+            self::Municipality => $this->service()->label(),
             self::Cleaning => __('Cleaning invoices'),
             self::Dates => __('Renewals and pest control'),
         };
@@ -26,6 +29,12 @@ enum TrackingArea: string
             self::Cleaning => ServiceSubtype::Cleaning,
             self::Dates => ServiceSubtype::PestControl,
         };
+    }
+
+    /** Its option, with the name admins gave it. */
+    public function service(): Option
+    {
+        return Options::get(OptionList::ServiceSubtype, $this->subtype());
     }
 
     public function icon(): string

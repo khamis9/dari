@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\AsOption;
 use App\Enums\ServiceFrequency;
 use App\Enums\ServiceStatus;
-use App\Enums\ServiceSubtype;
-use App\Enums\ServiceType;
 use App\Models\Concerns\HasAttachments;
 use App\Notifications\Admin\FollowUpDue;
 use App\Notifications\NewExpense;
@@ -29,8 +28,8 @@ use Illuminate\Support\Facades\DB;
  * @property int $id
  * @property int|null $property_id
  * @property int|null $client_id Only when it is not for a property.
- * @property ServiceType $type Follows from the sub-type.
- * @property ServiceSubtype $subtype
+ * @property Option $type Follows from the sub-type.
+ * @property Option $subtype
  * @property string|null $title
  * @property ServiceFrequency $frequency
  * @property Carbon|null $anchor_on The date the schedule is counted from.
@@ -74,8 +73,8 @@ class Service extends Model
     protected function casts(): array
     {
         return [
-            'type' => ServiceType::class,
-            'subtype' => ServiceSubtype::class,
+            'type' => AsOption::class.':service_type',
+            'subtype' => AsOption::class.':service_subtype',
             'frequency' => ServiceFrequency::class,
             'anchor_on' => 'date',
             'status' => ServiceStatus::class,

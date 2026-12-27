@@ -176,6 +176,19 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * People for x-picker: name, with the phone under it.
+     *
+     * @param  iterable<self>  $users
+     * @return list<array{value: int, label: string, detail: string}>
+     */
+    public static function pickerItems(iterable $users): array
+    {
+        return array_values(collect($users)->map(fn (self $user): array => [
+            'value' => $user->id, 'label' => $user->name, 'detail' => "\u{2066}".self::displayPhone($user->phone)."\u{2069}",
+        ])->all());
+    }
+
+    /**
      * Grouped for reading: "03123456" -> "03 123 456", "96551234567" -> "+965 5123 4567".
      * Other Lebanese lengths are shown as stored.
      */

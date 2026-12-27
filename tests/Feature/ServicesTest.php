@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AdminAlert;
+use App\Enums\OptionList;
 use App\Enums\ServiceFrequency;
 use App\Enums\ServiceStatus;
 use App\Enums\ServiceSubtype;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Notifications\Admin\FollowUpDue;
 use App\Notifications\NewExpense;
 use App\Support\MainNav;
+use App\Support\Options;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schedule;
@@ -56,8 +58,8 @@ function recordForm(Service $service)
 describe('the catalogue', function () {
     test('it has the six types with their kinds, named in both languages', function () {
         $catalogue = [];
-        foreach (ServiceType::cases() as $type) {
-            $catalogue[$type->label()] = array_map(fn (ServiceSubtype $s) => $s->label(), $type->subtypes());
+        foreach (Options::all(OptionList::ServiceType) as $type) {
+            $catalogue[$type->label()] = Options::all(OptionList::ServiceSubtype, $type->value)->map->label()->all();
         }
 
         expect($catalogue)->toBe([
@@ -70,7 +72,7 @@ describe('the catalogue', function () {
         ]);
 
         app()->setLocale('ar');
-        foreach ([...ServiceType::cases(), ...ServiceSubtype::cases(), ...ServiceFrequency::cases(), ...ServiceStatus::cases()] as $case) {
+        foreach ([...Options::all(OptionList::ServiceType), ...Options::all(OptionList::ServiceSubtype), ...ServiceFrequency::cases(), ...ServiceStatus::cases()] as $case) {
             expect($case->label())->toMatch('/\p{Arabic}/u');
         }
     });
@@ -122,7 +124,7 @@ describe('adding and editing', function () {
 
         $service = Service::sole();
         expect($service->displayTitle())->toBe('Municipality fees')
-            ->and($service->type)->toBe(ServiceType::FollowUp)
+            ->and($service->type->equals(ServiceType::FollowUp))->toBeTrue()
             ->and($service->status)->toBe(ServiceStatus::Planned)
             ->and($service->cost_cents)->toBe(42050)
             ->and($service->property_id)->toBe($this->unit->id)

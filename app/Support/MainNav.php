@@ -60,7 +60,7 @@ final class MainNav
                 ['Maintenance', 'wrench', 'admin.maintenance.index', ['admin.maintenance.*']],
                 ['Services', 'briefcase', 'admin.services.index', ['admin.services.*', 'admin.service-items.*', 'admin.tracking.*', 'admin.petty-cash.*']],
                 ['Dashboard', 'chart', 'admin.dashboard', ['admin.dashboard']],
-                ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.admins.*', 'admin.notification-settings.*']],
+                ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit', 'admin.options.*', 'admin.admins.*', 'admin.notification-settings.*']],
             ],
         };
 

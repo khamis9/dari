@@ -94,7 +94,7 @@ new #[Title('My lease')] class extends Component {
                         [__('Period'), $date($lease->starts_on).' – '.$date($lease->ends_on)],
                         [__('Signing date'), $date($lease->signed_on)],
                         [__('Renewal date'), $date($lease->renews_on)],
-                        [__('Paid every'), trans_choice(':count month|:count months', $lease->frequency_months)],
+                        [__('Paid every'), Lease::frequencyLabel($lease->frequency_months, trans_choice(':count month|:count months', $lease->frequency_months))],
                         [__('Payment method'), __('Cash')],
                     ], fn ($row) => $row[1] !== null) as [$label, $value])
                         <div class="flex min-h-10 items-center justify-between gap-4 py-2">

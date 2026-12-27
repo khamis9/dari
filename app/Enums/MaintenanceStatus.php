@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Support\Options;
+
 /** Where a maintenance request is, in order. The admin moves it. */
 enum MaintenanceStatus: string
 {
@@ -12,16 +14,17 @@ enum MaintenanceStatus: string
     case Completed = 'completed';
     case Closed = 'closed';
 
-    public function label(): string
+    /** $variant: the wording of this place, shown until an admin renames it. */
+    public function label(?string $variant = null): string
     {
-        return match ($this) {
+        return Options::label(OptionList::MaintenanceStatus, $this->value, match ($this) {
             self::Submitted => __('Submitted'),
             self::Received => __('Received (request)'),
             self::Assigned => __('Assigned'),
             self::InProgress => __('In progress'),
             self::Completed => __('Completed'),
             self::Closed => __('Closed'),
-        };
+        }, $variant);
     }
 
     /** 1 (submitted) to 6 (closed). */

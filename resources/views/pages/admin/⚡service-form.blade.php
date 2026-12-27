@@ -1,9 +1,9 @@
 <?php
 
+use App\Enums\OptionList;
 use App\Enums\ServiceFrequency;
 use App\Enums\ServiceStatus;
-use App\Enums\ServiceSubtype;
-use App\Enums\ServiceType;
+use App\Livewire\Concerns\AddsOptions;
 use App\Livewire\Concerns\PicksDocuments;
 use App\Models\Attachment;
 use App\Models\MaintenanceRequest;
@@ -11,7 +11,9 @@ use App\Models\Property;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Options;
 use Flux\Flux;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -22,9 +24,10 @@ use Livewire\Component;
 /*
 | Add or edit a service: what it is (type and kind), for which property or client, how often, its next date,
 | status and usual cost. Opened from a property, a client or a tracking list, it starts with that chosen.
+| Types and kinds are lists admins manage, and can add to from here.
 */
 new #[Title('Service')] class extends Component {
-    use PicksDocuments;
+    use AddsOptions, PicksDocuments;
 
     #[Locked]
     public ?Service $service = null;
@@ -68,19 +71,55 @@ new #[Title('Service')] class extends Component {
 
         $property = Property::query()->find(request()->integer('property'));
         $client = User::query()->where('role', 'client')->find(request()->integer('client'));
-        $subtype = ServiceSubtype::tryFrom((string) request()->query('subtype')) ?? ServiceSubtype::Electrical;
+        $subtype = Options::find(OptionList::ServiceSubtype, (string) request()->query('subtype'));
 
         $this->for = $property === null && $client !== null ? 'client' : 'property';
         $this->property_id = (string) $property?->id;
         $this->client_id = (string) $client?->id;
+
+        if ($subtype === null || $subtype->isHidden() || $subtype->type()->isHidden()) {
+            $this->type = (string) $this->types()->first()?->value;
+            $this->subtype = (string) $this->subtypes()->first()?->value;
+
+            return;
+        }
+
         $this->type = $subtype->type()->value;
         $this->subtype = $subtype->value;
+    }
+
+    /** What the form offers, with what the service has now even if it was hidden since. */
+    public function types(): Collection
+    {
+        return Options::visible(OptionList::ServiceType, current: $this->service?->type->value);
+    }
+
+    /** The kinds of the chosen type. */
+    public function subtypes(): Collection
+    {
+        return Options::visible(OptionList::ServiceSubtype, $this->type, $this->service?->subtype->value);
+    }
+
+    protected function addableOptions(): array
+    {
+        return [
+            'type' => ['list' => OptionList::ServiceType],
+            // Under a type that exists only.
+            ...(Options::find(OptionList::ServiceType, $this->type) ? ['subtype' => ['list' => OptionList::ServiceSubtype, 'parent' => $this->type]] : []),
+        ];
+    }
+
+    protected function optionAdded(string $field): void
+    {
+        if ($field === 'type') {
+            $this->updatedType();
+        }
     }
 
     /** Another type: its first kind, so the two always match. */
     public function updatedType(): void
     {
-        $this->subtype = (ServiceType::tryFrom($this->type) ?? ServiceType::Maintenance)->subtypes()[0]->value;
+        $this->subtype = (string) $this->subtypes()->first()?->value;
         $this->resetErrorBag('subtype');
     }
 
@@ -115,7 +154,7 @@ new #[Title('Service')] class extends Component {
         }
 
         $frequency = ServiceFrequency::tryFrom($this->frequency);
-        $subtype = ServiceSubtype::tryFrom($this->subtype);
+        $subtype = Options::find(OptionList::ServiceSubtype, $this->subtype);
         $active = $this->service === null || (ServiceStatus::tryFrom($this->status)?->isActive() ?? true);
         $locked = $this->placeLocked;
 
@@ -123,9 +162,9 @@ new #[Title('Service')] class extends Component {
             'for' => ['required', Rule::in(['property', 'client'])],
             'property_id' => $locked || $this->for !== 'property' ? [] : ['required', Rule::exists('properties', 'id')],
             'client_id' => $locked || $this->for !== 'client' ? [] : ['required', Rule::exists('users', 'id')->where('role', 'client')],
-            'type' => ['required', Rule::enum(ServiceType::class)],
-            'subtype' => ['required', Rule::enum(ServiceSubtype::class), function (string $attribute, mixed $value, Closure $fail) use ($subtype): void {
-                if ($subtype !== null && $subtype->type()->value !== $this->type) {
+            'type' => ['required', Rule::in($this->types()->pluck('value'))],
+            'subtype' => ['required', function (string $attribute, mixed $value, Closure $fail): void {
+                if (! $this->subtypes()->contains('value', $value)) {
                     $fail(__('Choose a kind of this type.'));
                 }
             }],
@@ -208,7 +247,7 @@ new #[Title('Service')] class extends Component {
 @php
     $scheduled = ServiceFrequency::tryFrom($frequency)?->isScheduled() ?? false;
     $isActive = $service === null || (ServiceStatus::tryFrom($status)?->isActive() ?? true);
-    $other = ServiceSubtype::tryFrom($subtype)?->isOther() ?? false;
+    $other = Options::find(OptionList::ServiceSubtype, $subtype)?->isOther() ?? false;
     $back = $service ? route('admin.services.show', $service) : route('admin.services.index');
     $heading = $service ? __('Edit service') : __('Add service');
 @endphp
@@ -222,17 +261,8 @@ new #[Title('Service')] class extends Component {
 
         <form wire:submit="save" class="flex flex-col gap-5 rounded-[22px] bg-surface p-5 shadow-hairline">
             <div class="grid gap-5 sm:grid-cols-2">
-                <flux:select wire:model.live="type" :label="__('Type')" data-test="service-type">
-                    @foreach (ServiceType::cases() as $case)
-                        <flux:select.option value="{{ $case->value }}">{{ $case->label() }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-
-                <flux:select wire:model.live="subtype" wire:key="subtypes-{{ $type }}" :label="__('Kind')" data-test="service-subtype">
-                    @foreach ((ServiceType::tryFrom($type) ?? ServiceType::Maintenance)->subtypes() as $case)
-                        <flux:select.option value="{{ $case->value }}">{{ $case->label() }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-picker wire:model.live="type" :label="__('Type')" :options="$this->types()->map->toPicker()" :add="['field' => 'type']" data-test="service-type" />
+                <x-picker wire:model.live="subtype" :label="__('Kind')" :placeholder="__('Choose a kind')" :options="$this->subtypes()->map->toPicker()" :add="['field' => 'subtype']" data-test="service-subtype" />
             </div>
 
             <flux:input wire:model="title" :label="$other ? __('Title') : __('Title (optional)')" :placeholder="$other ? '' : __('e.g. Cleaning of the stairs')" maxlength="255" :required="$other" data-test="service-title" />
@@ -246,28 +276,21 @@ new #[Title('Service')] class extends Component {
                 <x-segmented :legend="__('For (service)')" name="for" wire:model.live="for" :options="['property' => __('A property'), 'client' => __('A client')]" />
 
                 @if ($for === 'client')
-                    <flux:select wire:model="client_id" wire:key="client" :label="__('Client')" :description="__('For something that is not about one property, like an inheritance.')" data-test="service-client">
-                        <flux:select.option value="">{{ __('Choose a client') }}</flux:select.option>
-                        @foreach ($this->clients as $client)
-                            <flux:select.option value="{{ $client->id }}">{{ $client->name }} · &#x2066;{{ User::displayPhone($client->phone) }}&#x2069;</flux:select.option>
-                        @endforeach
-                    </flux:select>
+                    <div wire:key="for-client">
+                        <x-picker wire:model="client_id" :label="__('Client')" :placeholder="__('Choose a client')" :description="__('For something that is not about one property, like an inheritance.')"
+                                  :options="User::pickerItems($this->clients)" data-test="service-client" />
+                    </div>
                 @else
-                    <flux:select wire:model="property_id" wire:key="property" :label="__('Property')" data-test="service-property">
-                        <flux:select.option value="">{{ __('Choose a property') }}</flux:select.option>
-                        @foreach ($this->properties as $property)
-                            <flux:select.option value="{{ $property->id }}">{{ MaintenanceRequest::placeLabel($property) }}@if ($property->owner) · {{ $property->owner->name }}@endif</flux:select.option>
-                        @endforeach
-                    </flux:select>
+                    <div wire:key="for-property">
+                        <x-picker wire:model="property_id" :label="__('Property')" :placeholder="__('Choose a property')" data-test="service-property"
+                                  :options="$this->properties->map(fn ($property) => ['value' => $property->id, 'label' => MaintenanceRequest::placeLabel($property), 'detail' => $property->owner?->name])" />
+                    </div>
                 @endif
             @endif
 
             <div class="grid gap-5 sm:grid-cols-2">
-                <flux:select wire:model.live="frequency" :label="__('How often')" data-test="service-frequency">
-                    @foreach (ServiceFrequency::cases() as $case)
-                        <flux:select.option value="{{ $case->value }}">{{ $case->label() }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-picker wire:model.live="frequency" :label="__('How often')" data-test="service-frequency"
+                          :options="array_map(fn (ServiceFrequency $case) => ['value' => $case->value, 'label' => $case->label()], ServiceFrequency::cases())" />
 
                 @if ($isActive)
                     <flux:input wire:model="next_on" wire:key="next" type="date" dir="ltr" class="min-w-0" :required="$scheduled"
@@ -275,11 +298,8 @@ new #[Title('Service')] class extends Component {
                 @endif
 
                 @if ($service)
-                    <flux:select wire:model.live="status" :label="__('Status')" data-test="service-status-field">
-                        @foreach (ServiceStatus::cases() as $case)
-                            <flux:select.option value="{{ $case->value }}">{{ $case->label() }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
+                    <x-picker wire:model.live="status" :label="__('Status')" data-test="service-status-field"
+                              :options="array_map(fn (ServiceStatus $case) => ['value' => $case->value, 'label' => $case->label()], ServiceStatus::cases())" />
                 @endif
 
                 <flux:input wire:model="cost" :label="__('Usual cost (USD)')" inputmode="decimal" dir="ltr" placeholder="0.00" data-test="service-cost" />

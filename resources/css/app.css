@@ -618,7 +618,7 @@ textarea[data-flux-control]:not([dir]) {
     border-color: color-mix(in oklab, var(--border), var(--fg) 18%);
 }
 
-.phone-search {
+.sheet-search {
     width: 100%;
     min-height: 3rem;
     padding-inline: 14px;
@@ -628,13 +628,13 @@ textarea[data-flux-control]:not([dir]) {
     font-size: 1rem;
 }
 
-.phone-search:focus {
+.sheet-search:focus {
     outline: none;
     border-color: var(--focus);
     box-shadow: 0 0 0 1px var(--focus);
 }
 
-.phone-option {
+.sheet-option {
     display: flex;
     width: 100%;
     min-height: 3rem;
@@ -645,22 +645,34 @@ textarea[data-flux-control]:not([dir]) {
     font-size: 15px;
 }
 
-.phone-option:hover {
+.sheet-option:hover {
     background: color-mix(in oklab, var(--fg) 7%, transparent);
 }
 
-.phone-option[aria-selected='true'] {
+.sheet-option[aria-selected='true'] {
     background: var(--gold-tint);
     font-weight: 700;
+}
+
+/* The option the arrow keys or the pointer are on. */
+.sheet-option[data-active='true']:not([aria-selected='true']) {
+    background: color-mix(in oklab, var(--fg) 7%, transparent);
+}
+
+.sheet-option[data-active='true'][aria-selected='true'] {
+    background: color-mix(in oklab, var(--gold-tint), var(--fg) 7%);
 }
 
 /* A centred dialog; on phones a sheet from the bottom. A fixed height, so searching does not resize it. */
 .phone-sheet {
     width: min(26rem, 100vw - 2.5rem);
-    max-width: none;
     height: min(36rem, 85dvh);
-    max-height: none;
     margin: auto;
+}
+
+.sheet {
+    max-width: none;
+    max-height: none;
     padding: 0;
     overflow: hidden;
     color: var(--fg);
@@ -672,12 +684,12 @@ textarea[data-flux-control]:not([dir]) {
     box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
 }
 
-.phone-sheet::backdrop {
+.sheet::backdrop {
     background-color: rgb(17 17 17 / 0.45);
 }
 
-.phone-sheet,
-.phone-sheet::backdrop {
+.sheet,
+.sheet::backdrop {
     opacity: 0;
     transition:
         opacity 150ms ease-out,
@@ -686,30 +698,31 @@ textarea[data-flux-control]:not([dir]) {
         display 200ms ease-out allow-discrete;
 }
 
-.phone-sheet {
+.sheet {
     transform: translateY(8px);
 }
 
-.phone-sheet[open],
-.phone-sheet[open]::backdrop {
+.sheet[open],
+.sheet[open]::backdrop {
     opacity: 1;
     transform: none;
 }
 
 @starting-style {
-    .phone-sheet[open],
-    .phone-sheet[open]::backdrop {
+    .sheet[open],
+    .sheet[open]::backdrop {
         opacity: 0;
     }
 
-    .phone-sheet[open] {
+    .sheet[open] {
         transform: translateY(8px);
     }
 }
 
 @media (width < 40rem) {
-    .phone-sheet {
+    .sheet {
         width: 100%;
+        max-height: 85dvh;
         margin: auto 0 0;
         border-width: 1px 0 0;
         border-radius: 22px 22px 0 0;
@@ -717,7 +730,7 @@ textarea[data-flux-control]:not([dir]) {
     }
 
     @starting-style {
-        .phone-sheet[open] {
+        .sheet[open] {
             transform: translateY(100%);
         }
     }
@@ -725,6 +738,110 @@ textarea[data-flux-control]:not([dir]) {
 
 @media (width < 64rem) {
     .phone-country {
+        min-height: 3rem;
+        font-size: 1rem;
+    }
+}
+
+/*
+ * ---------- Picker (components/picker), the app's dropdown ----------
+ * The field looks like the inputs beside it. Its list is a sheet on phones, else a panel that picker.js places
+ * under the field (or above it).
+ */
+.picker-field {
+    display: flex;
+    width: 100%;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--fg);
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 150ms, box-shadow 150ms;
+}
+
+.picker-field:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--border), var(--fg) 18%);
+}
+
+.picker-field:focus-visible,
+.picker-field[aria-expanded='true'] {
+    outline: none;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+}
+
+.picker-field[aria-invalid='true'] {
+    border-color: var(--owes);
+}
+
+.picker-field[aria-invalid='true']:focus-visible {
+    box-shadow: 0 0 0 1px var(--owes);
+}
+
+.picker-field:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.picker-sheet[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.picker-sheet .sheet-option {
+    cursor: pointer;
+}
+
+.sheet-search[aria-invalid='true'] {
+    border-color: var(--owes);
+}
+
+.field-error {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--owes);
+}
+
+@media (width < 40rem) {
+    /* A long list keeps its height while searching; a short one is as tall as its options. */
+    .picker-sheet[data-long='true'] {
+        height: min(36rem, 85dvh);
+    }
+}
+
+@media (width >= 40rem) {
+    .picker-sheet {
+        inset: auto;
+        margin: 0;
+        border-radius: 16px;
+    }
+
+    .picker-sheet::backdrop {
+        background: transparent;
+    }
+
+    .picker-sheet .sheet-option {
+        min-height: 2.75rem;
+        padding-block: 6px;
+        border-radius: 11px;
+        font-size: 14px;
+    }
+
+    .picker-sheet .sheet-search {
+        min-height: 2.5rem;
+        border-radius: 10px;
+        font-size: 14px;
+    }
+}
+
+@media (width < 64rem) {
+    .picker-field {
         min-height: 3rem;
         font-size: 1rem;
     }

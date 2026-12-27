@@ -29,7 +29,7 @@
             </div>
         </div>
 
-        <dialog x-ref="sheet" class="phone-sheet" aria-label="{{ __('Choose a country') }}" wire:ignore
+        <dialog x-ref="sheet" class="sheet phone-sheet" aria-label="{{ __('Choose a country') }}" wire:ignore
                 x-on:click="$event.target === $el && close()" data-test="phone-sheet">
             <div class="flex h-full flex-col">
                 <div class="flex items-center justify-between gap-3 ps-5 pe-2.5 pt-2.5">
@@ -40,7 +40,7 @@
                 </div>
 
                 <div class="px-5 pt-1 pb-3">
-                    <input x-ref="search" x-model="search" type="search" class="phone-search" autocomplete="off"
+                    <input x-ref="search" x-model="search" type="search" class="sheet-search" autocomplete="off"
                            placeholder="{{ __('Search country or code') }}" aria-label="{{ __('Search country or code') }}"
                            x-on:keydown.enter.prevent="matches.length && choose(matches[0].iso)" data-test="phone-search">
                 </div>
@@ -48,7 +48,7 @@
                 <ul class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-[max(10px,env(safe-area-inset-bottom))]" role="listbox">
                     <template x-for="option in matches" :key="option.iso">
                         <li>
-                            <button type="button" role="option" class="phone-option" x-on:click="choose(option.iso)"
+                            <button type="button" role="option" class="sheet-option" x-on:click="choose(option.iso)"
                                     x-bind:aria-selected="option.iso === iso" x-bind:data-country="option.iso">
                                 <span class="flag" aria-hidden="true" x-text="flag(option.iso)"></span>
                                 <span class="min-w-0 flex-1 text-start" x-text="option.name"></span>

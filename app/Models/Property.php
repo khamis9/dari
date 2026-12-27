@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Casts\AsOption;
+use App\Enums\OptionList;
 use App\Enums\PropertyType;
-use App\Enums\Region;
 use App\Support\Locales;
+use App\Support\Options;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -22,19 +24,21 @@ use InvalidArgumentException;
 /**
  * A property a client owns and the company manages. Three kinds:
  * - a building (type building): holds units, has expenses split across them, announcements and contacts;
- * - a unit of a building (building_id set): an apartment or a commercial unit, charged its share;
- * - a standalone property (no building): an apartment, chalet, villa or commercial unit managed directly,
- *   with its own expenses (charged in full), charges and payments.
+ * - a unit of a building (building_id set): an apartment, a commercial unit or another type allowed for units,
+ *   charged its share;
+ * - a standalone property (no building): an apartment, chalet, villa or any type allowed for them, managed
+ *   directly, with its own expenses (charged in full), charges and payments.
+ * Its type, region, cadastral area and neighborhood are options admins manage (App\Models\Option).
  *
  * @property int $id
- * @property PropertyType $type
+ * @property Option $type
  * @property int|null $building_id
  * @property int|null $owner_id The client who owns it (never set on a building).
  * @property string $name Building name, unit number ("3B") or standalone label.
- * @property Region|null $region Units: see effectiveRegion().
+ * @property Option|null $region Units: see effectiveRegion().
  * @property string|null $location
- * @property string|null $cadastral_area المنطقة العقارية. Units: see effectiveCadastralArea().
- * @property string|null $neighborhood الحي. Units: see effectiveNeighborhood().
+ * @property Option|null $cadastral_area المنطقة العقارية. Units: see effectiveCadastralArea().
+ * @property Option|null $neighborhood الحي. Units: see effectiveNeighborhood().
  * @property bool $for_sale Units and standalone properties; admins only, never shown to anyone else.
  * @property int|null $asking_price_cents Optional, only while for sale.
  * @property string|null $cadastral_plot عقار
@@ -91,8 +95,10 @@ class Property extends Model
     protected function casts(): array
     {
         return [
-            'type' => PropertyType::class,
-            'region' => Region::class,
+            'type' => AsOption::class.':property_type',
+            'region' => AsOption::class.':region',
+            'cadastral_area' => AsOption::class.':cadastral_area',
+            'neighborhood' => AsOption::class.':neighborhood',
             'floor' => 'integer',
             'area' => 'decimal:2',
             'for_sale' => 'boolean',
@@ -186,7 +192,8 @@ class Property extends Model
 
     public function isBuilding(): bool
     {
-        return $this->type === PropertyType::Building;
+        // Null when only some columns were loaded.
+        return $this->type?->equals(PropertyType::Building) === true;
     }
 
     /** A unit inside a building. */
@@ -202,7 +209,7 @@ class Property extends Model
     }
 
     /** Units take their building's region. */
-    public function effectiveRegion(): ?Region
+    public function effectiveRegion(): ?Option
     {
         return $this->isUnit() ? $this->building?->region : $this->region;
     }
@@ -214,13 +221,13 @@ class Property extends Model
     }
 
     /** Units take their building's cadastral area. */
-    public function effectiveCadastralArea(): ?string
+    public function effectiveCadastralArea(): ?Option
     {
         return $this->isUnit() ? $this->building?->cadastral_area : $this->cadastral_area;
     }
 
     /** Units take their building's neighborhood. */
-    public function effectiveNeighborhood(): ?string
+    public function effectiveNeighborhood(): ?Option
     {
         return $this->isUnit() ? $this->building?->neighborhood : $this->neighborhood;
     }
@@ -237,9 +244,37 @@ class Property extends Model
         // A left-to-right mark keeps "3B" in one piece after the Arabic word (without it: "3 … B").
         $name = Locales::isRtl() ? "\u{200E}{$this->name}" : $this->name;
 
-        return $this->type === PropertyType::Commercial
-            ? __('Commercial unit :name', ['name' => $name])
-            : __('Apartment :name', ['name' => $name]);
+        return self::unitLabel($this->type->value, $name);
+    }
+
+    /**
+     * A unit's type and number: "Apartment 3B", "Commercial unit 2", or for a type that was added or renamed its
+     * own name, "Office 3B". $texts: another wording of the first two (notifications).
+     *
+     * @param  array{apartment: string, commercial: string}  $texts
+     */
+    public static function unitLabel(string $type, string $name, array $texts = ['apartment' => 'Apartment :name', 'commercial' => 'Commercial unit :name']): string
+    {
+        $own = self::ownTypeName($type);
+
+        return match (true) {
+            $own !== null => $own.' '.$name,
+            $type === PropertyType::Commercial->value => __($texts['commercial'], ['name' => $name]),
+            default => __($texts['apartment'], ['name' => $name]),
+        };
+    }
+
+    /** The name a unit's type goes by, or null for an apartment or commercial unit under its original name. */
+    public static function ownTypeName(string $type, ?string $locale = null): ?string
+    {
+        $name = Options::find(OptionList::PropertyType, $type)?->label($locale);
+
+        return match ($type) {
+            PropertyType::Apartment->value => $name === __('Apartment', [], $locale) ? null : $name,
+            PropertyType::Commercial->value => $name === __('Commercial', [], $locale) ? null : $name,
+            // Its type was deleted since (an old notification).
+            default => $name ?? (string) __('Unit', [], $locale),
+        };
     }
 
     /** With its building: "Sahat Residence · Apartment 3B", or just the name of a standalone property. */

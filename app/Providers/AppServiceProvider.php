@@ -8,6 +8,7 @@ use App\Models\Lease;
 use App\Models\PettyCashEntry;
 use App\Models\Service;
 use App\Models\ServiceItem;
+use App\Support\Options;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -25,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Read once per request (and per queued job).
+        $this->app->scoped(Options::class);
     }
 
     /**

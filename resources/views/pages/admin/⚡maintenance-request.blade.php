@@ -178,11 +178,8 @@ new #[Title('Maintenance request')] class extends Component {
                 @endif
 
                 <div class="grid gap-5 border-t border-line pt-5 sm:grid-cols-2">
-                    <flux:select wire:model="status" :label="__('Status')" data-test="status">
-                        @foreach (MaintenanceStatus::cases() as $case)
-                            <flux:select.option value="{{ $case->value }}">{{ $case->label() }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
+                    <x-picker wire:model="status" :label="__('Status')" data-test="status"
+                              :options="array_map(fn (MaintenanceStatus $case) => ['value' => $case->value, 'label' => $case->label()], MaintenanceStatus::cases())" />
 
                     <flux:input wire:model="cost" :label="__('Cost (USD)')" inputmode="decimal" dir="ltr" placeholder="0.00" :disabled="$expense !== null" data-test="cost" />
                 </div>

@@ -61,7 +61,7 @@ new #[Title('Tracking')] class extends Component {
 @php
     $current = TrackingArea::tryFrom($area) ?? TrackingArea::Municipality;
     $isDates = $current === TrackingArea::Dates;
-    $payment = $current->subtype()->type()->isPayment();
+    $payment = $current->service()->type()->isPayment();
     $done = $filter === 'done';
     $create = route('admin.services.create', ['subtype' => $current->subtype()->value]);
     $add = match ($current) {

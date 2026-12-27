@@ -9,9 +9,9 @@
     $rows = array_filter([
         __('Type') => $property->type->label(),
         __('Region') => $region?->label() ?? ($property->isUnit() ? null : __('Not set')),
-        __('Neighborhood') => $property->effectiveNeighborhood(),
+        __('Neighborhood') => $property->effectiveNeighborhood()?->label(),
         __('Exact location') => $property->effectiveLocation(),
-        __('Cadastral area') => $property->effectiveCadastralArea(),
+        __('Cadastral area') => $property->effectiveCadastralArea()?->label(),
         __('Cadastral number') => $property->cadastralNumber(),
         __('Floor') => $property->isBuilding() || $property->floor === null ? null : (string) $property->floor,
         __('Area') => $property->isBuilding() || $property->area === null ? null : \App\Models\Property::displayArea($property->area).' m²',

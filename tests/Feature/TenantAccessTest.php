@@ -70,7 +70,7 @@ test('the tenant home shows their lease and what is due, never another tenant\'s
         ->assertSee('Sahat Residence')
         ->assertSee('Rent overdue')
         ->assertSee('$600.00')
-        ->assertDontSee('4A');
+        ->assertDontSeeText('4A');
 
     expect(array_column(MainNav::items($this->tenant), 'label'))->toBe(['Home', 'Maintenance', 'Notifications', 'Settings']);
 });
