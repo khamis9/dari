@@ -177,7 +177,7 @@ new #[Title('Clients')] class extends Component {
                 <x-th class="max-[1440px]:hidden">{{ __('Phone') }}</x-th>
                 <x-th>{{ __('Properties') }}</x-th>
                 <x-th class="max-[1440px]:hidden">{{ __('Contract') }}</x-th>
-                <x-th key="balance" end server :sorted="$sort === 'balance' ? $direction : null">{{ __('Balance') }}</x-th>
+                <x-th key="balance" end server :sorted="$sort === 'balance' ? $direction : null">{{ __('Net balance') }}</x-th>
                 <x-th>{{ __('Account') }}</x-th>
                 <x-th><span class="sr-only">{{ __('Actions') }}</span></x-th>
             </x-slot:head>

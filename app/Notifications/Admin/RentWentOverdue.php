@@ -6,7 +6,10 @@ use App\Enums\AdminAlert;
 use App\Models\RentInstallment;
 use App\Support\Money;
 
-/** A rent installment passed its due date without being paid in full. Sent once per installment. */
+/**
+ * A rent installment passed its due date without being paid in full. Sent once per installment, one alert for a
+ * lease however many went late at once; it gives everything overdue on the lease, with the oldest due date.
+ */
 class RentWentOverdue extends AdminNotification
 {
     public function __construct(public RentInstallment $installment) {}
@@ -25,17 +28,20 @@ class RentWentOverdue extends AdminNotification
     {
         $lease = $this->installment->lease;
 
+        $lease->load(['installments' => fn ($q) => $q->withSum('payments', 'amount_cents')]);
+
         return [
-            'cents' => $this->installment->remainingCents(),
+            'cents' => $lease->overdueCents(),
+            'count' => $lease->overdueCount(),
             'name' => $lease->tenant->name,
             'property' => self::propertyParams($lease->property),
-            'date' => $this->installment->due_on->toDateString(),
+            'date' => ($lease->oldestOverdue() ?? $this->installment)->due_on->toDateString(),
         ];
     }
 
     public static function render(array $params): string
     {
-        return __('notification-texts.admin_rent_overdue', [
+        return __(($params['count'] ?? 1) > 1 ? 'notification-texts.admin_rent_overdue_total' : 'notification-texts.admin_rent_overdue', [
             'amount' => Money::format((int) ($params['cents'] ?? 0)),
             'name' => $params['name'] ?? '',
             'property' => self::place((array) ($params['property'] ?? [])),

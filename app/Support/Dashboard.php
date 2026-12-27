@@ -123,9 +123,8 @@ final class Dashboard
             ->values();
 
         return [
-            'active' => Lease::query()->whereIn('property_id', $this->placeIds())
-                ->whereDate('starts_on', '<=', $today)->whereDate('ends_on', '>=', $today)->count(),
-            'upcoming' => Lease::query()->whereIn('property_id', $this->placeIds())->whereDate('starts_on', '>', $today)->count(),
+            'active' => Lease::query()->whereIn('property_id', $this->placeIds())->running()->count(),
+            'upcoming' => Lease::query()->whereIn('property_id', $this->placeIds())->upcoming()->count(),
             'due_month' => $due,
             'due_month_paid' => $due - $left,
             'due_month_left' => $left,

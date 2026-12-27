@@ -39,7 +39,6 @@
     "Paid (history)": "Paid",
     "Done (history)": "Done",
     "Active (services)": "Active",
-    "Due soon (services)": "Due",
     "Completed (services)": "Completed",
     "Receipt (petty cash)": "Receipt",
     "For (service)": "For",
@@ -61,5 +60,11 @@
     "Properties managed (count)": "Properties managed",
     "Units (count)": "Units",
     "Documents (count)": "Documents",
-    "Photos (count)": "Photos"
+    "Photos (count)": "Photos",
+    "Net balance": "Net balance",
+    "Rent (payment mark)": "Rent",
+    "Upcoming (leases)": "Upcoming",
+    "Due or overdue": "Due or overdue",
+    ":count due or overdue": ":count due or overdue",
+    "Nothing due or overdue": "Nothing due or overdue"
 }

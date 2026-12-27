@@ -173,7 +173,7 @@ new #[Title('Property')] class extends Component {
                                @class(['flex items-center gap-3 py-[13px]', 'pressable' => $row['href']])>
                                 <x-history-icon :payment="$row['cents'] < 0" />
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $row['title'] }}</bdi></p>
+                                    <p class="flex text-[14.5px] font-semibold" data-test="history-title"><bdi class="truncate">{{ $row['title'] }}</bdi></p>
                                     <p class="mt-0.5 text-[12.5px] text-muted">{{ $row['date']->translatedFormat('j M Y') }}</p>
                                     @if (! empty($row['meta']))
                                         <p class="mt-0.5 text-[12.5px] text-muted"><bdi>{{ $row['meta'] }}</bdi></p>

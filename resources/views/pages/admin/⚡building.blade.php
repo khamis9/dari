@@ -341,7 +341,7 @@ new #[Title('Building')] class extends Component {
                             <a href="{{ route('admin.expenses.show', $expense) }}" wire:navigate class="pressable flex items-center gap-3 py-[13px]">
                                 <x-history-icon />
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-[14.5px] font-semibold"><bdi>{{ $expense->displayTitle() }}</bdi></p>
+                                    <p class="flex text-[14.5px] font-semibold"><bdi class="truncate">{{ $expense->displayTitle() }}</bdi></p>
                                     <p class="mt-0.5 text-[12.5px] text-muted">{{ $expense->expense_date->translatedFormat('j M Y') }}</p>
                                 </div>
                                 <p class="shrink-0 font-latin text-[15px] font-bold"><bdi dir="ltr">{{ Money::format($expense->amount_cents) }}</bdi></p>

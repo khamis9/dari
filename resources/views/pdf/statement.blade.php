@@ -70,7 +70,9 @@
     </tr>
 </table>
 
-@php($totals = [[__('Opening balance'), $s->openingCents], [__('Charges (statement)'), $s->chargesCents()], [__('Payments'), $s->paymentsCents()], [__('Closing balance'), $closing]])
+{{-- Over several properties the closing balance is a net one: a credit on one lowers what another owes. --}}
+@php($closingLabel = $withProperty ? __('Net balance') : __('Closing balance'))
+@php($totals = [[__('Opening balance'), $s->openingCents], [__('Charges (statement)'), $s->chargesCents()], [__('Payments'), $s->paymentsCents()], [$closingLabel, $closing]])
 <table class="totals" width="100%">
     <tr>
         @foreach ($totals as $i => [$label])
@@ -130,7 +132,7 @@
         @endforelse
         <tr class="edge">
             <td class="num">{{ $s->to->format('d/m/Y') }}</td>
-            <td colspan="{{ $withProperty ? 2 : 1 }}">{{ __('Closing balance') }}</td>
+            <td colspan="{{ $withProperty ? 2 : 1 }}">{{ $closingLabel }}</td>
             <td class="end num">{{ $money($s->chargesCents()) }}</td>
             <td class="end num ok">{{ $money($s->paymentsCents()) }}</td>
             <td class="end num">{{ $money($closing) }}</td>

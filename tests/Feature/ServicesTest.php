@@ -523,7 +523,7 @@ describe('tracking', function () {
         $this->actingAs($this->admin)->get(route('admin.tracking.index', ['area' => 'dates']))->assertOk()
             ->assertSeeInOrder(['10 Dec 2026', 'Pest control', 'Villa Faqra', '31 Jan 2027', 'Lease', 'Rami Haddad', '1 Mar 2027', 'Client contract', 'Nadine Khoury']);
 
-        $this->get(route('admin.services.index'))->assertOk()->assertSeeInOrder(['Renewals and pest control', '2 due soon']);
+        $this->get(route('admin.services.index'))->assertOk()->assertSeeInOrder(['Renewals and pest control', '2 due or overdue']);
     });
 });
 

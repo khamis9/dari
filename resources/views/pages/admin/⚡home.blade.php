@@ -5,6 +5,7 @@ use App\Models\Announcement;
 use App\Models\Contract;
 use App\Models\Lease;
 use App\Models\Payment;
+use App\Models\RentPayment;
 use App\Models\Property;
 use App\Models\ServiceItem;
 use App\Support\AdminSummary;
@@ -56,15 +57,31 @@ new #[Title('Properties')] class extends Component {
         return Property::query()->topLevel()->count();
     }
 
-    /** Desktop: the five latest payments, across all properties. */
+    /** Desktop: the five latest payments, client payments and rent together, across all properties. */
     #[Computed]
     public function latestPayments()
     {
-        return Payment::query()
-            ->with('property:id,name,type,building_id,owner_id', 'property.building:id,name', 'property.owner:id,name')
-            ->orderByDesc('payment_date')->orderByDesc('id')
-            ->limit(5)
-            ->get();
+        $with = ['id', 'name', 'type', 'building_id', 'owner_id'];
+        $latest = fn ($query) => $query->orderByDesc('payment_date')->orderByDesc('created_at')->orderByDesc('id')->limit(5)->get();
+        $row = fn ($payment, Property $property, bool $rent): array => [
+            'key' => ($rent ? 'rent-' : 'payment-').$payment->id,
+            'date' => $payment->payment_date,
+            'order' => [$payment->payment_date->toDateString(), (string) $payment->created_at, $payment->id],
+            'property' => $property,
+            'cents' => $payment->amount_cents,
+            'rent' => $rent,
+            'url' => $rent ? route('admin.leases.show', $payment->lease_id) : route('admin.properties.show', $property),
+        ];
+
+        $payments = $latest(Payment::query()->with([
+            'property' => fn ($q) => $q->select($with), 'property.building:id,name', 'property.owner:id,name',
+        ]))->map(fn (Payment $payment): array => $row($payment, $payment->property, false));
+
+        $rents = $latest(RentPayment::query()->with([
+            'lease.property' => fn ($q) => $q->select($with), 'lease.property.building:id,name', 'lease.property.owner:id,name',
+        ]))->map(fn (RentPayment $payment): array => $row($payment, $payment->lease->property, true));
+
+        return collect($payments->all())->merge($rents->all())->sortByDesc('order')->take(5)->values();
     }
 
     /** Desktop: the three latest announcements, to a building or to one client. */
@@ -323,14 +340,19 @@ new #[Title('Properties')] class extends Component {
                     </thead>
                     <tbody>
                         @foreach ($this->latestPayments as $payment)
-                            {{-- The whole row opens the property: the client's link is stretched over it. --}}
-                            <tr wire:key="latest-payment-{{ $payment->id }}" class="relative border-t border-line transition-colors hover:bg-fg/[.03]">
-                                <td class="py-[11px] pe-3 whitespace-nowrap text-muted">{{ $payment->payment_date->translatedFormat('j M') }}</td>
+                            {{-- The whole row opens the property (a rent payment: its lease): the client's link is stretched over it. --}}
+                            <tr wire:key="latest-{{ $payment['key'] }}" class="relative border-t border-line transition-colors hover:bg-fg/[.03]">
+                                <td class="py-[11px] pe-3 whitespace-nowrap text-muted">{{ $payment['date']->translatedFormat('j M') }}</td>
                                 <td class="py-[11px] pe-3 font-semibold">
-                                    <a href="{{ route('admin.properties.show', $payment->property_id) }}" wire:navigate class="rounded-md after:absolute after:inset-0"><bdi>{{ $payment->property->owner?->name ?? __('No client') }}</bdi></a>
+                                    <a href="{{ $payment['url'] }}" wire:navigate class="rounded-md after:absolute after:inset-0"><bdi>{{ $payment['property']->owner?->name ?? __('No client') }}</bdi></a>
                                 </td>
-                                <td class="py-[11px] pe-3 text-fg-2"><bdi>@if ($payment->property->isUnit()){{ $payment->property->building->name }} <span class="font-latin whitespace-nowrap">{{ $payment->property->name }}</span>@else{{ $payment->property->name }}@endif</bdi></td>
-                                <td class="py-[11px] text-end font-latin font-bold whitespace-nowrap text-ok"><bdi dir="ltr">{{ \App\Support\Money::format($payment->amount_cents) }}</bdi></td>
+                                <td class="py-[11px] pe-3 text-fg-2">
+                                    <bdi>@if ($payment['property']->isUnit()){{ $payment['property']->building->name }} <span class="font-latin whitespace-nowrap">{{ $payment['property']->name }}</span>@else{{ $payment['property']->name }}@endif</bdi>
+                                    @if ($payment['rent'])
+                                        <span class="ms-1.5 inline-flex rounded-full bg-gold-tint px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-gold-text" data-test="rent-mark">{{ __('Rent (payment mark)') }}</span>
+                                    @endif
+                                </td>
+                                <td class="py-[11px] text-end font-latin font-bold whitespace-nowrap text-ok"><bdi dir="ltr">{{ \App\Support\Money::format($payment['cents']) }}</bdi></td>
                             </tr>
                         @endforeach
                     </tbody>

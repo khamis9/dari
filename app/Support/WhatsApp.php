@@ -178,13 +178,14 @@ class WhatsApp
     }
 
     /**
-     * A rent reminder to the tenant: the oldest overdue installment (what is left of it), or else the next one
-     * due. Null when everything is paid. Needs the lease's installments with withSum('payments', 'amount_cents').
+     * A rent reminder to the tenant: everything overdue, with the date of the oldest late installment, or else
+     * the next one due. Null when everything is paid. Needs the lease's installments with
+     * withSum('payments', 'amount_cents').
      */
     public static function rentReminderUrl(Lease $lease): ?string
     {
-        $installment = $lease->installments->sortBy('sequence')->first(fn (RentInstallment $i) => $i->isOverdue())
-            ?? $lease->nextDueInstallment();
+        $late = $lease->oldestOverdue();
+        $installment = $late ?? $lease->nextDueInstallment();
 
         if ($installment === null) {
             return null;
@@ -192,11 +193,16 @@ class WhatsApp
 
         $tenant = $lease->tenant;
         $locale = $tenant->preferredLocale();
+        $key = match (true) {
+            $late === null => 'whatsapp.rent_due',
+            $lease->overdueCount() > 1 => 'whatsapp.rent_overdue_total',
+            default => 'whatsapp.rent_overdue',
+        };
 
-        return self::link($tenant, __($installment->isOverdue() ? 'whatsapp.rent_overdue' : 'whatsapp.rent_due', [
+        return self::link($tenant, __($key, [
             'name' => $tenant->firstName(),
             'place' => self::placeLines($lease->property, $locale),
-            'amount' => Money::format($installment->remainingCents()),
+            'amount' => Money::format($late === null ? $installment->remainingCents() : $lease->overdueCents()),
             'date' => self::date($installment->due_on, $locale),
             'app' => __(config('app.name'), [], $locale),
         ], $locale));

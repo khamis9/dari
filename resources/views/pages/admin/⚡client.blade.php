@@ -128,7 +128,7 @@ new #[Title('Client')] class extends Component {
             <section class="flex flex-col gap-4 rounded-[22px] bg-surface p-5 shadow-raised">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-[13px] font-medium text-muted">{{ __('Balance') }}</p>
+                        <p class="text-[13px] font-medium text-muted">{{ $this->properties->count() > 1 ? __('Net balance') : __('Balance') }}</p>
                         <p @class(['mt-1 font-latin text-[38px] font-extrabold tracking-[-1.2px]', 'text-owes' => $balance > 0, 'text-ok' => $balance <= 0])
                            data-balance="{{ $balance > 0 ? 'owes' : ($balance < 0 ? 'credit' : 'settled') }}">
                             <x-amount :cents="$balance" cents-class="text-[22px]" />

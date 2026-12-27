@@ -15,11 +15,11 @@ use Livewire\Component;
 
 /*
 | Rentals: every lease, like the company's Excel sheet: tenant, region, property, floor, area, signing date,
-| renewal date, rent details, payment method, next due date and notes. Current leases by default; filters
-| for rent due soon, rent overdue, renewals within 60 days and past leases (ended or renewed).
+| renewal date, rent details, payment method, next due date and notes. Leases running today by default;
+| filters for leases that start later, rent due soon, rent overdue, renewals within 60 days and past leases (ended or renewed).
 */
 new #[Title('Rentals')] class extends Component {
-    public const FILTERS = ['current', 'due_soon', 'overdue', 'renewal', 'past'];
+    public const FILTERS = ['current', 'upcoming', 'due_soon', 'overdue', 'renewal', 'past'];
 
     /** Tenant (name or phone), property or building. Kept in the address (?q=). */
     #[Url(as: 'q', except: '')]
@@ -64,8 +64,9 @@ new #[Title('Rentals')] class extends Component {
                 'due_soon' => $q->whereHas('installments', fn (Builder $i) => $i->dueSoon()),
                 'overdue' => $q->whereHas('installments', fn (Builder $i) => $i->overdue()),
                 'renewal' => $q->renewalDue(),
-                'past' => $q->where(fn (Builder $p) => $p->has('nextLease')->orWhereDate('ends_on', '<', $today)),
-                default => $q->current(),
+                'upcoming' => $q->upcoming(),
+                'past' => $q->whereDate('ends_on', '<', $today),
+                default => $q->running(),
             })
             ->orderBy('renews_on')
             ->get();
@@ -76,7 +77,7 @@ new #[Title('Rentals')] class extends Component {
     public function totals(): array
     {
         return [
-            'current' => Lease::query()->current()->count(),
+            'current' => Lease::query()->running()->count(),
             'overdue' => Lease::query()->whereHas('installments', fn (Builder $i) => $i->overdue())->count(),
             'all' => Lease::count(),
         ];
@@ -86,7 +87,7 @@ new #[Title('Rentals')] class extends Component {
 @php
     $leases = $this->leases;
     $searching = trim($search) !== '';
-    $filters = ['current' => __('Current'), 'due_soon' => __('Due soon'), 'overdue' => __('Overdue'), 'renewal' => __('Renewal (60 days)'), 'past' => __('Past')];
+    $filters = ['current' => __('Current'), 'upcoming' => __('Upcoming (leases)'), 'due_soon' => __('Due soon'), 'overdue' => __('Overdue'), 'renewal' => __('Renewal (60 days)'), 'past' => __('Past')];
     $date = fn ($d) => $d?->translatedFormat('j M Y');
 @endphp
 
@@ -109,10 +110,7 @@ new #[Title('Rentals')] class extends Component {
             <div role="group" aria-label="{{ __('Show') }}" class="grid shrink-0 grid-cols-3 gap-0.5 rounded-[14px] bg-segment p-1 lg:flex lg:flex-nowrap lg:gap-1 lg:rounded-xl">
                 @foreach ($filters as $key => $label)
                     <button type="button" wire:click="show('{{ $key }}')" data-test="filter-{{ $key }}" aria-pressed="{{ $filter === $key ? 'true' : 'false' }}"
-                            @class([
-                                'h-11 truncate rounded-[11px] px-2.5 text-[13px] font-semibold text-muted transition-colors hover:text-fg aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-gold lg:h-[38px] lg:flex-none lg:overflow-visible lg:rounded-[9px] lg:px-3 lg:text-[13.5px] lg:whitespace-nowrap xl:px-4',
-                                'max-lg:col-span-2' => $key === 'renewal',
-                            ])>
+                            class="h-11 rounded-[11px] px-2.5 text-[13px] leading-tight font-semibold text-muted transition-colors hover:text-fg aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-gold lg:h-[38px] lg:flex-none lg:overflow-visible lg:rounded-[9px] lg:px-3 lg:text-[13.5px] lg:whitespace-nowrap xl:px-4">
                         {{ $label }}
                     </button>
                 @endforeach

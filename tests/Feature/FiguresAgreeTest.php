@@ -134,7 +134,7 @@ test('a client\'s properties add up to their balance: a credit has its minus', f
 
     preg_match_all('/data-test="client-property-balance">(.*?)<\/div>/s', $html, $rows);
     expect(array_map(figureText(...), $rows[1]))->toEqualCanonicalizing(['−$11.00 Credit', '$411.80'])
-        ->and(figureText($html))->toContain('Balance $400.80');
+        ->and(figureText($html))->toContain('Net balance $400.80');
 });
 
 test('amounts can be typed with a thousands separator', function (string $typed, ?int $cents) {
@@ -213,7 +213,7 @@ test('late rent is the same total on Rentals and on the tenant\'s page, and is n
     payRent($next->installments[0], 4000);
 
     expect(figureText($this->get(route('admin.tenants.show', $this->tenant))->getContent()))->toContain('Next due: 1 Feb 2027 · $60.00')
-        ->and(figureText($this->get(route('admin.rentals.index'))->getContent()))->toContain('Next due 1 Feb 2027 · $60.00');
+        ->and(figureText($this->get(route('admin.rentals.index', ['filter' => 'upcoming']))->getContent()))->toContain('Next due 1 Feb 2027 · $60.00');
 });
 
 test('editing the expense of a service or a maintenance request changes what it says was charged', function () {

@@ -116,8 +116,8 @@ test('pages run a fixed number of queries, whatever the amount of data', functio
 
     expect($largeCount)->toBe($smallCount)->toBeLessThanOrEqual($max);
 })->with([
-    // The contract renewals, rent due, lease renewals and services due panels add one query or more each; rent, two.
-    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 21],
+    // The contract renewals, rent due, lease renewals and services due panels add one query or more each; rent, two. Latest payments reads client and rent payments.
+    'admin home' => [fn ($admin, $p) => [$admin, route('admin.home')], 22],
     // Figures from every area, each a query or two.
     'dashboard' => [fn ($admin, $p) => [$admin, route('admin.dashboard')], 35],
     'building page' => [fn ($admin, $p) => [$admin, route('admin.buildings.show', $p['building'])], 12],

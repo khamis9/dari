@@ -46,23 +46,28 @@ class SendRentReminders extends Command
                 }
             });
 
+        // One message and one alert for a lease, with its total, even when several installments went late at once.
         RentInstallment::query()
             ->overdue()
             ->whereNull('overdue_notified_at')
             ->with('lease.tenant', 'lease.property.building')
-            ->withSum('payments', 'amount_cents')
-            ->chunkById(100, function ($installments) use (&$sent): void {
-                foreach ($installments as $installment) {
-                    /** @var RentInstallment $installment */
-                    if ($this->canNotify($installment->lease)) {
-                        $installment->lease->tenant->notify(RentOverdue::for($installment));
-                        $sent['overdue']++;
-                    }
+            ->orderBy('sequence')
+            ->get()
+            ->groupBy('lease_id')
+            ->each(function ($installments) use (&$sent): void {
+                /** @var RentInstallment $installment */
+                $installment = $installments->first();
 
-                    RentWentOverdue::sendFor($installment);
+                if ($this->canNotify($installment->lease)) {
+                    $installment->lease->tenant->notify(RentOverdue::for($installment));
+                    $sent['overdue']++;
+                }
 
-                    // Overdue now: the "due soon" reminder would be late.
-                    $installment->forceFill(['overdue_notified_at' => now(), 'due_soon_notified_at' => $installment->due_soon_notified_at ?? now()])->save();
+                RentWentOverdue::sendFor($installment);
+
+                // Overdue now: the "due soon" reminder would be late.
+                foreach ($installments as $late) {
+                    $late->forceFill(['overdue_notified_at' => now(), 'due_soon_notified_at' => $late->due_soon_notified_at ?? now()])->save();
                 }
             });
 

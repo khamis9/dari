@@ -816,11 +816,8 @@
     "Nothing recorded yet.": "لم يُسجَّل شيء بعد.",
     ":count document|:count documents": "{1} مستند واحد|{2} مستندان|[3,10] :count مستندات|[11,*] :count مستندًا",
     "Active (services)": "جارية",
-    "Due soon (services)": "مستحقة",
     "Completed (services)": "مكتملة",
     ":count active service|:count active services": "{0} لا خدمات جارية|{1} خدمة جارية واحدة|{2} خدمتان جاريتان|[3,10] :count خدمات جارية|[11,*] :count خدمة جارية",
-    ":count due soon": "عدد المستحقة قريبًا: :count",
-    "Nothing due soon": "لا شيء مستحق قريبًا",
     ":count to approve": "عدد ما ينتظر الموافقة: :count",
     "Search services": "ابحث في الخدمات",
     "Service, property or client": "الخدمة أو العقار أو العميل",
@@ -940,5 +937,11 @@
     "Asking price (USD)": "السعر المطلوب (دولار)",
     "Optional. Only admins see that it is for sale, and the price.": "اختياري. المشرفون وحدهم يرون أنه للبيع، ويرون السعر.",
     "PDF language": "لغة ملف PDF",
-    "Print": "طباعة"
+    "Print": "طباعة",
+    "Net balance": "الرصيد الصافي",
+    "Rent (payment mark)": "إيجار",
+    "Upcoming (leases)": "القادمة",
+    "Due or overdue": "مستحقة أو متأخرة",
+    ":count due or overdue": "عدد المستحقة أو المتأخرة: :count",
+    "Nothing due or overdue": "لا شيء مستحق أو متأخر"
 }

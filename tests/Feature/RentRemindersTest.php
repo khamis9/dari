@@ -7,6 +7,7 @@ use App\Notifications\AppNotification;
 use App\Notifications\LeaseRenewal;
 use App\Notifications\RentDueSoon;
 use App\Notifications\RentOverdue;
+use App\Support\WhatsApp;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -132,7 +133,7 @@ test('the reminders are saved for the bell and the notifications page, in the te
     expect($notification)->not->toBeNull()
         ->and($notification->data['url'])->toBe('/rent/leases/'.$this->lease->id)
         ->and($notification->data['building'])->toBe('Sahat Residence')
-        ->and(AppNotification::textFor($notification))->toContain('Rent of $200.00 for apartment 3B was due on 1 January 2026');
+        ->and(AppNotification::textFor($notification))->toContain('Overdue rent for apartment 3B: $600.00 in total. The oldest was due on 1 January 2026');
 
     $this->actingAs($this->tenant)
         ->get(route('client.notifications.index'))->assertOk()->assertSee('Rent');
@@ -159,4 +160,20 @@ test('deleting a lease deletes the notifications about it', function () {
 
     expect($this->tenant->notifications()->count())->toBe(0)
         ->and(Lease::count())->toBe(0);
+});
+
+test('several late installments are one reminder with their total, in the notification and on WhatsApp', function () {
+    Notification::fake();
+    payRent($this->lease->installments[0], 5000);
+
+    $this->artisan('notifications:rent-reminders');
+    $this->artisan('notifications:rent-reminders');
+
+    // January $150 left, February and March in full.
+    Notification::assertSentToTimes($this->tenant, RentOverdue::class, 1);
+    Notification::assertSentTo($this->tenant, RentOverdue::class, fn (RentOverdue $n) => $n->cents === 55000 && $n->dueOn === '2026-01-01' && $n->count === 3);
+    expect($this->lease->installments()->whereNotNull('overdue_notified_at')->count())->toBe(3);
+
+    $text = rawurldecode(WhatsApp::rentReminderUrl($this->lease->load(['installments' => fn ($q) => $q->withSum('payments', 'amount_cents')])));
+    expect($text)->toContain('Total overdue: $550.00')->toContain('1 January 2026');
 });

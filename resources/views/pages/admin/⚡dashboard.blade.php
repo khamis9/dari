@@ -291,14 +291,14 @@ new #[Title('Dashboard')] class extends Component {
                         <div class="shrink-0 text-end">
                             <p class="font-latin text-[14px] font-bold"><bdi dir="ltr">{{ Money::format($row['cents']) }}</bdi></p>
                             @if ($row['due'] > 0)
-                                <p class="text-[12.5px] font-semibold text-gold-text">{{ __(':count due soon', ['count' => $row['due']]) }}</p>
+                                <p class="text-[12.5px] font-semibold text-gold-text">{{ __(':count due or overdue', ['count' => $row['due']]) }}</p>
                             @endif
                         </div>
                     </li>
                 @endforeach
             </ul>
             <dl class="grid grid-cols-2 gap-x-3 gap-y-3.5 border-t border-line pt-3.5">
-                <x-figure :label="__('Active services (count)')" :value="$services['active']" :note="$services['due'] > 0 ? __(':count due soon', ['count' => $services['due']]) : null" />
+                <x-figure :label="__('Active services (count)')" :value="$services['active']" :note="$services['due'] > 0 ? __(':count due or overdue', ['count' => $services['due']]) : null" />
                 <x-figure :label="__('Cost of work done in :year', ['year' => $year])" :cents="$services['cents']" :note="trans_choice(':count job|:count jobs', $services['done'])" />
                 <x-figure :label="__('Done, not charged')" :cents="$services['uncharged']" :note="$services['uncharged_count'] > 0 ? trans_choice(':count job|:count jobs', $services['uncharged_count']) : null" />
             </dl>

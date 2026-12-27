@@ -79,8 +79,8 @@ new #[Title('Services')] class extends Component {
 
 @php
     $searching = trim($search) !== '';
-    $filters = ['active' => __('Active (services)'), 'due' => __('Due soon (services)'), 'completed' => __('Completed (services)'), 'cancelled' => __('Cancelled')];
-    $totals = trans_choice(':count active service|:count active services', $this->totals['active']).' · '.__(':count due soon', ['count' => $this->totals['due']]);
+    $filters = ['active' => __('Active (services)'), 'due' => __('Due or overdue'), 'completed' => __('Completed (services)'), 'cancelled' => __('Cancelled')];
+    $totals = trans_choice(':count active service|:count active services', $this->totals['active']).' · '.__(':count due or overdue', ['count' => $this->totals['due']]);
 
     $tiles = [];
     foreach (TrackingArea::cases() as $area) {
@@ -109,9 +109,9 @@ new #[Title('Services')] class extends Component {
                     <span class="block text-[14.5px] leading-[1.3] font-bold">{{ $label }}</span>
                     <span @class(['mt-1 block text-[12.5px]', 'text-muted' => $count === 0, 'font-semibold text-gold-text' => $count > 0])>
                         @if ($count === 0)
-                            {{ $key === 'petty_cash' ? __('Nothing to approve') : __('Nothing due soon') }}
+                            {{ $key === 'petty_cash' ? __('Nothing to approve') : __('Nothing due or overdue') }}
                         @else
-                            {{ $key === 'petty_cash' ? __(':count to approve', ['count' => $count]) : __(':count due soon', ['count' => $count]) }}
+                            {{ $key === 'petty_cash' ? __(':count to approve', ['count' => $count]) : __(':count due or overdue', ['count' => $count]) }}
                         @endif
                     </span>
                 </span>

@@ -252,6 +252,17 @@ class Lease extends Model
         return $this->installments->filter(fn (RentInstallment $i) => $i->isOverdue())->sum(fn (RentInstallment $i) => $i->remainingCents());
     }
 
+    /** The oldest late installment; its due date is what a reminder of several names. Needs the same as overdueCents(). */
+    public function oldestOverdue(): ?RentInstallment
+    {
+        return $this->installments->sortBy('sequence')->first(fn (RentInstallment $i) => $i->isOverdue());
+    }
+
+    public function overdueCount(): int
+    {
+        return $this->installments->filter(fn (RentInstallment $i) => $i->isOverdue())->count();
+    }
+
     /** "Every month", "Every 3 months", ... */
     public static function frequencyLabel(int $months): string
     {
@@ -281,8 +292,24 @@ class Lease extends Model
         $query->whereDoesntHave('nextLease');
     }
 
+    /** Running today, renewed for later or not: the Dashboard's "Active leases" and the Rentals list. */
+    #[Scope]
+    protected function running(Builder $query): void
+    {
+        $today = self::today()->toDateString();
+
+        $query->whereDate('starts_on', '<=', $today)->whereDate('ends_on', '>=', $today);
+    }
+
+    /** Signed, but starting after today. */
+    #[Scope]
+    protected function upcoming(Builder $query): void
+    {
+        $query->whereDate('starts_on', '>', self::today()->toDateString());
+    }
+
     /**
-     * Not renewed and not over yet: what the rentals list shows by default.
+     * Not renewed and not over yet: those a tenant can still see the property of.
      *
      * @param  Builder<Lease>  $query
      */
