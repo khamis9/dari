@@ -89,6 +89,9 @@ Route::middleware('auth')->group(function () {
         Route::livewire('clients/{client}/edit', 'pages::admin.client-form')->name('admin.clients.edit');
         Route::livewire('clients/{client}/announcements/create', 'pages::admin.announcement-form')->name('admin.clients.announcements.create');
 
+        // An owners' union responsible who is not a client: their account and their portfolio, as they see it.
+        Route::livewire('responsibles/{responsible}', 'pages::admin.responsible')->name('admin.responsibles.show');
+
         // Rentals: clients' properties the company rents out. A lease, its rent schedule and payments, its tenant.
         Route::livewire('rentals', 'pages::admin.rentals')->name('admin.rentals.index');
         Route::livewire('rentals/create', 'pages::admin.lease-form')->name('admin.leases.create');
@@ -141,16 +144,16 @@ Route::middleware('auth')->group(function () {
             ->whereNumber(['id', 'expense']);
     });
 
-    // Notifications and phone push: clients, tenants and concierges (the names stay client.* for links already sent).
-    Route::middleware('role:client,tenant,concierge')->prefix('my')->group(function () {
+    // Notifications and phone push: clients, tenants and building contacts (the names stay client.* for links already sent).
+    Route::middleware('role:client,tenant,concierge,union_responsible')->prefix('my')->group(function () {
         Route::livewire('notifications', 'pages::client.notifications')->name('client.notifications.index');
         Route::get('notifications/{notification}', OpenNotificationController::class)->name('client.notifications.open');
         Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('client.push-subscriptions.store');
         Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('client.push-subscriptions.destroy');
     });
 
-    // Maintenance requests, for those who send them: clients (representatives too), tenants and concierges.
-    Route::middleware('role:client,tenant,concierge')->prefix('maintenance')->name('maintenance.')->group(function () {
+    // Maintenance requests, for those who send them: clients, tenants and building contacts.
+    Route::middleware('role:client,tenant,concierge,union_responsible')->prefix('maintenance')->name('maintenance.')->group(function () {
         Route::livewire('/', 'pages::maintenance.index')->name('index');
         Route::livewire('create', 'pages::maintenance.create')->name('create');
         Route::livewire('{maintenanceRequest}', 'pages::maintenance.show')->name('show');
@@ -162,10 +165,11 @@ Route::middleware('auth')->group(function () {
         Route::livewire('leases/{lease}', 'pages::tenant.lease')->name('tenant.leases.show');
     });
 
-    // Building contacts: a concierge, or a client who is a building's representative.
-    Route::middleware('role:concierge,client')->prefix('building')->group(function () {
+    // Building contacts: a concierge, or a building responsible (a client, or the owners' union's).
+    Route::middleware('role:concierge,client,union_responsible')->prefix('building')->group(function () {
         Route::livewire('/', 'pages::contact.home')->name('contact.home');
         Route::livewire('{building}', 'pages::contact.building')->name('contact.buildings.show');
+        Route::livewire('{building}/expenses/{expense}', 'pages::contact.expense')->name('contact.expenses.show');
         Route::livewire('{building}/announcements/{announcement}', 'pages::client.announcement')->name('contact.announcements.show');
     });
 });

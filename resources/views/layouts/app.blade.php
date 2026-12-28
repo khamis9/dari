@@ -9,10 +9,10 @@
     // Desktop (lg and up): lists, dashboards and two-column pages use the full content width (1280px);
     // forms, settings and single items to read stay a comfortable centred column.
     $isWide = request()->routeIs(
-        'admin.home', 'admin.dashboard', 'admin.buildings.show', 'admin.properties.show', 'admin.expenses.show', 'admin.clients.index', 'admin.clients.show',
+        'admin.home', 'admin.dashboard', 'admin.buildings.show', 'admin.properties.show', 'admin.expenses.show', 'admin.clients.index', 'admin.clients.show', 'admin.responsibles.show',
         'admin.rentals.index', 'admin.leases.show', 'admin.tenants.show', 'admin.maintenance.index', 'admin.maintenance.show',
         'admin.services.index', 'admin.services.show', 'admin.tracking.index', 'admin.petty-cash.index', 'admin.petty-cash.holder',
-        'client.home', 'tenant.home', 'tenant.leases.show', 'client.properties.show', 'client.notifications.index', 'admin.notifications.index', 'contact.home', 'contact.buildings.show', 'maintenance.index',
+        'client.home', 'tenant.home', 'tenant.leases.show', 'client.properties.show', 'client.notifications.index', 'admin.notifications.index', 'contact.home', 'contact.buildings.show', 'contact.expenses.show', 'maintenance.index',
     );
 @endphp
 <!DOCTYPE html>

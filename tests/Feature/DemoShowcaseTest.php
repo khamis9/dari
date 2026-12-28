@@ -96,6 +96,9 @@ it('fills every table with realistic data', function () {
         ->expectsOutputToContain('Demo data ready')
         ->expectsOutputToContain('(ADMIN_PASSWORD)')
         ->expectsOutputToContain('(DEMO_OWNER_PHONE)')
+        ->expectsOutputToContain('Client, building responsible appointed by the company')
+        ->expectsOutputToContain('Building responsible, owners\' union')
+        ->expectsOutputToContain('salim.barakat')
         ->assertSuccessful();
 
     // Every table of the app has rows (the framework's own housekeeping tables and web push subscriptions, which
@@ -148,6 +151,11 @@ it('fills every table with realistic data', function () {
     expect(Property::whereNotNull('concierge_id')->count())->toBe(2)
         ->and(Property::whereNotNull('representative_id')->count())->toBe(2);
 
+    // The owners' union responsible: not a client, two buildings, the accounts of one of them, and a request that moved forward.
+    $responsible = User::where('role', Role::UnionResponsible)->sole();
+    expect($responsible->responsibleBuildings()->orderBy('name')->pluck('union_sees_accounts', 'name')->all())->toBe(['Cedars Building' => false, 'Sahat Residence' => true])
+        ->and(DB::table('maintenance_requests')->where('requester_id', $responsible->id)->where('status', '!=', 'submitted')->count())->toBe(1);
+
     // Money: every expense is split to the cent, expenses span 12 months, every payment has a receipt number.
     foreach (Expense::with('charges')->get() as $expense) {
         expect($expense->charges->sum('amount_cents'))->toBe($expense->amount_cents);
@@ -178,7 +186,7 @@ it('fills every table with realistic data', function () {
         ->and(RentInstallment::query()->overdue()->count())->toBeGreaterThan(2)
         ->and(DB::table('rent_payments')->count())->toBeGreaterThan(10);
 
-    // Maintenance: every status, from clients, tenants, a concierge and a representative, with before/after photos.
+    // Maintenance: every status, from clients, tenants, a concierge and both responsibles, with before/after photos.
     foreach (MaintenanceStatus::cases() as $status) {
         expect(DB::table('maintenance_requests')->where('status', $status->value)->count())->toBeGreaterThan(0, "No request is {$status->value}");
     }
@@ -206,14 +214,14 @@ it('fills every table with realistic data', function () {
     expect(DB::table('petty_cash_entries')->where('kind', 'given')->count())->toBeGreaterThan(2);
 
     // Notifications for every role.
-    foreach (['admin', 'client', 'tenant', 'concierge'] as $role) {
+    foreach (['admin', 'client', 'tenant', 'concierge', 'union_responsible'] as $role) {
         expect(DB::table('notifications')->join('users', 'users.id', '=', 'notifiable_id')->where('users.role', $role)->count())->toBeGreaterThan(0, "No notification for a {$role}");
     }
 
     // Logins really work: each role lands on its own home.
     $this->post(route('login.store'), ['login' => 'manager', 'password' => 'admin-pass'])->assertRedirect('/admin');
     auth()->logout();
-    foreach (['maya.saab' => '/admin', 'nadine.khoury' => '/my', 'lina.sabbagh' => '/rent', 'hassan.mrad' => '/building'] as $username => $home) {
+    foreach (['maya.saab' => '/admin', 'nadine.khoury' => '/my', 'lina.sabbagh' => '/rent', 'hassan.mrad' => '/building', 'salim.barakat' => '/building'] as $username => $home) {
         $this->post(route('login.store'), ['login' => $username, 'password' => 'demo-pass'])->assertRedirect($home);
         $this->get($home)->assertOk();
         auth()->logout();

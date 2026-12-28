@@ -187,7 +187,7 @@ class DemoShowcase extends Command
 
     // ------------------------------------------------------------------ people
 
-    /** [English, Arabic]: the first 40 are clients (34 own a unit, 6 are new), then tenants, concierges and admins. */
+    /** [English, Arabic]: the first 40 are clients (34 own a unit, 6 are new), then tenants, building contacts and admins. */
     private function names(): array
     {
         return [
@@ -212,6 +212,7 @@ class DemoShowcase extends Command
                 ['Jihad Khatib', 'جهاد خطيب'], ['Michel Boutros', 'ميشال بطرس'], ['Salma Fares', 'سلمى فارس'],
             ],
             'concierges' => [['Hassan Mrad', 'حسن مراد'], ['Mahmoud Daaboul', 'محمود دعبول']],
+            'responsible' => ['Salim Barakat', 'سليم بركات'],
             // Besides the main admin, from .env.
             'admins' => [['Maya Saab', 'مايا صعب'], ['Tarek Nassif', 'طارق ناصيف']],
         ];
@@ -329,7 +330,10 @@ class DemoShowcase extends Command
         }
     }
 
-    /** A concierge and a representative (one of the building's clients) on Sahat Residence and Marina Tower. */
+    /**
+     * A concierge and the responsible appointed by the company (one of the building's clients) on Sahat Residence and
+     * Marina Tower; one owners' union responsible for two buildings, who sees the accounts of the first only.
+     */
     private function seedContacts(): void
     {
         $names = $this->names()['concierges'];
@@ -341,6 +345,14 @@ class DemoShowcase extends Command
             $building->forceFill([
                 'concierge_id' => $concierge->id,
                 'representative_id' => $this->unit($buildingName, $representedUnit)->owner_id,
+            ])->save();
+        }
+
+        $responsible = $this->makeUser(Role::UnionResponsible, ...[...$this->names()['responsible'], 'en']);
+        foreach (['Sahat Residence' => true, 'Cedars Building' => false] as $buildingName => $seesAccounts) {
+            $this->buildings[$buildingName]->forceFill([
+                'union_responsible_id' => $responsible->id,
+                'union_sees_accounts' => $seesAccounts,
             ])->save();
         }
     }
@@ -841,7 +853,7 @@ class DemoShowcase extends Command
 
     // -------------------------------------------------------------- maintenance
 
-    /** Requests at every stage, sent by clients, tenants, a concierge and a representative. */
+    /** Requests at every stage, sent by clients, tenants, a concierge and both responsibles. */
     private function seedMaintenance(CarbonInterface $today): void
     {
         $sahat = $this->buildings['Sahat Residence'];
@@ -856,6 +868,7 @@ class DemoShowcase extends Command
         $sahatConcierge = $sahat->concierge;
         $marinaConcierge = $marina->concierge;
         $sahatRep = $sahat->representative;
+        $cedars = $this->buildings['Cedars Building'];
         $cedarsOne = $this->unit('Cedars Building', '1A');
         $nadine = $this->clients[0];
 
@@ -865,6 +878,7 @@ class DemoShowcase extends Command
             [1, $cedarsOne, $cedarsOne->owner, 'sanitary', 'normal', 'A water stain is growing on the bathroom ceiling.', 'submitted', null, null, ['request', 'request']],
             [2, $marina, $marinaConcierge, 'electrical', 'normal', 'Two lights are out in the third floor corridor.', 'received', null, null, []],
             [4, $sahat, $sahatRep, 'fixing', 'low', 'The roof door does not lock properly.', 'received', null, null, []],
+            [5, $cedars, $cedars->unionResponsible, 'fixing', 'normal', 'The entrance gate closes too fast.', 'assigned', 'Metal workshop, Bourj Hammoud', null, ['request']],
             [6, $this->unit('Cedars Building', '3B'), $cedarsTenant, 'sanitary', 'normal', 'The kitchen tap leaks and the cabinet under it is always wet.', 'assigned', 'Elias, plumber', null, ['request']],
             [8, $villa, $nadine, 'electrical', 'low', 'Two lights by the pool are out.', 'assigned', 'Georges, electrician', null, []],
             [12, $marina, $marinaConcierge, 'fixing', 'normal', 'Tiles in the lobby are loose and someone could trip.', 'in_progress', 'Mahmoud, tiler', 38000, ['request', 'before']],
@@ -1163,15 +1177,16 @@ class DemoShowcase extends Command
     private function printLogins(): void
     {
         $lease = Lease::query()->with('tenant')->orderBy('id')->first();
-        $building = $this->buildings['Sahat Residence']->fresh(['concierge', 'representative']);
+        $building = $this->buildings['Sahat Residence']->fresh(['concierge', 'representative', 'unionResponsible']);
 
         $rows = [
             ['Main admin (ADMIN_* in .env)', $this->admins[0], '/admin', '(ADMIN_PASSWORD)'],
             ...($this->phoneClient ? [['Client who owes '.Money::format($this->owedBy($this->phoneClient)).' (DEMO_OWNER_PHONE)', $this->phoneClient, '/my']] : []),
             ['Client (2 properties)', $this->clients[0], '/my'],
-            ['Client, building representative', $building->representative, '/my'],
+            ['Client, building responsible appointed by the company', $building->representative, '/my'],
             ['Tenant', $lease->tenant, '/rent'],
             ['Building keeper', $building->concierge, '/building'],
+            ['Building responsible, owners\' union', $building->unionResponsible, '/building'],
         ];
 
         $this->table(['Role', 'Name', 'Username', 'Phone', 'Password', 'Opens'], array_map(fn (array $row): array => [

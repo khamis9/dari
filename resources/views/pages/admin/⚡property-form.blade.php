@@ -244,7 +244,8 @@ new #[Title('Property')] class extends Component {
 
             if ($this->clientMode === 'new') {
                 $rules['client_name'] = ['required', 'string', 'max:255'];
-                $rules['client_phone'] = ClientRules::phone();
+                // Someone who is already responsible for a building keeps that account: it becomes a client's.
+                $rules['client_phone'] = ClientRules::phone(User::forNewClient($this->client_phone)->id);
             } else {
                 $rules['client_id'] = ['required', Rule::exists('users', 'id')->where('role', Role::Client->value)];
             }
@@ -265,20 +266,24 @@ new #[Title('Property')] class extends Component {
         ]);
 
         $newClient = null;
+        $needsLink = true;
 
-        $property = DB::transaction(function () use (&$newClient, $building, $unit, $askingCents) {
+        $property = DB::transaction(function () use (&$newClient, &$needsLink, $building, $unit, $askingCents) {
             $ownerId = null;
 
             if (! $building && $this->clientMode === 'new') {
                 // No password: the client creates their own from the setup link sent on WhatsApp.
-                $newClient = new User([
-                    'name' => trim($this->client_name),
-                    'phone' => $this->client_phone,
-                    'username' => User::uniqueUsernameFromPhone($this->client_phone),
-                    'password' => Str::random(64),
-                ]);
-                $newClient->role = Role::Client;
-                $newClient->save();
+                $newClient = User::forNewClient($this->client_phone);
+                $needsLink = ! $newClient->exists || $newClient->isDeactivated();
+                if (! $newClient->exists) {
+                    $newClient->fill([
+                        'phone' => $this->client_phone,
+                        'username' => User::uniqueUsernameFromPhone($this->client_phone),
+                        'password' => Str::random(64),
+                    ]);
+                }
+                $newClient->name = trim($this->client_name);
+                $newClient->forceFill(['role' => Role::Client, 'deactivated_at' => null])->save();
                 $ownerId = $newClient->id;
             } elseif (! $building) {
                 $ownerId = (int) $this->client_id;
@@ -324,7 +329,9 @@ new #[Title('Property')] class extends Component {
 
         // A new client: their page, with "Send invite on WhatsApp" ready.
         if ($newClient !== null) {
-            session()->flash('setup_link.'.$newClient->id, AccountSetup::newLink($newClient));
+            if ($needsLink) {
+                session()->flash('setup_link.'.$newClient->id, AccountSetup::newLink($newClient));
+            }
 
             $this->redirectRoute('admin.clients.show', $newClient, navigate: true);
 

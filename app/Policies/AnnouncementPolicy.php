@@ -20,7 +20,7 @@ class AnnouncementPolicy
         }
 
         $visible = ($user->isClient() && Announcement::query()->visibleTo($user)->whereKey($announcement->id)->exists())
-            || (($user->isClient() || $user->isConcierge()) && Announcement::query()->forContact($user)->whereKey($announcement->id)->exists());
+            || ($user->canBeBuildingContact() && Announcement::query()->forContact($user)->whereKey($announcement->id)->exists());
 
         return $visible ? Response::allow() : Response::denyAsNotFound();
     }

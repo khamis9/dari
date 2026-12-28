@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Something to fix in a property: a unit, a standalone property, or a building's common areas. Sent by a
- * client, a tenant, a concierge or a building's representative; followed up by the admin, who alone sees
+ * client, a tenant, a concierge or a building responsible; followed up by the admin, who alone sees
  * the notes and the cost. The cost can be charged once, as an expense (expense_id).
  *
  * @property int $id
@@ -81,8 +81,8 @@ class MaintenanceRequest extends Model
      * What someone other than the admin may see:
      * - the requests they sent;
      * - a client: those about the properties they own, whoever sent them, and about the common areas of the
-     *   buildings they represent (never another client's unit);
-     * - a concierge: everything in their buildings, units included, as they follow the work.
+     *   buildings where the company appointed them responsible (never another client's unit);
+     * - a concierge, or an owners' union responsible: everything in their buildings, units included.
      *
      * @param  Builder<MaintenanceRequest>  $query
      */
@@ -99,6 +99,12 @@ class MaintenanceRequest extends Model
 
             if ($user->isConcierge()) {
                 $q->orWhereIn('property_id', Property::query()->select('id')->reportableBy($user));
+            }
+
+            if ($user->isClient() || $user->isUnionResponsible()) {
+                $q->orWhereIn('property_id', Property::query()->select('id')->where(fn (Builder $p) => $p
+                    ->where('union_responsible_id', $user->id)
+                    ->orWhereIn('building_id', $user->responsibleBuildings()->select('id'))));
             }
         });
     }
@@ -127,6 +133,30 @@ class MaintenanceRequest extends Model
         };
 
         return $rtl && ! $property->isStandalone() ? "\u{200F}".$label : $label;
+    }
+
+    /** The building it is about, or that its unit is in; null for a standalone property. */
+    public function building(): ?Property
+    {
+        return $this->property->isBuilding() ? $this->property : $this->property->building;
+    }
+
+    /**
+     * What the person who sent it is, here: a client is named as the owners' union responsible in the buildings they are
+     * responsible for, except for their own unit. Null once their account was deleted.
+     */
+    public function requesterRole(): ?string
+    {
+        $requester = $this->requester;
+
+        return match (true) {
+            $requester === null => null,
+            $requester->isTenant() => __('Tenant'),
+            $requester->isConcierge() => __('Building keeper'),
+            $requester->isUnionResponsible(),
+            $this->building()?->union_responsible_id === $requester->id && $this->property->owner_id !== $requester->id => __('Building responsible, owners\' union'),
+            default => __('Client'),
+        };
     }
 
     /** Whether the cost is known and was not charged yet. */

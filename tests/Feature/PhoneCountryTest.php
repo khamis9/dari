@@ -64,7 +64,7 @@ test('each form with a phone field shows the picker and the length message', fun
     $component = Livewire::test($page, $page === 'pages::admin.property-form' ? ['building' => $building] : ($page === 'building-contacts' ? ['building' => $building] : []));
 
     if ($page === 'building-contacts') {
-        $component->call('edit', 'concierge');
+        $component->call('edit', $field === 'unionPhone' ? 'union' : 'concierge');
     }
 
     foreach ($set as $property => $value) {
@@ -73,7 +73,9 @@ test('each form with a phone field shows the picker and the length message', fun
 
     $component->assertSeeHtml('data-test="phone-input"')
         ->set($field, '+965 123')
-        ->call($page === 'building-contacts' ? 'saveConcierge' : 'save')
+        ->call(match ($field) {
+            'conciergePhone' => 'saveConcierge', 'unionPhone' => 'saveUnion', default => 'save'
+        })
         ->assertHasErrors([$field])
         ->assertSee('Kuwait numbers need');
 })->with([
@@ -83,4 +85,5 @@ test('each form with a phone field shows the picker and the length message', fun
     'client in the property form' => ['pages::admin.property-form', ['clientMode' => 'new'], 'client_phone'],
     'tenant in the lease form' => ['pages::admin.lease-form', ['tenantMode' => 'new'], 'tenant_phone'],
     'concierge' => ['building-contacts', [], 'conciergePhone'],
+    'owners\' union responsible' => ['building-contacts', [], 'unionPhone'],
 ]);

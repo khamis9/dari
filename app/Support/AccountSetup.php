@@ -107,7 +107,7 @@ class AccountSetup
     }
 
     /**
-     * Clients and concierges: at least 8 characters. Admins also get the strong default rule in production.
+     * Everyone but admins: at least 8 characters. Admins also get the strong default rule in production.
      *
      * @return list<mixed>
      */

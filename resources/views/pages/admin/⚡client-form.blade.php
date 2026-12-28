@@ -88,10 +88,13 @@ new #[Title('Client')] class extends Component {
         $yearly = $this->contract_type === ContractType::Yearly->value;
         $feeCents = $yearly && trim($this->yearly_fee) !== '' ? Money::parse($this->yearly_fee) : null;
 
+        // Someone who is already responsible for a building keeps that account: it becomes a client's.
+        $account = $this->client ?? User::forNewClient($this->phone);
+
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ClientRules::phone($this->client?->id),
-            'username' => ClientRules::username($this->client?->id),
+            'phone' => ClientRules::phone($account->id),
+            'username' => ClientRules::username($account->id),
             'contract_type' => ['required', Rule::enum(ContractType::class)],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'renews_on' => $yearly ? ['required', 'date_format:Y-m-d', 'after:starts_on'] : ['nullable'],
@@ -117,13 +120,14 @@ new #[Title('Client')] class extends Component {
         ]);
 
         if ($this->username === '') {
-            $this->username = User::uniqueUsernameFromPhone($this->phone, $this->client?->id);
+            $this->username = $this->client === null && $account->exists ? $account->username : User::uniqueUsernameFromPhone($this->phone, $account->id);
         }
 
-        $isNew = $this->client === null;
+        // Back after being removed everywhere: access comes with a new setup link, as for a new account.
+        $needsLink = $this->client === null && (! $account->exists || $account->isDeactivated());
 
-        $contract = DB::transaction(function () use ($yearly, $feeCents): Contract {
-            $client = $this->client ?? new User;
+        $contract = DB::transaction(function () use ($yearly, $feeCents, $account): Contract {
+            $client = $account;
 
             $client->fill([
                 'name' => trim($this->name),
@@ -133,8 +137,11 @@ new #[Title('Client')] class extends Component {
 
             if (! $client->exists) {
                 // No password: the client creates their own from the setup link sent on WhatsApp.
-                $client->role = Role::Client;
                 $client->password = Str::random(64);
+            }
+
+            if ($this->client === null) {
+                $client->forceFill(['role' => Role::Client, 'deactivated_at' => null]);
             }
 
             $client->save();
@@ -165,7 +172,7 @@ new #[Title('Client')] class extends Component {
             $contract->chargeFee($contract->starts_on->max($contract->renews_on->copy()->subYear()));
         }
 
-        if ($isNew) {
+        if ($needsLink) {
             session()->flash('setup_link.'.$this->client->id, AccountSetup::newLink($this->client));
         } else {
             Flux::toast(variant: 'success', text: __('Client saved.'));

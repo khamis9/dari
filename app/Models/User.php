@@ -256,7 +256,7 @@ class User extends Authenticatable implements HasLocalePreference
 
     /**
      * A free username built from a phone: "client03123456", then "client03123456-2", ...
-     * A building keeper's starts with "keeper", a tenant's with "tenant". (Accounts made before clients were called clients keep
+     * A building keeper's starts with "keeper", a tenant's with "tenant", an owners' union responsible's with "responsible". (Accounts made before clients were called clients keep
      * their "owner…" usernames.)
      * It starts with letters so login never mistakes it for a phone number.
      */
@@ -270,6 +270,15 @@ class User extends Authenticatable implements HasLocalePreference
         }
 
         return $username;
+    }
+
+    /**
+     * The account for a client who is being added: the one this phone already has as an owners' union responsible
+     * (one person, one account: it becomes a client's and keeps its buildings and password), else a new one.
+     */
+    public static function forNewClient(string $phone): self
+    {
+        return static::where('phone', self::normalizePhone($phone))->where('role', Role::UnionResponsible)->first() ?? new static;
     }
 
     /**
@@ -344,6 +353,18 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->role === Role::Tenant;
     }
 
+    /** An owners' union responsible who is not a client. For what someone is responsible for: responsibleBuildings(). */
+    public function isUnionResponsible(): bool
+    {
+        return $this->role === Role::UnionResponsible;
+    }
+
+    /** The accounts that can be a building's contact (which ones are, is on the building). */
+    public function canBeBuildingContact(): bool
+    {
+        return $this->isConcierge() || $this->isClient() || $this->isUnionResponsible();
+    }
+
     /** Admins: whether this type of notification is on (all are, until turned off in Settings). */
     public function wantsAlert(AdminAlert $alert): bool
     {
@@ -363,11 +384,11 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Concierge or representative of at least one building: may open the building contact pages.
+     * Concierge or responsible of at least one building: may open the building contact pages.
      */
     public function isBuildingContact(): bool
     {
-        return ($this->isConcierge() || $this->isClient()) && Property::query()->contactFor($this)->exists();
+        return $this->canBeBuildingContact() && Property::query()->contactFor($this)->exists();
     }
 
     /**
@@ -386,6 +407,16 @@ class User extends Authenticatable implements HasLocalePreference
     public function properties(): HasMany
     {
         return $this->hasMany(Property::class, 'owner_id');
+    }
+
+    /**
+     * Buildings this user is the owners' union responsible of, whatever their account.
+     *
+     * @return HasMany<Property, $this>
+     */
+    public function responsibleBuildings(): HasMany
+    {
+        return $this->hasMany(Property::class, 'union_responsible_id');
     }
 
     /**

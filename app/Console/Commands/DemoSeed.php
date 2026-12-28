@@ -258,6 +258,7 @@ class DemoSeed extends Command
         $this->line('Admin:  '.config('building.admin.username').' / (ADMIN_PASSWORD)');
         $this->line('Clients: demo (phone '.$demoPhone.') and e.g. nadine.khoury, georges.haddad / (DEMO_PASSWORD)');
         $this->line('Building keeper: concierge / (DEMO_PASSWORD)');
+        $this->line('Building responsible, owners\' union: responsible / (DEMO_PASSWORD), sees the accounts of Sahat Residence but not of Cedars Building');
         $this->line('Tenant: tenant / (DEMO_PASSWORD)');
 
         return self::SUCCESS;
@@ -419,8 +420,9 @@ class DemoSeed extends Command
     }
 
     /**
-     * Building contacts: a concierge at Sahat Residence and Marina Tower, and Demo Client as the
-     * representative of Sahat Residence (Fadi Tannous at Cedars Building).
+     * Building contacts: a concierge at Sahat Residence and Marina Tower; Demo Client appointed by the company at
+     * Sahat Residence (Fadi Tannous at Cedars Building); and the owners' union responsible of both buildings, who
+     * sees the accounts of Sahat Residence only.
      *
      * @param  array<string, User>  $clients
      * @param  array<string, array{0: Property, 1: array}>  $buildings
@@ -440,6 +442,11 @@ class DemoSeed extends Command
 
         $buildings['Sahat Residence'][0]->forceFill(['representative_id' => $clients['Demo Client']->id])->save();
         $buildings['Cedars Building'][0]->forceFill(['representative_id' => $clients['Fadi Tannous']->id])->save();
+
+        $responsible = new User(['name' => 'Salim Barakat', 'username' => 'responsible', 'phone' => '03000092', 'password' => $password]);
+        $responsible->forceFill(['role' => Role::UnionResponsible, 'password_set_at' => now()])->save();
+        $buildings['Sahat Residence'][0]->forceFill(['union_responsible_id' => $responsible->id, 'union_sees_accounts' => true])->save();
+        $buildings['Cedars Building'][0]->forceFill(['union_responsible_id' => $responsible->id])->save();
     }
 
     /**
@@ -582,7 +589,7 @@ class DemoSeed extends Command
     }
 
     /**
-     * Maintenance requests at every stage, from a client, a tenant and the concierge; the finished ones have
+     * Maintenance requests at every stage, from a client, a tenant, the concierge and the owners' union responsible; the finished ones have
      * before and after photos, and the generator's cost was charged to Sahat Residence by area.
      */
     private function seedMaintenance(User $client, Property $villa, CarbonInterface $today): void
@@ -591,11 +598,13 @@ class DemoSeed extends Command
         $apartment = $sahat->units()->where('name', '3B')->firstOrFail();
         $concierge = User::where('username', 'concierge')->firstOrFail();
         $tenant = User::where('username', 'tenant')->firstOrFail();
+        $cedars = Property::query()->buildings()->where('name', 'Cedars Building')->firstOrFail();
 
         $requests = [
             [40, $villa, $client, 'fixing', 'low', 'The garden gate does not close all the way.', 'closed', 'Abu Ali', null],
             [21, $sahat, $concierge, 'electrical', 'urgent', 'The generator does not start by itself when the electricity cuts.', 'completed', 'Generator Service Co.', 24000],
             [9, $apartment, $tenant, 'sanitary', 'normal', 'The kitchen tap leaks, the cabinet under it is always wet.', 'in_progress', 'Elias, plumber', 4500],
+            [5, $cedars, $cedars->unionResponsible, 'fixing', 'normal', 'The entrance gate closes too fast.', 'received', null, null],
             [3, $sahat, $client, 'other', 'normal', 'The lobby intercom rings but nobody can be heard.', 'assigned', 'Intercom technician', null],
             [2, $villa, $client, 'electrical', 'low', 'Two lights by the pool are out.', 'received', null, null],
             [0, $apartment, $tenant, 'electrical', 'urgent', 'The breaker trips every time the water heater is on.', 'submitted', null, null],

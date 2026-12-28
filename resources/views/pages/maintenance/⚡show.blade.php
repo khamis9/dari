@@ -20,7 +20,7 @@ new #[Title('Maintenance request')] class extends Component {
     {
         $this->authorize('view', $maintenanceRequest);
 
-        $this->maintenanceRequest = $maintenanceRequest->load('property.building:id,name', 'requester:id,name,role');
+        $this->maintenanceRequest = $maintenanceRequest->load('property.building:id,name,union_responsible_id', 'requester:id,name,role');
     }
 
     #[Computed]
@@ -42,18 +42,22 @@ new #[Title('Maintenance request')] class extends Component {
         return $request->property->charges()->where('expense_id', $request->expense_id)->first();
     }
 
-    /** Never another person's name: building contacts do not see who the clients and tenants are. */
+    /**
+     * Never another person's name, only what they are. The owners' union responsible is not told that a unit is
+     * rented: a tenant's request comes "from the unit".
+     */
     #[Computed]
     public function sentBy(): string
     {
-        $requester = $this->maintenanceRequest->requester;
+        $request = $this->maintenanceRequest;
+        $requester = $request->requester;
 
         return match (true) {
             $requester === null => __('Deleted account'),
             $requester->id === Auth::id() => __('You'),
-            $requester->isTenant() => __('Tenant'),
-            $requester->isConcierge() => __('Building keeper'),
-            default => __('Client'),
+            $requester->isTenant() && $request->property->owner_id !== Auth::id()
+                && $request->building()?->union_responsible_id === Auth::id() => __('From the unit'),
+            default => $request->requesterRole(),
         };
     }
 }; ?>

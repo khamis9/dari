@@ -90,6 +90,15 @@ function portfolio(int $size): array
     return ['owner' => $owner, 'building' => $building, 'apartment' => $apartment, 'villa' => $villa, 'expense' => $building->expenses()->firstOrFail(), 'service' => $service];
 }
 
+/** Someone responsible for every building there is, with all their accounts open. */
+function unionResponsibleOf(array $portfolio): User
+{
+    $user = User::query()->where('role', 'union_responsible')->first() ?? User::factory()->unionResponsible()->create();
+    Property::query()->buildings()->update(['union_responsible_id' => $user->id, 'union_sees_accounts' => true]);
+
+    return $user;
+}
+
 function queriesFor(User $user, string $url): int
 {
     test()->actingAs($user)->get($url)->assertOk();
@@ -125,7 +134,8 @@ test('pages run a fixed number of queries, whatever the amount of data', functio
     'admin expense page' => [fn ($admin, $p) => [$admin, route('admin.expenses.show', $p['expense'])], 12],
     'standalone property page' => [fn ($admin, $p) => [$admin, route('admin.properties.show', $p['villa'])], 12],
     'clients list' => [fn ($admin, $p) => [$admin, route('admin.clients.index')], 12],
-    'client page' => [fn ($admin, $p) => [$admin, route('admin.clients.show', $p['owner'])], 14],
+    // One of them: the buildings they are the owners' union responsible of.
+    'client page' => [fn ($admin, $p) => [$admin, route('admin.clients.show', $p['owner'])], 15],
     'services list' => [fn ($admin, $p) => [$admin, route('admin.services.index')], 17],
     'service page' => [fn ($admin, $p) => [$admin, route('admin.services.show', $p['service'])], 14],
     'municipality fees' => [fn ($admin, $p) => [$admin, route('admin.tracking.index')], 12],
@@ -135,5 +145,9 @@ test('pages run a fixed number of queries, whatever the amount of data', functio
     'petty cash holder' => [fn ($admin, $p) => [$admin, route('admin.petty-cash.holder', $admin)], 12],
     'owner home' => [fn ($admin, $p) => [$p['owner'], route('client.home')], 12],
     'owner apartment page' => [fn ($admin, $p) => [$p['owner'], route('client.properties.show', $p['apartment'])], 12],
+    'owners\' union portfolio' => [fn ($admin, $p) => [unionResponsibleOf($p), route('contact.home')], 12],
+    'building page of its owners\' union responsible' => [fn ($admin, $p) => [unionResponsibleOf($p), route('contact.buildings.show', $p['building'])], 14],
+    'expense page of the owners\' union responsible' => [fn ($admin, $p) => [unionResponsibleOf($p), route('contact.expenses.show', [$p['building'], $p['expense']])], 12],
+    'admin page of an owners\' union responsible' => [fn ($admin, $p) => [$admin, route('admin.responsibles.show', unionResponsibleOf($p))], 12],
     'notifications page' => [fn ($admin, $p) => [$p['owner'], route('client.notifications.index')], 12],
 ]);

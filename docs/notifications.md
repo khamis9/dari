@@ -11,7 +11,7 @@ notifications page) and, when turned on for a device, also sent to that phone or
 | Personal announcement created | That owner only | The announcement title | The announcement |
 | Expense created (not edited or deleted) | Each owner charged, once per charged apartment | `New expense: <title>, your share $x for apartment <label>` | The owner's share of the expense |
 | Last day of every month, 10:00 Beirut | Owners whose apartments owe (balance > 0); settled and credit apartments are skipped | `Your balance is $x`, listing the apartments when several owe | The apartment, or the owner home when several owe |
-| Maintenance request moved to another status | Whoever sent it (client, tenant or concierge) | `Your maintenance request for <property>: <status>` | The request |
+| Maintenance request moved to another status | Whoever sent it (client, tenant or building contact) | `Your maintenance request for <property>: <status>` | The request |
 
 ## Admin notifications
 
@@ -20,7 +20,7 @@ each type off in Settings > Notifications (`users.muted_alerts` keeps what is of
 
 | Type (switch) | When | Opens |
 |---|---|---|
-| New maintenance requests | A client, tenant or concierge sends one | The request |
+| New maintenance requests | A client, tenant or building contact sends one | The request |
 | Payments recorded | A payment or rent payment is recorded (not edited): amount, property, who collected it | The property or lease |
 | Overdue rent | Daily rent command, once per installment | The lease |
 | Renewals in 30 days | Daily rent and contract commands, once per renewal date | The lease or client |

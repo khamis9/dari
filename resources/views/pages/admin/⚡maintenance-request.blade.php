@@ -27,7 +27,7 @@ new #[Title('Maintenance request')] class extends Component {
     {
         $this->authorize('update', $maintenanceRequest);
 
-        $this->maintenanceRequest = $maintenanceRequest->load('property.building:id,name', 'property.owner:id,name', 'requester', 'expense');
+        $this->maintenanceRequest = $maintenanceRequest->load('property.building:id,name,union_responsible_id', 'property.owner:id,name', 'requester', 'expense');
         $this->status = $maintenanceRequest->status->value;
         $this->assigned_to = (string) $maintenanceRequest->assigned_to;
         $this->notes = (string) $maintenanceRequest->notes;
@@ -112,14 +112,10 @@ new #[Title('Maintenance request')] class extends Component {
     $requesterUrl = match (true) {
         $requester?->isClient() => route('admin.clients.show', $requester),
         $requester?->isTenant() => route('admin.tenants.show', $requester),
+        $requester?->isUnionResponsible() => route('admin.responsibles.show', $requester),
         default => null,
     };
-    $role = match (true) {
-        $requester === null => null,
-        $requester->isTenant() => __('Tenant'),
-        $requester->isConcierge() => __('Building keeper'),
-        default => __('Client'),
-    };
+    $role = $maintenanceRequest->requesterRole();
     $next = $maintenanceRequest->status->next();
 @endphp
 

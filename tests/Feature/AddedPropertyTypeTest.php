@@ -37,7 +37,7 @@ beforeEach(function () {
     $this->actingAs($this->admin);
 });
 
-function addExpense(Property $building, string $amount): Expense
+function addTypedExpense(Property $building, string $amount): Expense
 {
     Livewire::test('pages::admin.expense-form', ['property' => $building])
         ->set('title', 'Diesel')->set('amount', $amount)->call('save')->assertHasNoErrors();
@@ -46,7 +46,7 @@ function addExpense(Property $building, string $amount): Expense
 }
 
 /** @return array<string, int> unit number => cents */
-function sharesOf(Expense $expense): array
+function typedSharesOf(Expense $expense): array
 {
     return $expense->charges()->with('property')->get()->sortBy('property.name')->mapWithKeys(fn ($c) => [$c->property->name => $c->amount_cents])->all();
 }
@@ -119,21 +119,21 @@ test('a unit is named by its type in both languages, on the pages of the admin a
 
 test('an expense by area is shared by area with it, and the leftover cents go to the largest unit', function () {
     // 150 + 100 + 80 = 330 m²: $100.00 = 45.454… + 30.303… + 24.242…; the cent left over goes to the office.
-    $expense = addExpense($this->building, '100');
+    $expense = addTypedExpense($this->building, '100');
 
-    expect(sharesOf($expense))->toBe(['1A' => 30_30, '2A' => 24_24, '3B' => 45_46])
-        ->and(array_sum(sharesOf($expense)))->toBe(100_00);
+    expect(typedSharesOf($expense))->toBe(['1A' => 30_30, '2A' => 24_24, '3B' => 45_46])
+        ->and(array_sum(typedSharesOf($expense)))->toBe(100_00);
 });
 
 test('editing the expense splits it again by the areas it had, whatever changed since', function () {
-    $expense = addExpense($this->building, '100');
+    $expense = addTypedExpense($this->building, '100');
 
     $this->unit->update(['area' => 10]);
     Property::factory()->unitOf($this->building, $this->client)->create(['name' => '4C', 'type' => $this->office->value, 'area' => 500]);
 
     Livewire::test('pages::admin.expense-form', ['expense' => $expense->fresh()])->set('amount', '330')->call('save')->assertHasNoErrors();
 
-    expect(sharesOf($expense->fresh()))->toBe(['1A' => 100_00, '2A' => 80_00, '3B' => 150_00])
+    expect(typedSharesOf($expense->fresh()))->toBe(['1A' => 100_00, '2A' => 80_00, '3B' => 150_00])
         ->and($expense->fresh()->total_area)->toBe('330.00');
 });
 
@@ -146,13 +146,13 @@ test('it can be charged by hand, alone or with others', function () {
         ->call('save')->assertHasNoErrors();
 
     expect(Expense::sole()->amount_cents)->toBe(80_00)
-        ->and(sharesOf(Expense::sole()))->toBe(['1A' => 9_95, '3B' => 70_05]);
+        ->and(typedSharesOf(Expense::sole()))->toBe(['1A' => 9_95, '3B' => 70_05]);
 });
 
 // ---------------------------------------------------------------- balance
 
 test('its balance is charges minus payments, the same on every page, the statement and WhatsApp', function () {
-    addExpense($this->building, '330');
+    addTypedExpense($this->building, '330');
     Livewire::test('pages::admin.payment-form', ['property' => $this->unit])->set('amount', '40.50')->call('save')->assertHasNoErrors();
 
     // 150.00 − 40.50
@@ -174,7 +174,7 @@ test('its balance is charges minus payments, the same on every page, the stateme
 });
 
 test('its client\'s notifications name it, in the language they are read in', function () {
-    addExpense($this->building, '330');
+    addTypedExpense($this->building, '330');
     $saved = $this->client->notifications()->where('type', NewExpense::class)->sole()->data;
 
     expect($saved['params']['property'] ?? $saved['property'] ?? null)->not->toBeNull();
@@ -225,7 +225,7 @@ test('on a standalone property an added type behaves like a villa', function () 
     $this->office->update(['for_standalone' => true, 'plural_en' => 'Offices']);
     $alone = Property::factory()->standalone($this->client)->create(['name' => 'Hamra office', 'type' => $this->office->value, 'region' => 'beirut']);
 
-    expect(sharesOf(addExpense($alone, '25')))->toBe(['Hamra office' => 25_00])
+    expect(typedSharesOf(addTypedExpense($alone, '25')))->toBe(['Hamra office' => 25_00])
         ->and($alone->fresh())->isStandalone()->toBeTrue()->balanceCents()->toBe(25_00)->label()->toBe('Hamra office');
 
     // The home filter has its plural, and finds it.

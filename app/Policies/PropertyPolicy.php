@@ -8,8 +8,9 @@ use Illuminate\Auth\Access\Response;
 
 /**
  * The admin manages every property. A client sees their own units and standalone properties
- * (with their money); any other property is a 404 for them. A building contact (concierge or
- * representative) opens the contact page of their building, which never shows any money.
+ * (with their money); any other property is a 404 for them. A building contact (the concierge or one of
+ * the two responsibles) opens the contact page of their building. It shows no money, except to the owners'
+ * union responsible when the admin lets them see that building's accounts (viewAccounts).
  */
 class PropertyPolicy
 {
@@ -28,10 +29,22 @@ class PropertyPolicy
         return $property->isBuilding() ? Response::deny() : Response::denyAsNotFound();
     }
 
-    /** The building contact page: the building's details and announcements, nothing about money. */
+    /** The building contact page: nothing about money. */
     public function viewAsContact(User $user, Property $property): Response
     {
-        return ($user->isConcierge() || $user->isClient()) && $property->hasContact($user)
+        return $user->canBeBuildingContact() && $property->hasContact($user)
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
+    /**
+     * A building's accounts on the contact pages, read only: its expenses, its units' payments and what they owe.
+     * Asked again on every request, so turning the switch off closes them at once. It opens nothing else: a unit's
+     * own page, receipts and statements keep their rules (admins and the client who owns it).
+     */
+    public function viewAccounts(User $user, Property $property): Response
+    {
+        return $user->canBeBuildingContact() && $property->showsAccountsTo($user)
             ? Response::allow()
             : Response::denyAsNotFound();
     }

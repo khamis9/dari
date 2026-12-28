@@ -35,6 +35,16 @@ class UserPolicy
         return $model->isTenant() ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /** Owners' union responsibles who are not clients (a client's page is theirs). */
+    public function manageResponsible(User $user, User $model): Response
+    {
+        if (! $user->isAdmin()) {
+            return Response::deny();
+        }
+
+        return $model->isUnionResponsible() ? Response::allow() : Response::denyAsNotFound();
+    }
+
     /** A client's account statement (all their properties): the admin, or that client. */
     public function viewStatement(User $user, User $client): Response
     {

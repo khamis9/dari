@@ -10,6 +10,11 @@ enum Role: string
     case Concierge = 'concierge';
     /** Rents a property the company manages for its client: sees their lease, rent schedule, payments and receipts. */
     case Tenant = 'tenant';
+    /**
+     * A building responsible of the owners' union who is not a client: sees the buildings they are responsible for. (A
+     * client can be one too, with their client account: what counts is properties.union_responsible_id.)
+     */
+    case UnionResponsible = 'union_responsible';
 
     /**
      * Where this role lands after login.
@@ -19,7 +24,7 @@ enum Role: string
         return match ($this) {
             self::Admin => '/admin',
             self::Client => '/my',
-            self::Concierge => '/building',
+            self::Concierge, self::UnionResponsible => '/building',
             self::Tenant => '/rent',
         };
     }

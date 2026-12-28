@@ -30,6 +30,12 @@ new #[Title('New request')] class extends Component {
         if ($this->properties->count() === 1) {
             $this->property_id = (string) $this->properties->first()->id;
         }
+
+        // Opened from a building's page (?property=): that one is already chosen, when they may ask for it.
+        $asked = (int) request()->query('property');
+        if ($this->properties->contains('id', $asked)) {
+            $this->property_id = (string) $asked;
+        }
     }
 
     protected function photoKinds(): array

@@ -25,11 +25,18 @@ new #[Title('My properties')] class extends Component {
             ->get();
     }
 
-    /** Buildings this client represents: the building contact page opens from here. */
+    /** Buildings the company appointed this client responsible for: the building contact page opens from here. */
     #[Computed]
     public function representing()
     {
         return Property::query()->buildings()->where('representative_id', Auth::id())->orderBy('name')->get(['id', 'name']);
+    }
+
+    /** Buildings this client is the owners' union responsible of: their portfolio opens from here. */
+    #[Computed]
+    public function responsibleFor()
+    {
+        return Auth::user()->responsibleBuildings()->withCount('units')->get(['id']);
     }
 
     /** Latest announcements for this client: their buildings' and their personal ones. */
@@ -111,13 +118,26 @@ new #[Title('My properties')] class extends Component {
         @endif
     </section>
 
-    {{-- A building's representative: its contact page (announcements, never anyone's money). --}}
+    {{-- Responsible of the owners' union, on top of their own account: the portfolio. --}}
+    @if ($this->responsibleFor->isNotEmpty())
+        <a href="{{ route('contact.home') }}" wire:navigate data-test="portfolio-card"
+           class="pressable flex items-center gap-3 rounded-[18px] bg-surface p-4 shadow-hairline">
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-gold-tint text-gold-text" aria-hidden="true"><x-icon name="buildings" :size="20" /></span>
+            <span class="min-w-0 flex-1">
+                <span class="block text-[12.5px] font-semibold text-muted">{{ __('Building responsible, owners\' union') }}</span>
+                <span class="block text-[15px] font-bold">{{ trans_choice(':count building|:count buildings', $this->responsibleFor->count()) }} · {{ trans_choice(':count unit|:count units', $this->responsibleFor->sum('units_count')) }}</span>
+            </span>
+            <x-icon name="forward" :size="18" class="text-muted" />
+        </a>
+    @endif
+
+    {{-- Responsible appointed by the company: the building's contact page (announcements, never anyone's money). --}}
     @foreach ($this->representing as $building)
         <a href="{{ route('contact.buildings.show', $building) }}" wire:navigate wire:key="representing-{{ $building->id }}" data-test="representative-card"
            class="pressable flex items-center gap-3 rounded-[18px] bg-surface p-4 shadow-hairline">
             <span class="flex size-11 shrink-0 items-center justify-center rounded-[13px] bg-gold-tint text-gold-text" aria-hidden="true"><x-icon name="buildings" :size="20" /></span>
             <span class="min-w-0 flex-1">
-                <span class="block text-[12.5px] font-semibold text-muted">{{ __('You are the building representative') }}</span>
+                <span class="block text-[12.5px] font-semibold text-muted">{{ __('Building responsible, appointed by the company') }}</span>
                 <span class="block truncate text-[15px] font-bold"><bdi>{{ $building->name }}</bdi></span>
             </span>
             <x-icon name="forward" :size="18" class="text-muted" />

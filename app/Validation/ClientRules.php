@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
 /**
- * Validation shared by every form that creates or edits a client (or concierge) account.
+ * Validation shared by every form that creates or edits a client (or building contact) account.
  */
 final class ClientRules
 {
@@ -51,7 +51,7 @@ final class ClientRules
     }
 
     /**
-     * Clients and concierges: at least 8 characters, no other rules. The admin keeps the strong default.
+     * Everyone but admins: at least 8 characters, no other rules. The admin keeps the strong default.
      *
      * @return list<string>
      */

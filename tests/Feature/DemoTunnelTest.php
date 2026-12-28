@@ -90,10 +90,13 @@ it('seeds consistent demo data through the real services', function () {
         ->and($contract->feeExpenses()->count())->toBe(1)
         ->and($contract->feeProperty->owner_id)->toBe($demo->id);
 
-    // Building contacts: a concierge (who logs in to /building) and Demo Client as a representative.
+    // Building contacts: a concierge (who logs in to /building) Demo Client appointed by the company, and an owners' union responsible.
     $sahat = Property::firstWhere('name', 'Sahat Residence');
     expect($sahat->concierge->role)->toBe(Role::Concierge)
-        ->and($sahat->representative_id)->toBe($demo->id);
+        ->and($sahat->representative_id)->toBe($demo->id)
+        ->and($sahat->union_sees_accounts)->toBeTrue()
+        ->and($sahat->unionResponsible->responsibleBuildings()->orderBy('name')->pluck('union_sees_accounts', 'name')->all())
+        ->toBe(['Cedars Building' => false, 'Sahat Residence' => true]);
 
     // Demo accounts are active with DEMO_PASSWORD / ADMIN_PASSWORD: no setup link, no forced change.
     expect(User::where('password_set_at', null)->count())->toBe(0);
@@ -102,6 +105,9 @@ it('seeds consistent demo data through the real services', function () {
     auth()->logout();
     $this->post(route('login.store'), ['login' => 'concierge', 'password' => 'demo-pass'])->assertRedirect('/building');
     $this->get('/building')->assertOk()->assertSee('Sahat Residence');
+    auth()->logout();
+    $this->post(route('login.store'), ['login' => 'responsible', 'password' => 'demo-pass'])->assertRedirect('/building');
+    $this->get('/building')->assertOk()->assertSee('Sahat Residence')->assertSee('Cedars Building');
     auth()->logout();
     $this->post(route('login.store'), ['login' => 'boss', 'password' => 'secret-pass'])->assertRedirect('/admin');
 });

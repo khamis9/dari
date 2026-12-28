@@ -47,14 +47,14 @@ final class MainNav
                 ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
             ],
-            $user->isConcierge() => [
+            $user->isConcierge(), $user->isUnionResponsible() => [
                 ['Home', 'home', 'contact.home', ['contact.*']],
                 ['Maintenance', 'wrench', 'maintenance.index', ['maintenance.*']],
                 ['Notifications', 'bell', 'client.notifications.index', ['client.notifications.*'], 'unread'],
                 ['Settings', 'settings', 'profile.edit', ['profile.edit', 'security.edit', 'appearance.edit']],
             ],
             default => [
-                ['Properties', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.units.*', 'admin.properties.*', 'admin.expenses.*', 'admin.payments.*', 'admin.receipts.*', 'admin.announcements.*']],
+                ['Properties', 'buildings', 'admin.home', ['admin.home', 'admin.buildings.*', 'admin.units.*', 'admin.properties.*', 'admin.expenses.*', 'admin.payments.*', 'admin.receipts.*', 'admin.announcements.*', 'admin.responsibles.*']],
                 ['Clients', 'users', 'admin.clients.index', ['admin.clients.*']],
                 ['Rentals', 'key', 'admin.rentals.index', ['admin.rentals.*', 'admin.leases.*', 'admin.tenants.*', 'admin.rent-payments.*']],
                 ['Maintenance', 'wrench', 'admin.maintenance.index', ['admin.maintenance.*']],

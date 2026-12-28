@@ -86,7 +86,19 @@ All money is USD in integer cents. "Today", "this month" and "this year" are Bei
 | Home, Lease | Rent overdue / Next rent payment | All the overdue rent of the lease; when nothing is late, what is left on the next installment |
 | Lease | Rent per year; installments; payments | The lease's yearly rents; each installment with what was paid and is left; each payment |
 
-Building representatives and building keepers see no amounts.
+## Building responsible, owners' union
+
+Only for a building where the admin turned on "Can see the building's accounts". Off, no amount is shown at all.
+
+| Page | Label | How it is computed |
+|---|---|---|
+| Home (portfolio) | Due | What the building's units owe, credits left out, as on the admin's building page |
+| Building | Amount due; Balance, per unit | The same; the unit's full balance, the same the admin and the client see |
+| Building | Expenses; Payments | The building's own expenses; its units' payments |
+| Expense | Total; each unit's share | The expense's amount; the shares add up to it |
+
+A balance can include amounts that are not building expenses (a contract fee, a unit's own repair). They are in the
+figure and never listed. The building responsible appointed by the company and the building keeper see no amounts.
 
 ## PDFs
 

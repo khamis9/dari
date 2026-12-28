@@ -77,6 +77,13 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function unionResponsible(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::UnionResponsible,
+        ]);
+    }
+
     public function tenant(): static
     {
         return $this->state(fn (array $attributes) => [

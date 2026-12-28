@@ -39,7 +39,10 @@ test('a building can have no contacts: the section says so, and the building pag
     $this->actingAs($this->admin)->get(route('admin.buildings.show', $this->building))->assertOk()
         ->assertSee('Building contacts')
         ->assertSee('data-test="add-concierge"', false)
-        ->assertSee('data-test="add-representative"', false);
+        ->assertSee('data-test="add-representative"', false)
+        ->assertSee('data-test="add-union"', false)
+        ->assertSee('Building responsible, appointed by the company')
+        ->assertSee('Building responsible, owners\' union');
 });
 
 test('the admin adds a concierge by name and phone, with the same WhatsApp invite as clients', function () {
@@ -59,7 +62,7 @@ test('the admin adds a concierge by name and phone, with the same WhatsApp invit
     $component->assertSee('Abu Ali')->assertSee('data-test="send-invite"', false);
 });
 
-test('a phone that belongs to a client is refused: a client becomes a contact as the representative', function () {
+test('a client\'s phone is refused for the keeper: a client can be one of the two responsibles instead', function () {
     contacts($this->building)
         ->set('conciergeName', 'Nadine')
         ->set('conciergePhone', '03 111 222')
@@ -101,7 +104,7 @@ test('changing or removing the concierge ends the old access, unless they still 
         ->and(User::where('role', Role::Concierge)->count())->toBe(2);
 });
 
-test('the representative is one of the building\'s clients and keeps their client access', function () {
+test('the responsible appointed by the company is one of the building\'s clients and keeps their client access', function () {
     contacts($this->building)
         ->call('edit', 'representative')
         ->set('representativeId', (string) $this->karim->id)
@@ -125,7 +128,7 @@ test('the representative is one of the building\'s clients and keeps their clien
     $this->actingAs($this->nadine)->get(route('contact.buildings.show', $this->building))->assertNotFound();
 });
 
-test('the representative is cleared once they no longer own a unit in the building', function () {
+test('the responsible appointed by the company is cleared once they no longer own a unit in the building', function () {
     $this->building->forceFill(['representative_id' => $this->nadine->id])->save();
 
     $this->nadineApt->update(['owner_id' => $this->karim->id]);

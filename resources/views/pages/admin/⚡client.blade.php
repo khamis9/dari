@@ -6,6 +6,7 @@ use App\Models\Property;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Portfolio;
 use App\Support\WhatsApp;
 use Flux\Flux;
 use Livewire\Attributes\Computed;
@@ -47,6 +48,13 @@ new #[Title('Client')] class extends Component {
     public function balanceCents(): int
     {
         return $this->properties->sum(fn (Property $p) => $p->balanceCents());
+    }
+
+    /** What they are responsible for on behalf of the owners' union, if anything. */
+    #[Computed]
+    public function portfolio(): Portfolio
+    {
+        return Portfolio::of($this->client);
     }
 
     /** Services for them or for one of their properties. */
@@ -241,6 +249,14 @@ new #[Title('Client')] class extends Component {
                     </ul>
                 @endif
             </section>
+
+            {{-- Also responsible for buildings, from the owners' union: the portfolio as they see it. --}}
+            @if ($this->portfolio->buildings->isNotEmpty())
+                <section class="flex flex-col gap-2.5" aria-labelledby="client-portfolio" data-test="client-portfolio">
+                    <h2 id="client-portfolio" class="text-[18px] font-bold ltr:tracking-[-0.2px] rtl:leading-[1.3]">{{ __('Building responsible, owners\' union') }}</h2>
+                    <x-portfolio :portfolio="$this->portfolio" admin />
+                </section>
+            @endif
 
             @include('partials.services-panel', ['services' => $this->services, 'places' => true, 'create' => route('admin.services.create', ['client' => $client->id])])
 

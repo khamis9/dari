@@ -28,7 +28,7 @@
                         @endif
                     </span>
                 </td>
-                <td class="max-w-[28rem] truncate text-fg-2" dir="auto">{{ $announcement->body }}</td>
+                <td @class(['truncate text-fg-2', $card ? 'max-w-[8rem] 2xl:max-w-[20rem]' : 'max-w-[28rem]']) dir="auto">{{ $announcement->body }}</td>
                 <td class="text-end font-latin text-fg-2">{{ $announcement->photos_count ?? '' }}</td>
             </x-tr>
         @endforeach

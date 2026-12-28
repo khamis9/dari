@@ -77,7 +77,7 @@ new #[Title('Building')] class extends Component {
     #[Computed]
     public function dueCents(): int
     {
-        return $this->units->sum(fn (Property $u) => max(0, $u->balanceCents()));
+        return Property::dueCents($this->units);
     }
 }; ?>
 

@@ -41,7 +41,8 @@ test('no string the app translates says owner', function () {
     foreach ($files as $file) {
         preg_match_all("/(?:__|trans_choice)\(\s*'((?:[^'\\\\]|\\\\.)*)'/", File::get($file->getPathname()), $matches);
         foreach ($matches[1] as $string) {
-            if (preg_match('/\bowners?\b/i', $string) === 1) {
+            // The owners' union is what a building's union is called; it is not a word for a client.
+            if (preg_match('/\bowners?\b/i', str_replace("owners\\' union", '', $string)) === 1) {
                 $found[] = $file->getFilename().': '.$string;
             }
         }

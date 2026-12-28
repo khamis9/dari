@@ -49,7 +49,9 @@ use InvalidArgumentException;
  * @property string|null $photo_path
  * @property string|null $notes
  * @property int|null $concierge_id
- * @property int|null $representative_id
+ * @property int|null $representative_id The building responsible appointed by the company: a client who owns a unit in it.
+ * @property int|null $union_responsible_id The building responsible of the owners' union: a client or not.
+ * @property bool $union_sees_accounts Whether that one may see the building's accounts, read only.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -103,6 +105,7 @@ class Property extends Model
             'area' => 'decimal:2',
             'for_sale' => 'boolean',
             'asking_price_cents' => 'integer',
+            'union_sees_accounts' => 'boolean',
         ];
     }
 
@@ -338,11 +341,37 @@ class Property extends Model
     }
 
     /**
-     * Whether $user is this building's concierge or representative.
+     * What these properties owe together; a credit does not reduce what others owe. Load them with withSum() of
+     * their charges and payments.
+     *
+     * @param  iterable<Property>  $properties
+     */
+    public static function dueCents(iterable $properties): int
+    {
+        return (int) collect($properties)->sum(fn (Property $property): int => max(0, $property->balanceCents()));
+    }
+
+    /** Whether $user is this building's responsible from the owners' union. */
+    public function hasUnionResponsible(User $user): bool
+    {
+        return $this->isBuilding() && $this->union_responsible_id === $user->id;
+    }
+
+    /**
+     * Whether $user, as its owners' union responsible, may see the building's accounts: its expenses, payments and
+     * what each unit owes. The admin turns it on, per building.
+     */
+    public function showsAccountsTo(User $user): bool
+    {
+        return $this->hasUnionResponsible($user) && $this->union_sees_accounts === true;
+    }
+
+    /**
+     * Whether $user is one of this building's contacts: its concierge or one of its two responsibles.
      */
     public function hasContact(User $user): bool
     {
-        return $this->isBuilding() && in_array($user->id, [$this->concierge_id, $this->representative_id], true);
+        return $this->isBuilding() && in_array($user->id, [$this->concierge_id, $this->representative_id, $this->union_responsible_id], true);
     }
 
     /**
@@ -388,7 +417,7 @@ class Property extends Model
     }
 
     /**
-     * Buildings where $user is the concierge or the representative.
+     * Buildings where $user is the concierge or one of the two responsibles.
      *
      * @param  Builder<Property>  $query
      */
@@ -396,12 +425,12 @@ class Property extends Model
     protected function contactFor(Builder $query, User $user): void
     {
         $query->where('type', PropertyType::Building->value)
-            ->where(fn (Builder $q) => $q->where('concierge_id', $user->id)->orWhere('representative_id', $user->id));
+            ->where(fn (Builder $q) => $q->where('concierge_id', $user->id)->orWhere('representative_id', $user->id)->orWhere('union_responsible_id', $user->id));
     }
 
     /**
-     * Where $user may ask for maintenance: a client's own properties and the buildings they represent, a
-     * concierge's buildings (both with their units), a tenant's rented properties.
+     * Where $user may ask for maintenance: a client's own properties, the buildings $user is a contact of (with
+     * their units), a tenant's rented properties.
      *
      * @param  Builder<Property>  $query
      */
@@ -414,7 +443,7 @@ class Property extends Model
             return;
         }
 
-        if (! $user->isClient() && ! $user->isConcierge()) {
+        if (! $user->canBeBuildingContact()) {
             $query->whereRaw('1 = 0');
 
             return;
@@ -466,6 +495,14 @@ class Property extends Model
     public function representative(): BelongsTo
     {
         return $this->belongsTo(User::class, 'representative_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function unionResponsible(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'union_responsible_id');
     }
 
     /**
